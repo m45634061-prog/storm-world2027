@@ -6,18 +6,30 @@ import "./style.css";
 function App() {
   return (
     <main>
-      <nav className="navbar">
-        <h2>
-          <img
-            src="/storm-logo.jpg"
-            alt="Storm World"
-            className="logo"
-          />
-          STORM WORLD
-        </h2>
-        <span>شبكة عالم العاصفة</span>
-      </nav>
+     
+<nav className="navbar">
+  <h2 className="brand">
+    <img
+      src="/storm-logo.jpg"
+      alt="Storm World"
+      className="logo"
+    />
+    STORM WORLD
+  </h2>
 
+  <div className="nav-links">
+    <a href="/">الرئيسية</a>
+    <a href="#community">المجتمع</a>
+    <a href="#science">العلوم</a>
+    <a href="#innovation">الابتكار</a>
+  </div>
+
+  <div className="nav-actions">
+    <a href="#login" className="login-link">تسجيل الدخول</a>
+    <a href="#signup" className="signup-link">إنشاء حساب</a>
+  </div>
+</nav>
+      
       <section className="hero">
         <img
           src="/storm-logo.jpg"
