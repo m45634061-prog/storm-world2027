@@ -4,6 +4,18 @@ import { createRoot } from "react-dom/client";
 import { supabase } from "./supabase";
 import "./style.css";
 
+const categories = [
+  "الكل",
+  "الفيزياء",
+  "الفلك",
+  "الأحياء",
+  "الكيمياء",
+  "التقنية",
+  "الروبوتات",
+  "الهندسة",
+  "الرياضيات",
+];
+
 function App() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -12,13 +24,17 @@ function App() {
   const [profile, setProfile] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isSignupOpen, setIsSignupOpen] = useState(false);
+  const [isPublishOpen, setIsPublishOpen] = useState(false);
 
   const [posts, setPosts] = useState([]);
   const [postsLoading, setPostsLoading] = useState(false);
   const [postContent, setPostContent] = useState("");
   const [postFile, setPostFile] = useState(null);
+  const [postCategory, setPostCategory] = useState("عام");
+  const [activeCategory, setActiveCategory] = useState("الكل");
   const [publishing, setPublishing] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState({});
   const [activeTab, setActiveTab] = useState("home");
@@ -50,7 +66,7 @@ function App() {
 
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) {
-        console.error("Session loading error:", error.message);
+        console.error(error.message);
         return;
       }
 
@@ -66,14 +82,14 @@ function App() {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       const currentUser = session?.user ?? null;
 
-      if (active) {
-        setUser(currentUser);
-        loadProfile(currentUser);
+      if (!active) return;
 
-        if (currentUser) {
-          setIsLoginOpen(false);
-          setIsSignupOpen(false);
-        }
+      setUser(currentUser);
+      loadProfile(currentUser);
+
+      if (currentUser) {
+        setIsLoginOpen(false);
+        setIsSignupOpen(false);
       }
     });
 
@@ -102,7 +118,7 @@ function App() {
 
       if (postError) throw postError;
 
-      if (!postData || postData.length === 0) {
+      if (!postData?.length) {
         setPosts([]);
         return;
       }
@@ -134,63 +150,55 @@ function App() {
       if (commentsResult.error) throw commentsResult.error;
 
       const profileMap = {};
+      const likesMap = {};
+      const commentsMap = {};
 
       (profilesResult.data || []).forEach((item) => {
         profileMap[item.id] = item;
       });
 
-      const likesMap = {};
-
       (likesResult.data || []).forEach((like) => {
-        if (!likesMap[like.post_id]) {
-          likesMap[like.post_id] = [];
-        }
-
+        if (!likesMap[like.post_id]) likesMap[like.post_id] = [];
         likesMap[like.post_id].push(like);
       });
-
-      const commentsMap = {};
 
       (commentsResult.data || []).forEach((comment) => {
         if (!commentsMap[comment.post_id]) {
           commentsMap[comment.post_id] = [];
         }
-
         commentsMap[comment.post_id].push(comment);
       });
 
       const commentUserIds = [
-        ...new Set(
-          (commentsResult.data || []).map((item) => item.user_id)
-        ),
+        ...new Set((commentsResult.data || []).map((c) => c.user_id)),
       ];
 
-      let commentProfiles = {};
+      const commentProfiles = {};
 
-      if (commentUserIds.length > 0) {
-        const { data: commentProfileData, error } = await supabase
+      if (commentUserIds.length) {
+        const { data, error } = await supabase
           .from("profiles")
           .select("id, username, display_name")
           .in("id", commentUserIds);
 
         if (error) throw error;
 
-        (commentProfileData || []).forEach((item) => {
+        (data || []).forEach((item) => {
           commentProfiles[item.id] = item;
         });
       }
 
-      const finalPosts = postData.map((post) => ({
-        ...post,
-        author: profileMap[post.user_id],
-        likes: likesMap[post.id] || [],
-        comments: (commentsMap[post.id] || []).map((comment) => ({
-          ...comment,
-          author: commentProfiles[comment.user_id],
-        })),
-      }));
-
-      setPosts(finalPosts);
+      setPosts(
+        postData.map((post) => ({
+          ...post,
+          author: profileMap[post.user_id],
+          likes: likesMap[post.id] || [],
+          comments: (commentsMap[post.id] || []).map((comment) => ({
+            ...comment,
+            author: commentProfiles[comment.user_id],
+          })),
+        }))
+      );
     } catch (error) {
       console.error("Posts loading error:", error.message);
       setMessage("تعذّر تحميل المنشورات: " + error.message);
@@ -214,9 +222,7 @@ function App() {
     const cleanUsername = username.trim().toLowerCase();
 
     if (!validateUsername(cleanUsername)) {
-      setMessage(
-        "اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _"
-      );
+      setMessage("اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _");
       return;
     }
 
@@ -235,10 +241,10 @@ function App() {
 
       if (error) throw error;
 
-      setMessage("");
       setUsername("");
       setPassword("");
       setIsLoginOpen(false);
+      setMessage("");
     } catch (error) {
       setMessage(
         error.message === "Invalid login credentials"
@@ -257,9 +263,7 @@ function App() {
     const cleanUsername = username.trim().toLowerCase();
 
     if (!validateUsername(cleanUsername)) {
-      setMessage(
-        "اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _"
-      );
+      setMessage("اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _");
       return;
     }
 
@@ -287,11 +291,11 @@ function App() {
       if (error) throw error;
 
       if (data.session) {
-        setMessage("");
         setIsSignupOpen(false);
         setUsername("");
         setPassword("");
         setConfirmPassword("");
+        setMessage("");
       } else {
         setMessage("تم إنشاء الحساب. لم يتم تسجيل الدخول تلقائياً.");
       }
@@ -322,8 +326,8 @@ function App() {
   async function handlePublish(event) {
     event.preventDefault();
 
-    if (!postContent.trim()) {
-      setMessage("اكتب نص المنشور أولاً.");
+    if (!postContent.trim() && !postFile) {
+      setMessage("اكتب شيئاً أو اختر صورة أو فيديو.");
       return;
     }
 
@@ -367,11 +371,11 @@ function App() {
 
         if (uploadError) throw uploadError;
 
-        const { data: urlData } = supabase.storage
+        const { data } = supabase.storage
           .from("post-media")
           .getPublicUrl(filePath);
 
-        mediaUrl = urlData.publicUrl;
+        mediaUrl = data.publicUrl;
       }
 
       const { error } = await supabase.from("posts").insert({
@@ -379,16 +383,19 @@ function App() {
         content: postContent.trim(),
         media_url: mediaUrl,
         media_type: mediaType,
+        category: postCategory,
       });
 
       if (error) throw error;
 
       setPostContent("");
       setPostFile(null);
+      setPostCategory("عام");
 
       const fileInput = document.getElementById("post-file");
       if (fileInput) fileInput.value = "";
 
+      setIsPublishOpen(false);
       await loadPosts();
       setMessage("تم نشر منشورك بنجاح.");
     } catch (error) {
@@ -429,7 +436,6 @@ function App() {
 
   async function addComment(postId) {
     const content = (commentDrafts[postId] || "").trim();
-
     if (!content) return;
 
     try {
@@ -466,7 +472,6 @@ function App() {
         await navigator.clipboard.writeText(
           `${post.content}\n${window.location.href}`
         );
-
         setMessage("تم نسخ نص المنشور والرابط.");
       } else {
         setMessage("المشاركة غير مدعومة في هذا المتصفح.");
@@ -481,6 +486,7 @@ function App() {
   function closeModals() {
     setIsLoginOpen(false);
     setIsSignupOpen(false);
+    setIsPublishOpen(false);
     setMessage("");
     setPassword("");
     setConfirmPassword("");
@@ -498,6 +504,11 @@ function App() {
     });
   }
 
+  const filteredPosts =
+    activeCategory === "الكل"
+      ? posts
+      : posts.filter((post) => post.category === activeCategory);
+
   function openLogin() {
     closeModals();
     setIsLoginOpen(true);
@@ -514,11 +525,7 @@ function App() {
         <>
           <nav className="navbar">
             <h2 className="brand">
-              <img
-                src="/storm-logo.jpg"
-                alt="Storm World"
-                className="logo"
-              />
+              <img src="/storm-logo.jpg" alt="Storm World" className="logo" />
               STORM WORLD
             </h2>
 
@@ -530,163 +537,14 @@ function App() {
             </div>
 
             <div className="nav-actions">
-              <button
-                type="button"
-                className="login-link"
-                style={loginButtonStyle}
-                onClick={openLogin}
-              >
+              <button type="button" className="login-link" onClick={openLogin}>
                 تسجيل الدخول
               </button>
-
-              <button
-                type="button"
-                className="signup-link"
-                onClick={openSignup}
-              >
+              <button type="button" className="signup-link" onClick={openSignup}>
                 إنشاء حساب
               </button>
             </div>
           </nav>
-
-          {isLoginOpen && (
-            <div
-              className="auth-modal-backdrop"
-              onClick={closeModals}
-              style={backdropStyle}
-            >
-              <section
-                className="auth-card"
-                role="dialog"
-                aria-modal="true"
-                onClick={(event) => event.stopPropagation()}
-                style={modalStyle}
-              >
-                <button
-                  type="button"
-                  onClick={closeModals}
-                  aria-label="إغلاق"
-                  style={closeButtonStyle}
-                >
-                  ×
-                </button>
-
-                <h2>تسجيل الدخول إلى Storm World</h2>
-
-                <form onSubmit={handleLogin}>
-                  <label htmlFor="login-username">اسم المستخدم</label>
-                  <input
-                    id="login-username"
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="أدخل اسم المستخدم"
-                    minLength={3}
-                    maxLength={20}
-                    autoComplete="username"
-                    required
-                  />
-
-                  <label htmlFor="login-password">كلمة المرور</label>
-                  <input
-                    id="login-password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="أدخل كلمة المرور"
-                    autoComplete="current-password"
-                    required
-                  />
-
-                  <button type="submit" disabled={loading}>
-                    {loading ? "يرجى الانتظار..." : "تسجيل الدخول"}
-                  </button>
-                </form>
-
-                {message && (
-                  <p className="auth-message">{message}</p>
-                )}
-              </section>
-            </div>
-          )}
-
-          {isSignupOpen && (
-            <div
-              className="auth-modal-backdrop"
-              onClick={closeModals}
-              style={backdropStyle}
-            >
-              <section
-                className="auth-card"
-                role="dialog"
-                aria-modal="true"
-                onClick={(event) => event.stopPropagation()}
-                style={modalStyle}
-              >
-                <button
-                  type="button"
-                  onClick={closeModals}
-                  aria-label="إغلاق"
-                  style={closeButtonStyle}
-                >
-                  ×
-                </button>
-
-                <h2>إنشاء حساب جديد في Storm World</h2>
-
-                <form onSubmit={handleSignup}>
-                  <label htmlFor="signup-username">اسم المستخدم</label>
-                  <input
-                    id="signup-username"
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="اختر اسم المستخدم"
-                    minLength={3}
-                    maxLength={20}
-                    autoComplete="username"
-                    required
-                  />
-
-                  <label htmlFor="signup-password">كلمة المرور</label>
-                  <input
-                    id="signup-password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="اختر كلمة المرور"
-                    minLength={8}
-                    autoComplete="new-password"
-                    required
-                  />
-
-                  <label htmlFor="confirm-password">
-                    تأكيد كلمة المرور
-                  </label>
-                  <input
-                    id="confirm-password"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) =>
-                      setConfirmPassword(e.target.value)
-                    }
-                    placeholder="أعد كتابة كلمة المرور"
-                    minLength={8}
-                    autoComplete="new-password"
-                    required
-                  />
-
-                  <button type="submit" disabled={loading}>
-                    {loading ? "يرجى الانتظار..." : "إنشاء حساب"}
-                  </button>
-                </form>
-
-                {message && (
-                  <p className="auth-message">{message}</p>
-                )}
-              </section>
-            </div>
-          )}
 
           <section className="hero">
             <img
@@ -694,20 +552,16 @@ function App() {
               alt="شعار شبكة عالم العاصفة"
               className="hero-logo"
             />
-
             <p className="tag">مرحباً بك في عالم العاصفة</p>
-
             <h1>
               نحن لا نتبع المستقبل،
               <br />
               نحن نصنع العاصفة.
             </h1>
-
             <p className="description">
               منصة اجتماعية وعلمية تفاعلية تجمع محبي العلوم
               والتكنولوجيا والإبداع في عالم رقمي واحد.
             </p>
-
             <button className="start" onClick={openSignup}>
               انضم إلى عالمنا
             </button>
@@ -727,13 +581,11 @@ function App() {
               <h3>العالم العلمي</h3>
               <p>اكتشف الفيزياء والعلوم والتكنولوجيا.</p>
             </article>
-
             <article>
               <span>🌐</span>
               <h3>المجتمع</h3>
               <p>تواصل وتبادل الأفكار مع محبي المعرفة.</p>
             </article>
-
             <article>
               <span>🚀</span>
               <h3>الابتكار</h3>
@@ -741,25 +593,19 @@ function App() {
             </article>
           </section>
 
-          <footer>
-            © 2027 Storm World — شبكة عالم العاصفة
-          </footer>
+          <footer>© 2027 Storm World — شبكة عالم العاصفة</footer>
         </>
       ) : (
         <div className="social-app">
           <header className="social-header">
             <h2 className="brand">
-              <img
-                src="/storm-logo.jpg"
-                alt="Storm World"
-                className="logo"
-              />
+              <img src="/storm-logo.jpg" alt="Storm World" className="logo" />
               STORM WORLD
             </h2>
 
             <div className="social-header-user">
               <span>مرحباً، {displayedUsername}</span>
-              <button onClick={handleLogout}>تسجيل الخروج</button>
+              <button onClick={handleLogout}>خروج</button>
             </div>
           </header>
 
@@ -770,133 +616,167 @@ function App() {
             >
               🏠 الرئيسية
             </button>
-
             <button
               className={activeTab === "community" ? "active" : ""}
               onClick={() => setActiveTab("community")}
             >
               🌐 المجتمع
             </button>
-
             <button
               className={activeTab === "science" ? "active" : ""}
               onClick={() => setActiveTab("science")}
             >
               🔬 العلوم
             </button>
-
             <button
               className={activeTab === "innovation" ? "active" : ""}
               onClick={() => setActiveTab("innovation")}
             >
               🚀 الابتكار
             </button>
-
             <button
               className={activeTab === "profile" ? "active" : ""}
               onClick={() => setActiveTab("profile")}
             >
               👤 حسابي
             </button>
+
+            <button
+              className="nav-publish-button"
+              onClick={() => setIsPublishOpen(true)}
+            >
+              ✏️ افتح منشوراً
+            </button>
           </nav>
 
-          <section className="social-content">
-            {activeTab === "home" ? (
-              <>
-                <div className="feed-heading">
-                  <h1>الصفحة الرئيسية</h1>
-                  <p>أهلاً بك في مجتمع Storm World</p>
-                </div>
+          <div className="social-layout">
+            <aside className="social-sidebar">
+              <section className="sidebar-card">
+                <h3>✨ تعرّف على أعضاء المجتمع</h3>
+                <p>اكتشف الأعضاء وشاركهم اهتماماتك العلمية.</p>
+                <button onClick={() => setActiveTab("community")}>
+                  اكتشف المجتمع
+                </button>
+              </section>
 
-                <form
-                  className="create-post"
-                  onSubmit={handlePublish}
-                >
-                  <h3>ماذا تريد أن تشارك اليوم؟</h3>
+              <section className="sidebar-card">
+                <h3>💬 دردشة المجتمع</h3>
+                <p>مساحة واحدة تجمع أعضاء Storm World.</p>
+                <button onClick={() => setActiveTab("community")}>
+                  ادخل الدردشة
+                </button>
+              </section>
 
-                  <textarea
-                    value={postContent}
-                    onChange={(e) => setPostContent(e.target.value)}
-                    placeholder="اكتب منشورك هنا..."
-                    rows={4}
-                    required
-                  />
+              <section className="sidebar-card sidebar-rules">
+                <h3>🛡️ هنا نحترم بعضنا</h3>
+                <p>
+                  كل سؤال مهم، وكل مستوى مرحب به. نحافظ على مكان آمن للجميع.
+                </p>
+                <span>اقرأ قواعد المجتمع</span>
+              </section>
+            </aside>
 
-                  <div className="post-form-actions">
-                    <label
-                      htmlFor="post-file"
-                      className="file-label"
-                    >
-                      📷 صورة أو فيديو
-                    </label>
-
-                    <input
-                      id="post-file"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-                      onChange={(e) =>
-                        setPostFile(e.target.files?.[0] || null)
-                      }
-                    />
-
-                    <button type="submit" disabled={publishing}>
-                      {publishing ? "جارٍ النشر..." : "نشر"}
-                    </button>
+            <section className="social-main">
+              {activeTab === "home" ? (
+                <>
+                  <div className="feed-heading">
+                    <h1>الصفحة الرئيسية</h1>
+                    <p>أهلاً بك في مجتمع Storm World</p>
                   </div>
 
-                  {postFile && (
-                    <p className="selected-file">
-                      الملف المختار: {postFile.name}
-                    </p>
-                  )}
-                </form>
+                  <button
+                    className="quick-publish"
+                    onClick={() => setIsPublishOpen(true)}
+                  >
+                    <span className="quick-publish-avatar">
+                      {displayedUsername.charAt(0).toUpperCase()}
+                    </span>
+                    <span>ما الذي يدور في عقلك العلمي اليوم؟</span>
+                    <strong>✏️</strong>
+                  </button>
 
-                {message && (
-                  <p className="feed-message">{message}</p>
-                )}
-
-                <div className="posts-list">
-                  {postsLoading ? (
-                    <p className="empty-posts">
-                      جارٍ تحميل المنشورات...
-                    </p>
-                  ) : posts.length === 0 ? (
-                    <div className="empty-posts">
-                      <h3>🌩️ بداية عالم العاصفة</h3>
-                      <p>
-                        لا توجد منشورات بعد. كن أول من يشارك فكرة
-                        مع المجتمع!
-                      </p>
+                  <section className="storm-feature-card">
+                    <div className="storm-feature-top">
+                      <span className="storm-tag">♨ مجتمع Storm World</span>
+                      <span className="storm-tag">قراءة</span>
                     </div>
-                  ) : (
-                    posts.map((post) => {
-                      const authorName =
-                        post.author?.display_name ||
-                        post.author?.username ||
-                        "عضو العاصفة";
+                    <h2>مستعد لاختبار ذكائك؟</h2>
+                    <p>
+                      شارك أفكارك العلمية، وتعرّف على اكتشافات الآخرين
+                      في الفيزياء والرياضيات والعلوم.
+                    </p>
+                    <div className="storm-feature-empty">
+                      <strong>🌱 لا يوجد تحدٍ منشور حالياً</strong>
+                      <p>ستظهر التحديات والأنشطة هنا عند إضافتها.</p>
+                    </div>
+                    <div className="storm-feature-footer">
+                      ✨ نقاط XP ومستويات
+                      <span>🔥 سلسلة تفاعل مرنة</span>
+                    </div>
+                  </section>
 
-                      const liked = post.likes.some(
-                        (like) => like.user_id === user.id
-                      );
+                  <div className="science-categories">
+                    {categories.map((category) => (
+                      <button
+                        key={category}
+                        className={
+                          activeCategory === category ? "selected" : ""
+                        }
+                        onClick={() => setActiveCategory(category)}
+                      >
+                        {category}
+                      </button>
+                    ))}
+                  </div>
 
-                      return (
-                        <article className="post-card" key={post.id}>
-                          <div className="post-author">
-                            <div className="post-avatar">🌩️</div>
+                  {message && <p className="feed-message">{message}</p>}
 
-                            <div>
-                              <strong>{authorName}</strong>
-                              <small>
-                                @{post.author?.username || "member"} ·{" "}
-                                {formatDate(post.created_at)}
-                              </small>
+                  <div className="posts-list">
+                    {postsLoading ? (
+                      <p className="empty-posts">جارٍ تحميل المنشورات...</p>
+                    ) : filteredPosts.length === 0 ? (
+                      <div className="empty-posts">
+                        <h3>🌩️ بداية عالم العاصفة</h3>
+                        <p>
+                          لا توجد منشورات في هذا المجال بعد. كن أول من يشارك
+                          فكرة مع المجتمع!
+                        </p>
+                        <button onClick={() => setIsPublishOpen(true)}>
+                          اكتب أول منشور
+                        </button>
+                      </div>
+                    ) : (
+                      filteredPosts.map((post) => {
+                        const authorName =
+                          post.author?.display_name ||
+                          post.author?.username ||
+                          "عضو العاصفة";
+
+                        const liked = post.likes.some(
+                          (like) => like.user_id === user.id
+                        );
+
+                        return (
+                          <article className="post-card" key={post.id}>
+                            <div className="post-author">
+                              <div className="post-avatar">🌩️</div>
+                              <div>
+                                <strong>{authorName}</strong>
+                                <small>
+                                  @{post.author?.username || "member"} ·{" "}
+                                  {formatDate(post.created_at)}
+                                </small>
+                              </div>
+                              <span className="post-category-label">
+                                {post.category || "عام"}
+                              </span>
                             </div>
-                          </div>
 
-                          <p className="post-text">{post.content}</p>
+                            {post.content && (
+                              <p className="post-text">{post.content}</p>
+                            )}
 
-                          {post.media_url &&
-                            post.media_type === "image" && (
+                            {post.media_url && post.media_type === "image" && (
                               <img
                                 className="post-media"
                                 src={post.media_url}
@@ -904,8 +784,7 @@ function App() {
                               />
                             )}
 
-                          {post.media_url &&
-                            post.media_type === "video" && (
+                            {post.media_url && post.media_type === "video" && (
                               <video
                                 className="post-media"
                                 src={post.media_url}
@@ -913,225 +792,306 @@ function App() {
                               />
                             )}
 
-                          <div className="post-stats">
-                            <span>
-                              {post.likes.length} إعجاب
-                            </span>
-                            <span>
-                              {post.comments.length} تعليق
-                            </span>
-                          </div>
+                            <div className="post-stats">
+                              <span>{post.likes.length} إعجاب</span>
+                              <span>{post.comments.length} تعليق</span>
+                            </div>
 
-                          <div className="post-actions">
-                            <button
-                              type="button"
-                              className={`post-action-btn like-btn ${
-                                liked ? "liked" : ""
-                              }`}
-                              onClick={() => toggleLike(post)}
-                            >
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path
-                                  d="M7 10v11H3V10h4Zm0 0 5-7c1.5 0 2.5 1.2 2 2.7L13 10h5.5a2 2 0 0 1 2 2.3l-1.5 7A2 2 0 0 1 17 21H7"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                              <span>إعجاب</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              className="post-action-btn comment-btn"
-                              onClick={() =>
-                                document
-                                  .getElementById(`comment-${post.id}`)
-                                  ?.focus()
-                              }
-                            >
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path
-                                  d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5Z"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                              <span>تعليق</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              className="post-action-btn share-btn"
-                              onClick={() => sharePost(post)}
-                            >
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path
-                                  d="M12 16V3m0 0L7 8m5-5 5 5M5 12v8h14v-8"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                              <span>مشاركة</span>
-                            </button>
-                          </div>
-
-                          <div className="comments-list">
-                            {post.comments.map((comment) => (
-                              <div
-                                className="comment-item"
-                                key={comment.id}
+                            <div className="post-actions">
+                              <button
+                                type="button"
+                                className={`post-action-btn like-btn ${
+                                  liked ? "liked" : ""
+                                }`}
+                                onClick={() => toggleLike(post)}
                               >
-                                <strong>
-                                  {comment.author?.display_name ||
-                                    comment.author?.username ||
-                                    "عضو"}
-                                </strong>
-                                <p>{comment.content}</p>
-                              </div>
-                            ))}
-                          </div>
+                                <span>👍</span>
+                                <span>{liked ? "أعجبني" : "إعجاب"}</span>
+                              </button>
 
-                          <form
-                            className="comment-form"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              addComment(post.id);
-                            }}
-                          >
-                            <input
-                              id={`comment-${post.id}`}
-                              type="text"
-                              placeholder="اكتب تعليقاً..."
-                              value={commentDrafts[post.id] || ""}
-                              onChange={(e) =>
-                                setCommentDrafts((previous) => ({
-                                  ...previous,
-                                  [post.id]: e.target.value,
-                                }))
-                              }
-                            />
+                              <button
+                                type="button"
+                                className="post-action-btn comment-btn"
+                                onClick={() =>
+                                  document
+                                    .getElementById(`comment-${post.id}`)
+                                    ?.focus()
+                                }
+                              >
+                                <span>💬</span>
+                                <span>تعليق</span>
+                              </button>
 
-                            <button type="submit">إرسال</button>
-                          </form>
-                        </article>
-                      );
-                    })
-                  )}
-                </div>
-              </>
-            ) : activeTab === "profile" ? (
-              <section className="profile-card">
-                <div className="post-avatar large">🌩️</div>
-                <h2>{profile?.display_name || displayedUsername}</h2>
-                <p>@{displayedUsername}</p>
-                <p>
-                  {profile?.bio || "لم تضف نبذة تعريفية بعد."}
-                </p>
-              </section>
-            ) : (
-              <section className="coming-soon">
-                <h2>
-                  {activeTab === "community"
-                    ? "🌐 المجتمع"
-                    : activeTab === "science"
-                    ? "🔬 العلوم"
-                    : "🚀 الابتكار"}
-                </h2>
+                              <button
+                                type="button"
+                                className="post-action-btn share-btn"
+                                onClick={() => sharePost(post)}
+                              >
+                                <span>↗</span>
+                                <span>مشاركة</span>
+                              </button>
+                            </div>
 
-                <p>
-                  هذا القسم قيد التجهيز. سنضيف وظائفه في المرحلة
-                  القادمة.
-                </p>
+                            <div className="comments-list">
+                              {post.comments.map((comment) => (
+                                <div className="comment-item" key={comment.id}>
+                                  <strong>
+                                    {comment.author?.display_name ||
+                                      comment.author?.username ||
+                                      "عضو"}
+                                  </strong>
+                                  <p>{comment.content}</p>
+                                </div>
+                              ))}
+                            </div>
 
-                <button onClick={() => setActiveTab("home")}>
-                  العودة إلى الرئيسية
-                </button>
-              </section>
-            )}
-          </section>
+                            <form
+                              className="comment-form"
+                              onSubmit={(event) => {
+                                event.preventDefault();
+                                addComment(post.id);
+                              }}
+                            >
+                              <input
+                                id={`comment-${post.id}`}
+                                type="text"
+                                placeholder="اكتب تعليقاً..."
+                                value={commentDrafts[post.id] || ""}
+                                onChange={(event) =>
+                                  setCommentDrafts((previous) => ({
+                                    ...previous,
+                                    [post.id]: event.target.value,
+                                  }))
+                                }
+                              />
+                              <button type="submit">إرسال</button>
+                            </form>
+                          </article>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              ) : activeTab === "profile" ? (
+                <section className="profile-card">
+                  <div className="post-avatar large">🌩️</div>
+                  <h2>{profile?.display_name || displayedUsername}</h2>
+                  <p>@{displayedUsername}</p>
+                  <p>{profile?.bio || "لم تضف نبذة تعريفية بعد."}</p>
+                </section>
+              ) : (
+                <section className="coming-soon">
+                  <h2>
+                    {activeTab === "community"
+                      ? "🌐 المجتمع"
+                      : activeTab === "science"
+                      ? "🔬 العلوم"
+                      : "🚀 الابتكار"}
+                  </h2>
+                  <p>
+                    هذا القسم قيد التجهيز. سنضيف وظائفه في المرحلة القادمة.
+                  </p>
+                  <button onClick={() => setActiveTab("home")}>
+                    العودة إلى الرئيسية
+                  </button>
+                </section>
+              )}
+            </section>
+          </div>
 
           <nav className="mobile-social-nav">
             <button onClick={() => setActiveTab("home")}>
               🏠<span>الرئيسية</span>
             </button>
-
             <button onClick={() => setActiveTab("community")}>
               🌐<span>المجتمع</span>
             </button>
-
+            <button onClick={() => setIsPublishOpen(true)}>
+              ✏️<span>نشر</span>
+            </button>
             <button onClick={() => setActiveTab("science")}>
               🔬<span>العلوم</span>
             </button>
-
-            <button onClick={() => setActiveTab("innovation")}>
-              🚀<span>الابتكار</span>
-            </button>
-
             <button onClick={() => setActiveTab("profile")}>
               👤<span>حسابي</span>
             </button>
           </nav>
+
+          {isPublishOpen && (
+            <div
+              className="publish-modal-backdrop"
+              onClick={() => setIsPublishOpen(false)}
+            >
+              <section
+                className="publish-modal"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <button
+                  className="publish-modal-close"
+                  onClick={() => setIsPublishOpen(false)}
+                  aria-label="إغلاق"
+                >
+                  ×
+                </button>
+
+                <h2>إنشاء منشور جديد</h2>
+                <p>شارك فكرة أو اكتشافاً مع مجتمع العاصفة.</p>
+
+                <form onSubmit={handlePublish}>
+                  <label htmlFor="post-category">المجال العلمي</label>
+                  <select
+                    id="post-category"
+                    value={postCategory}
+                    onChange={(event) => setPostCategory(event.target.value)}
+                  >
+                    <option value="عام">عام</option>
+                    {categories
+                      .filter((category) => category !== "الكل")
+                      .map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                  </select>
+
+                  <label htmlFor="post-content">ماذا تريد أن تشارك؟</label>
+                  <textarea
+                    id="post-content"
+                    value={postContent}
+                    onChange={(event) => setPostContent(event.target.value)}
+                    placeholder="اكتب فكرتك أو سؤالك العلمي هنا..."
+                    rows={5}
+                  />
+
+                  <label htmlFor="post-file" className="file-label">
+                    📷 إضافة صورة أو فيديو
+                  </label>
+                  <input
+                    id="post-file"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                    onChange={(event) =>
+                      setPostFile(event.target.files?.[0] || null)
+                    }
+                  />
+
+                  {postFile && (
+                    <p className="selected-file">
+                      الملف المختار: {postFile.name}
+                    </p>
+                  )}
+
+                  {message && <p className="feed-message">{message}</p>}
+
+                  <button type="submit" disabled={publishing}>
+                    {publishing ? "جارٍ النشر..." : "نشر المنشور"}
+                  </button>
+                </form>
+              </section>
+            </div>
+          )}
+        </div>
+      )}
+
+      {(isLoginOpen || isSignupOpen) && !user && (
+        <div className="auth-modal-backdrop" onClick={closeModals}>
+          <section
+            className="auth-card"
+            role="dialog"
+            aria-modal="true"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={closeModals}
+              aria-label="إغلاق"
+              className="auth-close"
+            >
+              ×
+            </button>
+
+            <h2>
+              {isLoginOpen
+                ? "تسجيل الدخول إلى Storm World"
+                : "إنشاء حساب جديد في Storm World"}
+            </h2>
+
+            <form onSubmit={isLoginOpen ? handleLogin : handleSignup}>
+              <label htmlFor="auth-username">اسم المستخدم</label>
+              <input
+                id="auth-username"
+                type="text"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="أدخل اسم المستخدم"
+                minLength={3}
+                maxLength={20}
+                autoComplete="username"
+                required
+              />
+
+              <label htmlFor="auth-password">كلمة المرور</label>
+              <input
+                id="auth-password"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="أدخل كلمة المرور"
+                minLength={8}
+                autoComplete={isLoginOpen ? "current-password" : "new-password"}
+                required
+              />
+
+              {isSignupOpen && (
+                <>
+                  <label htmlFor="confirm-password">
+                    تأكيد كلمة المرور
+                  </label>
+                  <input
+                    id="confirm-password"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(event) =>
+                      setConfirmPassword(event.target.value)
+                    }
+                    placeholder="أعد كتابة كلمة المرور"
+                    minLength={8}
+                    autoComplete="new-password"
+                    required
+                  />
+                </>
+              )}
+
+              <button type="submit" disabled={loading}>
+                {loading
+                  ? "يرجى الانتظار..."
+                  : isLoginOpen
+                  ? "تسجيل الدخول"
+                  : "إنشاء حساب"}
+              </button>
+            </form>
+
+            {message && <p className="auth-message">{message}</p>}
+
+            <button
+              className="auth-switch"
+              onClick={() => {
+                setMessage("");
+                setPassword("");
+                setConfirmPassword("");
+                setIsLoginOpen(!isLoginOpen);
+                setIsSignupOpen(!isSignupOpen);
+              }}
+            >
+              {isLoginOpen
+                ? "ليس لديك حساب؟ أنشئ حساباً"
+                : "لديك حساب؟ سجّل الدخول"}
+            </button>
+          </section>
         </div>
       )}
     </main>
   );
 }
-
-const backdropStyle = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 1000,
-  background: "rgba(0, 0, 0, 0.75)",
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  padding: "20px",
-};
-
-const modalStyle = {
-  width: "100%",
-  maxWidth: "420px",
-  position: "relative",
-  margin: "auto",
-};
-
-const closeButtonStyle = {
-  position: "absolute",
-  top: "12px",
-  right: "12px",
-  width: "40px",
-  height: "40px",
-  padding: "0",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  background: "#20d99a",
-  color: "#041b13",
-  border: "none",
-  borderRadius: "9px",
-  fontSize: "25px",
-  cursor: "pointer",
-};
-
-const loginButtonStyle = {
-  background: "#20d99a",
-  color: "#041b13",
-  border: "1px solid #20d99a",
-  borderRadius: "8px",
-  padding: "10px 18px",
-  minWidth: "120px",
-  width: "auto",
-  fontWeight: "bold",
-  cursor: "pointer",
-};
 
 createRoot(document.getElementById("root")).render(<App />);
