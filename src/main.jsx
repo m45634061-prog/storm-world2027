@@ -7,11 +7,13 @@ import "./style.css";
 function App() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isSignupOpen, setIsSignupOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -62,6 +64,7 @@ function App() {
 
         if (currentUser) {
           setIsLoginOpen(false);
+          setIsSignupOpen(false);
         }
       }
     });
@@ -76,13 +79,17 @@ function App() {
     return `${value.trim().toLowerCase()}@users.stormworld.invalid`;
   }
 
-  async function handleSubmit(event) {
+  function validateUsername(value) {
+    return /^[a-zA-Z0-9_]{3,20}$/.test(value);
+  }
+
+  async function handleLogin(event) {
     event.preventDefault();
     setMessage("");
 
     const cleanUsername = username.trim().toLowerCase();
 
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(cleanUsername)) {
+    if (!validateUsername(cleanUsername)) {
       setMessage(
         "اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _"
       );
@@ -105,13 +112,71 @@ function App() {
       if (error) throw error;
 
       setMessage("");
-      setPassword("");
       setUsername("");
+      setPassword("");
       setIsLoginOpen(false);
     } catch (error) {
       setMessage(
         error.message === "Invalid login credentials"
           ? "اسم المستخدم أو كلمة المرور غير صحيحة."
+          : error.message
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSignup(event) {
+    event.preventDefault();
+    setMessage("");
+
+    const cleanUsername = username.trim().toLowerCase();
+
+    if (!validateUsername(cleanUsername)) {
+      setMessage(
+        "اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _"
+      );
+      return;
+    }
+
+    if (password.length < 8) {
+      setMessage("كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setMessage("كلمتا المرور غير متطابقتين.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: usernameEmail(cleanUsername),
+        password,
+        options: {
+          data: {
+            username: cleanUsername,
+          },
+        },
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        setMessage("");
+        setIsSignupOpen(false);
+        setUsername("");
+        setPassword("");
+        setConfirmPassword("");
+      } else {
+        setMessage("تم إنشاء الحساب. لم يتم تسجيل الدخول تلقائياً.");
+      }
+    } catch (error) {
+      setMessage(
+        error.message.toLowerCase().includes("already")
+          ? "اسم المستخدم مستخدم بالفعل."
           : error.message
       );
     } finally {
@@ -129,6 +194,14 @@ function App() {
       setProfile(null);
       setMessage("تم تسجيل الخروج.");
     }
+  }
+
+  function closeModals() {
+    setIsLoginOpen(false);
+    setIsSignupOpen(false);
+    setMessage("");
+    setPassword("");
+    setConfirmPassword("");
   }
 
   const displayedUsername =
@@ -161,16 +234,29 @@ function App() {
               تسجيل الخروج
             </button>
           ) : (
-            <button
-              type="button"
-              className="login-link"
-              onClick={() => {
-                setMessage("");
-                setIsLoginOpen(true);
-              }}
-            >
-              تسجيل الدخول
-            </button>
+            <>
+              <button
+                type="button"
+                className="login-link"
+                onClick={() => {
+                  closeModals();
+                  setIsLoginOpen(true);
+                }}
+              >
+                تسجيل الدخول
+              </button>
+
+              <button
+                type="button"
+                className="signup-link"
+                onClick={() => {
+                  closeModals();
+                  setIsSignupOpen(true);
+                }}
+              >
+                إنشاء حساب
+              </button>
+            </>
           )}
         </div>
       </nav>
@@ -178,58 +264,34 @@ function App() {
       {isLoginOpen && !user && (
         <div
           className="auth-modal-backdrop"
-          onClick={() => setIsLoginOpen(false)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 1000,
-            background: "rgba(0, 0, 0, 0.75)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            padding: "20px",
-          }}
+          onClick={closeModals}
+          style={backdropStyle}
         >
           <section
             className="auth-card"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="login-title"
             onClick={(event) => event.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "420px",
-              position: "relative",
-              margin: "auto",
-            }}
+            style={modalStyle}
           >
             <button
               type="button"
-              onClick={() => setIsLoginOpen(false)}
-              aria-label="إغلاق نافذة تسجيل الدخول"
-              style={{
-                position: "absolute",
-                top: "12px",
-                left: "12px",
-                minWidth: "36px",
-                minHeight: "36px",
-                fontSize: "20px",
-              }}
+              onClick={closeModals}
+              aria-label="إغلاق"
+              style={closeButtonStyle}
             >
               ×
             </button>
 
-            <h2 id="login-title">
-              تسجيل الدخول إلى Storm World
-            </h2>
+            <h2>تسجيل الدخول إلى Storm World</h2>
 
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="username">
+            <form onSubmit={handleLogin}>
+              <label htmlFor="login-username">
                 اسم المستخدم
               </label>
 
               <input
-                id="username"
+                id="login-username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -240,35 +302,111 @@ function App() {
                 required
               />
 
-              <label htmlFor="password">
+              <label htmlFor="login-password">
                 كلمة المرور
               </label>
 
               <input
-                id="password"
+                id="login-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
-                minLength={8}
                 autoComplete="current-password"
                 required
               />
 
               <button type="submit" disabled={loading}>
-                {loading
-                  ? "يرجى الانتظار..."
-                  : "دخول إلى عالم العاصفة"}
+                {loading ? "يرجى الانتظار..." : "تسجيل الدخول"}
               </button>
             </form>
 
             {message && (
               <p className="auth-message">{message}</p>
             )}
+          </section>
+        </div>
+      )}
 
-            <p className="auth-note">
-              لا نعرض البريد الإلكتروني في واجهة الحساب.
-            </p>
+      {isSignupOpen && !user && (
+        <div
+          className="auth-modal-backdrop"
+          onClick={closeModals}
+          style={backdropStyle}
+        >
+          <section
+            className="auth-card"
+            role="dialog"
+            aria-modal="true"
+            onClick={(event) => event.stopPropagation()}
+            style={modalStyle}
+          >
+            <button
+              type="button"
+              onClick={closeModals}
+              aria-label="إغلاق"
+              style={closeButtonStyle}
+            >
+              ×
+            </button>
+
+            <h2>إنشاء حساب جديد في Storm World</h2>
+
+            <form onSubmit={handleSignup}>
+              <label htmlFor="signup-username">
+                اسم المستخدم
+              </label>
+
+              <input
+                id="signup-username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="اختر اسم المستخدم"
+                minLength={3}
+                maxLength={20}
+                autoComplete="username"
+                required
+              />
+
+              <label htmlFor="signup-password">
+                كلمة المرور
+              </label>
+
+              <input
+                id="signup-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="اختر كلمة المرور"
+                minLength={8}
+                autoComplete="new-password"
+                required
+              />
+
+              <label htmlFor="confirm-password">
+                تأكيد كلمة المرور
+              </label>
+
+              <input
+                id="confirm-password"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="أعد كتابة كلمة المرور"
+                minLength={8}
+                autoComplete="new-password"
+                required
+              />
+
+              <button type="submit" disabled={loading}>
+                {loading ? "يرجى الانتظار..." : "إنشاء حساب"}
+              </button>
+            </form>
+
+            {message && (
+              <p className="auth-message">{message}</p>
+            )}
           </section>
         </div>
       )}
@@ -373,5 +511,32 @@ function App() {
     </main>
   );
 }
+
+const backdropStyle = {
+  position: "fixed",
+  inset: 0,
+  zIndex: 1000,
+  background: "rgba(0, 0, 0, 0.75)",
+  display: "flex",
+  justifyContent: "center",
+  alignItems: "center",
+  padding: "20px",
+};
+
+const modalStyle = {
+  width: "100%",
+  maxWidth: "420px",
+  position: "relative",
+  margin: "auto",
+};
+
+const closeButtonStyle = {
+  position: "absolute",
+  top: "12px",
+  left: "12px",
+  minWidth: "36px",
+  minHeight: "36px",
+  fontSize: "20px",
+};
 
 createRoot(document.getElementById("root")).render(<App />);
