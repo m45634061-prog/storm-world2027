@@ -845,3 +845,78 @@ footer {
     font-size: 11px;
   }
 }
+/* Facebook-style post interaction buttons */
+
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #ffffff12;
+  border-bottom: 1px solid #ffffff12;
+}
+
+.post-action-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #285340;
+  border-radius: 11px;
+  background: #10271f;
+  color: #d5e8df;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.post-action-btn svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+
+.post-action-btn:hover {
+  background: #17432f;
+  border-color: #37d997;
+}
+
+.post-action-btn:active {
+  transform: scale(0.97);
+}
+
+.like-btn.liked {
+  color: #37d997;
+  background: #123d2d;
+  border-color: #37d997;
+}
+
+.comment-btn:hover {
+  color: #37d997;
+}
+
+.post-stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 2px;
+  color: #9bb7aa;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .post-actions {
+    gap: 7px;
+  }
+
+  .post-action-btn {
+    min-height: 49px;
+    font-size: 14px;
+  }
+}
