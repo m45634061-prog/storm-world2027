@@ -1,0 +1,153 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+
+:root {
+  font-family: 'Cairo', sans-serif;
+  color: #f0f7f5;
+  background: #071411;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(ellipse at 50% 20%, #123c30 0%, transparent 55%),
+    #071411;
+}
+
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 8%;
+  border-bottom: 1px solid #ffffff18;
+}
+
+.navbar h2 {
+  color: #4de0a0;
+  font-size: 20px;
+  margin: 0;
+}
+
+.navbar span {
+  color: #b4c9c1;
+}
+
+.hero {
+  min-height: 590px;
+  padding: 85px 20px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.symbol {
+  font-size: 76px;
+  filter: drop-shadow(0 0 25px #39d99a);
+}
+
+.tag {
+  color: #55e6a7;
+  font-weight: 700;
+}
+
+.hero h1 {
+  font-size: clamp(34px, 6vw, 65px);
+  line-height: 1.5;
+  margin: 15px 0;
+  font-weight: 900;
+}
+
+.description {
+  max-width: 650px;
+  color: #b7c9c2;
+  line-height: 2.1;
+  font-size: 17px;
+}
+
+.start {
+  display: inline-block;
+  margin-top: 25px;
+  padding: 13px 35px;
+  border-radius: 12px;
+  background: #37d997;
+  color: #05251a;
+  font-weight: 800;
+  text-decoration: none;
+  transition: .2s;
+}
+
+.start:hover {
+  transform: translateY(-3px);
+  background: #6af0b7;
+}
+
+.vision {
+  text-align: center;
+  padding: 55px 20px;
+  background: #ffffff08;
+}
+
+.vision h2 {
+  color: #50e5a5;
+  font-size: 30px;
+}
+
+.vision p {
+  max-width: 700px;
+  margin: auto;
+  color: #c0d0ca;
+  line-height: 2.2;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  padding: 60px 8%;
+}
+
+.features article {
+  padding: 30px;
+  text-align: center;
+  background: #10271f;
+  border: 1px solid #285340;
+  border-radius: 18px;
+}
+
+.features article span {
+  font-size: 38px;
+}
+
+.features h3 {
+  color: #55e6a7;
+}
+
+.features p {
+  color: #b7c9c2;
+  line-height: 1.9;
+}
+
+footer {
+  text-align: center;
+  padding: 30px;
+  color: #8da79c;
+  border-top: 1px solid #ffffff18;
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hero {
+    min-height: 500px;
+  }
+}
