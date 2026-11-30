@@ -21,9 +21,22 @@ const [profile, setProfile] = useState(null);
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
+   supabase.auth.getSession().then(async ({ data }) => {
+  const currentUser = data.session?.user ?? null;
+  setUser(currentUser);
+
+  if (currentUser) {
+    const { data: profileData, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", currentUser.id)
+      .single();
+
+    if (!error) setProfile(profileData);
+  } else {
+    setProfile(null);
+  }
+});
 
     return () => subscription.unsubscribe();
   }, []);
