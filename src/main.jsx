@@ -1,35 +1,146 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { supabase } from "./supabase";
 import "./style.css";
 
 function App() {
+  const [mode, setMode] = useState("login");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [user, setUser] = useState(null);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  function usernameEmail(value) {
+    return `${value.trim().toLowerCase()}@users.stormworld.invalid`;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setMessage("");
+
+    const cleanUsername = username.trim().toLowerCase();
+
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(cleanUsername)) {
+      setMessage("اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _");
+      return;
+    }
+
+    if (password.length < 8) {
+      setMessage("كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل.");
+      return;
+    }
+
+    if (mode === "signup" && password !== confirmPassword) {
+      setMessage("كلمتا المرور غير متطابقتين.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: usernameEmail(cleanUsername),
+          password,
+          options: {
+            data: {
+              username: cleanUsername,
+            },
+          },
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+          setMessage("تم إنشاء حسابك بنجاح!");
+        } else {
+          setMessage("تم إرسال طلب إنشاء الحساب. تحقق من إعدادات تأكيد البريد في Supabase.");
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: usernameEmail(cleanUsername),
+          password,
+        });
+
+        if (error) throw error;
+      }
+    } catch (error) {
+      setMessage(
+        error.message === "Invalid login credentials"
+          ? "اسم المستخدم أو كلمة المرور غير صحيحة."
+          : error.message
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleLogout() {
+    const { error } = await supabase.auth.signOut();
+    if (error) setMessage(error.message);
+    else setMessage("تم تسجيل الخروج.");
+  }
+
   return (
     <main>
-     
-<nav className="navbar">
-  <h2 className="brand">
-    <img
-      src="/storm-logo.jpg"
-      alt="Storm World"
-      className="logo"
-    />
-    STORM WORLD
-  </h2>
+      <nav className="navbar">
+        <h2 className="brand">
+          <img
+            src="/storm-logo.jpg"
+            alt="Storm World"
+            className="logo"
+          />
+          STORM WORLD
+        </h2>
 
-  <div className="nav-links">
-    <a href="/">الرئيسية</a>
-    <a href="#community">المجتمع</a>
-    <a href="#science">العلوم</a>
-    <a href="#innovation">الابتكار</a>
-  </div>
+        <div className="nav-links">
+          <a href="/">الرئيسية</a>
+          <a href="#community">المجتمع</a>
+          <a href="#science">العلوم</a>
+          <a href="#innovation">الابتكار</a>
+        </div>
 
-  <div className="nav-actions">
-    <a href="#login" className="login-link">تسجيل الدخول</a>
-    <a href="#signup" className="signup-link">إنشاء حساب</a>
-  </div>
-</nav>
-      
+        <div className="nav-actions">
+          {user ? (
+            <button onClick={handleLogout}>تسجيل الخروج</button>
+          ) : (
+            <>
+              <a
+                href="#login"
+                className="login-link"
+                onClick={() => setMode("login")}
+              >
+                تسجيل الدخول
+              </a>
+              <a
+                href="#signup"
+                className="signup-link"
+                onClick={() => setMode("signup")}
+              >
+                إنشاء حساب
+              </a>
+            </>
+          )}
+        </div>
+      </nav>
+
       <section className="hero">
         <img
           src="/storm-logo.jpg"
@@ -37,12 +148,18 @@ function App() {
           className="hero-logo"
         />
         <p className="tag">مرحباً بك في عالم العاصفة</p>
-        <h1>نحن لا نتبع المستقبل،<br />نحن نصنع العاصفة.</h1>
+        <h1>
+          نحن لا نتبع المستقبل،
+          <br />
+          نحن نصنع العاصفة.
+        </h1>
         <p className="description">
           منصة اجتماعية وعلمية تفاعلية تجمع محبي العلوم
           والتكنولوجيا والإبداع في عالم رقمي واحد.
         </p>
-        <a href="#vision" className="start">اكتشف عالمنا</a>
+        <a href="#vision" className="start">
+          اكتشف عالمنا
+        </a>
       </section>
 
       <section id="vision" className="vision">
@@ -71,8 +188,114 @@ function App() {
         </article>
       </section>
 
+      <section id="login" className="auth-section">
+        <div className="auth-card">
+          {user ? (
+            <>
+              <h2>مرحباً بك في Storm World</h2>
+              <p>
+                تم تسجيل الدخول باسم:
+                {" "}
+                <strong>
+                  {user.user_metadata?.username || "عضو العاصفة"}
+                </strong>
+              </p>
+              <p>حسابك متصل بنجاح.</p>
+              <button onClick={handleLogout}>تسجيل الخروج</button>
+            </>
+          ) : (
+            <>
+              <h2>
+                {mode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد"}
+              </h2>
+
+              <div className="auth-tabs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("login");
+                    setMessage("");
+                  }}
+                >
+                  تسجيل الدخول
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signup");
+                    setMessage("");
+                  }}
+                >
+                  إنشاء حساب
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit}>
+                <label htmlFor="username">اسم المستخدم</label>
+                <input
+                  id="username"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="أدخل اسم المستخدم"
+                  minLength={3}
+                  maxLength={20}
+                  autoComplete="username"
+                  required
+                />
+
+                <label htmlFor="password">كلمة المرور</label>
+                <input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="8 أحرف على الأقل"
+                  minLength={8}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                  required
+                />
+
+                {mode === "signup" && (
+                  <>
+                    <label htmlFor="confirmPassword">
+                      تأكيد كلمة المرور
+                    </label>
+                    <input
+                      id="confirmPassword"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="أعد كتابة كلمة المرور"
+                      autoComplete="new-password"
+                      required
+                    />
+                  </>
+                )}
+
+                <button type="submit" disabled={loading}>
+                  {loading
+                    ? "يرجى الانتظار..."
+                    : mode === "login"
+                    ? "دخول إلى عالم العاصفة"
+                    : "إنشاء حساب"}
+                </button>
+              </form>
+
+              {message && <p className="auth-message">{message}</p>}
+
+              <p className="auth-note">
+                لا نعرض البريد الإلكتروني في واجهة الحساب.
+              </p>
+            </>
+          )}
+        </div>
+      </section>
+
       <footer>
-        © 2026 Storm World — شبكة عالم العاصفة
+        © 2027 Storm World — شبكة عالم العاصفة
       </footer>
     </main>
   );
