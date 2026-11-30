@@ -6,6 +6,7 @@
   color: #f0f7f5;
   background: #071411;
   font-synthesis: none;
+  font-weight: 400;
 }
 
 * {
@@ -19,20 +20,36 @@ html {
 body {
   margin: 0;
   min-width: 320px;
+  min-height: 100vh;
+  direction: rtl;
   background:
-    radial-gradient(ellipse at 50% 20%, #123c30 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 10%, #123c30 0%, transparent 55%),
     #071411;
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
 button,
-a {
+a,
+label {
   -webkit-tap-highlight-color: transparent;
 }
+
+button {
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+/* الشريط العام */
 
 .navbar {
   display: flex;
@@ -51,6 +68,7 @@ a {
   color: #4de0a0;
   font-size: 20px;
   margin: 0;
+  direction: ltr;
 }
 
 .logo {
@@ -72,7 +90,6 @@ a {
   color: #d5e8df;
   text-decoration: none;
   font-weight: 700;
-  transition: color .2s;
 }
 
 .nav-links a:hover,
@@ -80,18 +97,24 @@ a {
   color: #4de0a0;
 }
 
-.signup-link {
+.signup-link,
+.start {
   background: #37d997;
   color: #05251a;
   padding: 10px 18px;
   border-radius: 10px;
-  text-decoration: none;
+  border: none;
   font-weight: 800;
+  text-decoration: none;
 }
 
-.signup-link:hover {
+.signup-link:hover,
+.start:hover {
   background: #6af0b7;
+  transform: translateY(-2px);
 }
+
+/* الصفحة التعريفية */
 
 .hero {
   min-height: 590px;
@@ -109,7 +132,6 @@ a {
   object-fit: contain;
   border-radius: 50%;
   margin: 0 auto 20px;
-  display: block;
 }
 
 .tag {
@@ -135,17 +157,6 @@ a {
   display: inline-block;
   margin-top: 25px;
   padding: 13px 35px;
-  border-radius: 12px;
-  background: #37d997;
-  color: #05251a;
-  font-weight: 800;
-  text-decoration: none;
-  transition: .2s;
-}
-
-.start:hover {
-  transform: translateY(-3px);
-  background: #6af0b7;
 }
 
 .vision {
@@ -200,14 +211,10 @@ a {
   line-height: 1.9;
 }
 
-/* Authentication */
+/* تسجيل الدخول */
 
-.auth-section {
-  padding: 70px 20px;
-  display: flex;
-  justify-content: center;
-  background: #ffffff05;
-  scroll-margin-top: 25px;
+.auth-modal-backdrop {
+  backdrop-filter: blur(7px);
 }
 
 .auth-card {
@@ -217,37 +224,15 @@ a {
   background: linear-gradient(145deg, #10271f, #0a1b15);
   border: 1px solid #285340;
   border-radius: 22px;
-  box-shadow: 0 15px 45px #00000035;
+  box-shadow: 0 15px 45px #00000055;
   text-align: right;
 }
 
 .auth-card h2 {
   color: #55e6a7;
   text-align: center;
-  font-size: 27px;
+  font-size: 25px;
   margin: 0 0 25px;
-}
-
-.auth-tabs {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 25px;
-}
-
-.auth-tabs button {
-  flex: 1;
-  padding: 11px 8px;
-  border: 1px solid #285340;
-  border-radius: 10px;
-  background: #071411;
-  color: #d5e8df;
-  cursor: pointer;
-  transition: .2s;
-}
-
-.auth-tabs button:hover {
-  background: #17432f;
-  border-color: #37d997;
 }
 
 .auth-card form {
@@ -268,14 +253,9 @@ a {
   border: 1px solid #315844;
   border-radius: 10px;
   background: #071411;
-  color: #ffffff;
+  color: white;
   outline: none;
   direction: rtl;
-  transition: .2s;
-}
-
-.auth-card input::placeholder {
-  color: #789187;
 }
 
 .auth-card input:focus {
@@ -293,20 +273,11 @@ a {
   background: #37d997;
   color: #05251a;
   font-weight: 900;
-  cursor: pointer;
-  transition: .2s;
 }
 
 .auth-card form button:hover,
 .auth-card > button:hover {
   background: #6af0b7;
-  transform: translateY(-2px);
-}
-
-.auth-card button:disabled {
-  opacity: .6;
-  cursor: wait;
-  transform: none;
 }
 
 .auth-message {
@@ -320,13 +291,415 @@ a {
   overflow-wrap: anywhere;
 }
 
-.auth-note {
+/* واجهة الشبكة الاجتماعية */
+
+.social-app {
+  min-height: 100vh;
+  padding-bottom: 35px;
+}
+
+.social-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 7%;
+  background: #0a1c16;
+  border-bottom: 1px solid #285340;
+  box-shadow: 0 5px 20px #00000025;
+}
+
+.social-header-user {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: #d5e8df;
+  font-weight: 700;
+}
+
+.social-header-user button {
+  background: #183b2c;
+  border: 1px solid #315844;
+  color: #8fffc6;
+  padding: 9px 15px;
+  border-radius: 9px;
+}
+
+.social-header-user button:hover {
+  background: #244e3a;
+  border-color: #37d997;
+}
+
+.social-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  background: #0d2119;
+  border-bottom: 1px solid #ffffff12;
+}
+
+.social-nav button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #b7c9c2;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.social-nav button:hover,
+.social-nav button.active {
+  background: #17432f;
+  color: #55e6a7;
+  border-color: #37d99755;
+}
+
+.social-content {
+  width: 100%;
+  max-width: 850px;
+  margin: 35px auto;
+  padding: 0 20px;
+}
+
+.feed-heading {
+  margin-bottom: 25px;
   text-align: center;
-  color: #8da79c;
+}
+
+.feed-heading h1 {
+  color: #55e6a7;
+  font-size: 32px;
+  margin-bottom: 5px;
+}
+
+.feed-heading p {
+  color: #9eb8ac;
+  margin: 0;
+}
+
+/* إنشاء منشور */
+
+.create-post {
+  padding: 25px;
+  background: linear-gradient(145deg, #10271f, #0b1b15);
+  border: 1px solid #285340;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px #00000025;
+  margin-bottom: 28px;
+}
+
+.create-post h3 {
+  color: #55e6a7;
+  margin: 0 0 18px;
+}
+
+.create-post textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  padding: 15px;
+  border: 1px solid #315844;
+  border-radius: 12px;
+  background: #071411;
+  color: #f0f7f5;
+  outline: none;
+  direction: rtl;
+  line-height: 1.9;
+}
+
+.create-post textarea::placeholder {
+  color: #789187;
+}
+
+.create-post textarea:focus {
+  border-color: #37d997;
+  box-shadow: 0 0 0 3px #37d99720;
+}
+
+.post-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 17px;
+}
+
+.file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 15px;
+  background: #183b2c;
+  border: 1px solid #315844;
+  color: #8fffc6;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.file-label:hover {
+  background: #24513b;
+}
+
+#post-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.post-form-actions > button {
+  padding: 10px 30px;
+  background: #37d997;
+  border: none;
+  border-radius: 9px;
+  color: #05251a;
+  font-weight: 900;
+}
+
+.post-form-actions > button:hover {
+  background: #6af0b7;
+}
+
+.selected-file {
+  color: #8fffc6;
   font-size: 13px;
-  margin-top: 20px;
+  overflow-wrap: anywhere;
+  margin-bottom: 0;
+}
+
+.feed-message {
+  padding: 13px;
+  border: 1px solid #37d99755;
+  border-radius: 10px;
+  background: #37d99712;
+  color: #8fffc6;
+  text-align: center;
   line-height: 1.8;
 }
+
+/* المنشورات */
+
+.posts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.post-card {
+  padding: 23px;
+  background: linear-gradient(145deg, #10271f, #0b1b15);
+  border: 1px solid #285340;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px #00000025;
+  overflow: hidden;
+}
+
+.post-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.post-avatar {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #17432f;
+  border: 1px solid #37d99755;
+  border-radius: 50%;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.post-avatar.large {
+  width: 90px;
+  height: 90px;
+  margin: auto;
+  font-size: 40px;
+}
+
+.post-author strong {
+  display: block;
+  color: #55e6a7;
+  font-size: 16px;
+}
+
+.post-author small {
+  display: block;
+  color: #829b90;
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+.post-text {
+  color: #e5f1ec;
+  line-height: 2;
+  font-size: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.post-media {
+  display: block;
+  width: 100%;
+  max-height: 550px;
+  object-fit: contain;
+  background: #06100c;
+  border-radius: 13px;
+  margin-top: 15px;
+}
+
+.post-stats {
+  display: flex;
+  justify-content: space-between;
+  color: #8da79c;
+  font-size: 13px;
+  padding: 13px 0;
+  border-bottom: 1px solid #ffffff12;
+  margin-top: 12px;
+}
+
+.post-actions {
+  display: flex;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.post-actions button {
+  flex: 1;
+  padding: 11px;
+  background: #142d22;
+  color: #b7c9c2;
+  border: 1px solid #285340;
+  border-radius: 9px;
+  font-weight: 700;
+}
+
+.post-actions button:hover,
+.post-actions button.liked {
+  color: #55e6a7;
+  background: #17432f;
+  border-color: #37d997;
+}
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 10px 0;
+}
+
+.comment-item {
+  padding: 11px 14px;
+  background: #071411;
+  border: 1px solid #ffffff10;
+  border-radius: 10px;
+}
+
+.comment-item strong {
+  color: #55e6a7;
+  font-size: 13px;
+}
+
+.comment-item p {
+  margin: 4px 0 0;
+  color: #d5e8df;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.comment-form {
+  display: flex;
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.comment-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
+  background: #071411;
+  border: 1px solid #315844;
+  border-radius: 9px;
+  color: white;
+  outline: none;
+  direction: rtl;
+}
+
+.comment-form input:focus {
+  border-color: #37d997;
+}
+
+.comment-form button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 9px;
+  background: #37d997;
+  color: #05251a;
+  font-weight: 800;
+}
+
+.comment-form button:hover {
+  background: #6af0b7;
+}
+
+.empty-posts {
+  padding: 40px 20px;
+  text-align: center;
+  background: #10271f;
+  border: 1px dashed #315844;
+  border-radius: 16px;
+  color: #a8beb3;
+  line-height: 2;
+}
+
+.empty-posts h3 {
+  color: #55e6a7;
+}
+
+/* الملف الشخصي والأقسام */
+
+.profile-card,
+.coming-soon {
+  padding: 40px 25px;
+  text-align: center;
+  background: #10271f;
+  border: 1px solid #285340;
+  border-radius: 18px;
+  line-height: 2;
+}
+
+.profile-card h2,
+.coming-soon h2 {
+  color: #55e6a7;
+}
+
+.profile-card p,
+.coming-soon p {
+  color: #b7c9c2;
+}
+
+.coming-soon button {
+  padding: 11px 22px;
+  border: none;
+  border-radius: 9px;
+  background: #37d997;
+  color: #05251a;
+  font-weight: 800;
+}
+
+.mobile-social-nav {
+  display: none;
+}
+
+/* التذييل */
 
 footer {
   text-align: center;
@@ -334,6 +707,8 @@ footer {
   color: #8da79c;
   border-top: 1px solid #ffffff18;
 }
+
+/* الهاتف والأجهزة الصغيرة */
 
 @media (max-width: 750px) {
   .navbar {
@@ -344,6 +719,82 @@ footer {
   .nav-actions {
     flex-wrap: wrap;
     justify-content: center;
+  }
+
+  .social-header {
+    padding: 13px 16px;
+  }
+
+  .social-header-user {
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .social-header-user button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .social-nav {
+    display: none;
+  }
+
+  .social-content {
+    margin: 22px auto;
+    padding: 0 13px;
+  }
+
+  .mobile-social-nav {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    left: 0;
+    z-index: 500;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 9px 4px calc(9px + env(safe-area-inset-bottom));
+    background: #0a1c16;
+    border-top: 1px solid #37d99755;
+    box-shadow: 0 -5px 20px #00000040;
+  }
+
+  .mobile-social-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: transparent;
+    border: none;
+    color: #a8beb3;
+    font-size: 19px;
+    padding: 3px;
+  }
+
+  .mobile-social-nav button span {
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .mobile-social-nav button:hover {
+    color: #55e6a7;
+  }
+
+  .social-app {
+    padding-bottom: 90px;
+  }
+
+  .feed-heading h1 {
+    font-size: 26px;
+  }
+
+  .create-post,
+  .post-card {
+    padding: 17px;
+  }
+
+  .post-form-actions {
+    justify-content: space-between;
   }
 }
 
@@ -365,5 +816,32 @@ footer {
 
   .auth-card {
     padding: 25px 18px;
+  }
+
+  .social-header {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .social-header-user {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .comment-form {
+    flex-wrap: wrap;
+  }
+
+  .comment-form input {
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .comment-form button {
+    width: 100%;
+  }
+
+  .post-stats {
+    font-size: 11px;
   }
 }
