@@ -907,3 +907,725 @@ footer {
     padding: 10px;
   }
 }
+
+/* =========================================
+   STORM WORLD - NEW SOCIAL HOME DESIGN
+========================================= */
+
+.social-app {
+  min-height: 100vh;
+  padding-bottom: 35px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #102d21 0%, transparent 55%),
+    #07130f;
+}
+
+/* HEADER */
+
+.social-header {
+  min-height: 76px;
+  padding: 12px 5%;
+  background: rgba(8, 26, 19, 0.97);
+  border-bottom: 1px solid #1b4935;
+}
+
+.social-header-user button {
+  padding: 8px 17px;
+  background: #102c20;
+  border: 1px solid #20d99a;
+  border-radius: 9px;
+  transition: 0.2s;
+}
+
+.social-header-user button:hover {
+  color: #041b13;
+  background: #20d99a;
+}
+
+/* MAIN NAVIGATION */
+
+.social-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 12px 4%;
+  background: rgba(9, 29, 21, 0.97);
+  backdrop-filter: blur(15px);
+  border-bottom: 1px solid #1b4935;
+}
+
+.social-nav button {
+  padding: 10px 17px;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.social-nav .nav-publish-button {
+  color: #041b13;
+  background: #20d99a;
+  border: 1px solid #20d99a;
+  font-weight: 900;
+}
+
+.social-nav .nav-publish-button:hover {
+  color: #041b13;
+  background: #54edb6;
+  border-color: #54edb6;
+  transform: translateY(-2px);
+}
+
+/* TWO COLUMN LAYOUT */
+
+.social-layout {
+  width: min(1240px, 95%);
+  margin: 28px auto;
+  display: grid;
+  grid-template-columns: 285px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.social-main {
+  min-width: 0;
+  width: 100%;
+}
+
+.social-content {
+  width: min(1240px, 95%);
+}
+
+/* SIDEBAR */
+
+.social-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 85px;
+}
+
+.sidebar-card {
+  padding: 20px;
+  background: linear-gradient(145deg, #102b20, #0b1d15);
+  border: 1px solid #1d4b36;
+  border-radius: 15px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.13);
+}
+
+.sidebar-card h3 {
+  margin: 0 0 12px;
+  color: #20d99a;
+  font-size: 16px;
+}
+
+.sidebar-card p {
+  margin: 0 0 15px;
+  color: #a9c4b7;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.sidebar-card button {
+  width: 100%;
+  padding: 10px;
+  color: #20d99a;
+  background: #102f22;
+  border: 1px solid #245b43;
+  border-radius: 9px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+.sidebar-card button:hover {
+  color: #041b13;
+  background: #20d99a;
+}
+
+.sidebar-rules span {
+  color: #20d99a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* FEED HEADING */
+
+.feed-heading {
+  margin-bottom: 18px;
+}
+
+.feed-heading h1 {
+  color: #f0f7f5;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.feed-heading p {
+  margin-top: 5px;
+  color: #8fa99b;
+  font-size: 14px;
+}
+
+/* QUICK PUBLISH BAR */
+
+.quick-publish {
+  width: 100%;
+  min-height: 76px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: right;
+  color: #b9cec3;
+  background: linear-gradient(110deg, #102b20, #0b1d15);
+  border: 1px solid #245b43;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.quick-publish:hover {
+  border-color: #20d99a;
+  background: #123526;
+  transform: translateY(-2px);
+}
+
+.quick-publish-avatar {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #041b13;
+  background: #20d99a;
+  border-radius: 50%;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.quick-publish > span:nth-child(2) {
+  flex: 1;
+  font-size: 14px;
+}
+
+.quick-publish strong {
+  color: #20d99a;
+  font-size: 22px;
+}
+
+/* STORM FEATURE CARD */
+
+.storm-feature-card {
+  position: relative;
+  margin-bottom: 20px;
+  padding: 23px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(32, 217, 154, 0.15), transparent 40%),
+    linear-gradient(135deg, #123a29, #0a1d14 75%);
+  border: 1px solid #28704e;
+  border-radius: 17px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+.storm-feature-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.storm-tag {
+  padding: 6px 11px;
+  color: #6ceabb;
+  background: rgba(32, 217, 154, 0.1);
+  border: 1px solid rgba(32, 217, 154, 0.2);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.storm-feature-card h2 {
+  margin: 19px 0 8px;
+  color: #eafff5;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.storm-feature-card > p {
+  margin: 0;
+  color: #b1cdbd;
+  font-size: 13px;
+  line-height: 2;
+}
+
+.storm-feature-empty {
+  margin-top: 18px;
+  padding: 16px;
+  text-align: center;
+  background: rgba(3, 17, 11, 0.45);
+  border: 1px dashed #286348;
+  border-radius: 12px;
+}
+
+.storm-feature-empty strong {
+  color: #20d99a;
+  font-size: 14px;
+}
+
+.storm-feature-empty p {
+  margin: 7px 0 0;
+  color: #91ad9d;
+  font-size: 12px;
+}
+
+.storm-feature-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  color: #7bdcb2;
+  font-size: 12px;
+}
+
+/* SCIENCE CATEGORIES */
+
+.science-categories {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  padding: 11px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #286348 #0b1d15;
+  background: #0b2018;
+  border: 1px solid #1b4935;
+  border-radius: 13px;
+}
+
+.science-categories button {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  color: #b9cec3;
+  background: #10271d;
+  border: 1px solid #24513a;
+  border-radius: 22px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+.science-categories button:hover,
+.science-categories button.selected {
+  color: #041b13;
+  background: #20d99a;
+  border-color: #20d99a;
+}
+
+/* POST CARDS */
+
+.post-card {
+  padding: 20px;
+  background: linear-gradient(145deg, #10251b, #0b1b14);
+  border: 1px solid #204b35;
+  border-radius: 16px;
+  box-shadow: 0 7px 22px rgba(0, 0, 0, 0.12);
+  transition: border-color 0.2s;
+}
+
+.post-card:hover {
+  border-color: #2b7652;
+}
+
+.post-author {
+  position: relative;
+}
+
+.post-category-label {
+  margin-right: auto;
+  padding: 5px 11px;
+  color: #20d99a;
+  background: rgba(32, 217, 154, 0.09);
+  border: 1px solid rgba(32, 217, 154, 0.2);
+  border-radius: 20px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.post-avatar {
+  background: linear-gradient(135deg, #174b34, #0e281b);
+  border-color: #28704e;
+}
+
+/* POST ACTIONS */
+
+.post-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px 0;
+}
+
+.post-actions button {
+  min-height: 40px;
+  padding: 7px 4px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.post-actions button:hover {
+  background: #143626;
+}
+
+.post-actions button.liked {
+  color: #20d99a;
+  background: rgba(32, 217, 154, 0.1);
+}
+
+.post-actions button span:first-child {
+  font-size: 17px;
+}
+
+/* EMPTY FEED */
+
+.empty-posts {
+  padding: 35px 20px;
+  background: #0e251b;
+  border: 1px dashed #286348;
+  border-radius: 15px;
+}
+
+.empty-posts button {
+  margin-top: 14px;
+  padding: 10px 20px;
+  color: #041b13;
+  background: #20d99a;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 800;
+}
+
+/* PUBLISH MODAL */
+
+.publish-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.publish-modal {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 30px;
+  background: #0d251b;
+  border: 1px solid #28704e;
+  border-radius: 19px;
+  box-shadow: 0 20px 65px rgba(0, 0, 0, 0.5);
+}
+
+.publish-modal h2 {
+  margin: 0 0 8px;
+  color: #20d99a;
+  font-size: 22px;
+}
+
+.publish-modal > p {
+  margin: 0 0 22px;
+  color: #a9c4b7;
+  font-size: 13px;
+}
+
+.publish-modal-close {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  width: 35px;
+  height: 35px;
+  color: #d8eee4;
+  background: #18392a;
+  border: 1px solid #286348;
+  border-radius: 9px;
+  font-size: 23px;
+}
+
+.publish-modal-close:hover {
+  color: #041b13;
+  background: #20d99a;
+}
+
+.publish-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.publish-modal label {
+  margin-top: 5px;
+  color: #c9ddd2;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.publish-modal select,
+.publish-modal textarea,
+.publish-modal input[type="file"] {
+  width: 100%;
+  padding: 12px;
+  color: #effaf4;
+  background: #071711;
+  border: 1px solid #28553e;
+  border-radius: 9px;
+  outline: none;
+}
+
+.publish-modal select:focus,
+.publish-modal textarea:focus {
+  border-color: #20d99a;
+}
+
+.publish-modal textarea {
+  resize: vertical;
+  line-height: 1.8;
+}
+
+.publish-modal input[type="file"] {
+  font-size: 12px;
+}
+
+.publish-modal form > button[type="submit"] {
+  margin-top: 8px;
+  padding: 13px;
+  color: #041b13;
+  background: #20d99a;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 900;
+}
+
+.publish-modal form > button[type="submit"]:hover {
+  background: #50e9b4;
+}
+
+/* AUTH MODAL IMPROVEMENTS */
+
+.auth-card {
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(145deg, #10291e, #091a12);
+  border-color: #28704e;
+}
+
+.auth-close {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 35px;
+  height: 35px;
+  color: #dff7eb;
+  background: #18392a;
+  border: 1px solid #286348;
+  border-radius: 8px;
+  font-size: 23px;
+}
+
+.auth-switch {
+  width: 100%;
+  margin-top: 15px;
+  padding: 9px;
+  color: #20d99a;
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+}
+
+/* RESPONSIVE TABLET */
+
+@media (max-width: 900px) {
+  .social-layout {
+    grid-template-columns: 225px minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .sidebar-card {
+    padding: 15px;
+  }
+
+  .social-nav {
+    gap: 5px;
+  }
+
+  .social-nav button {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+}
+
+/* RESPONSIVE MOBILE */
+
+@media (max-width: 650px) {
+  .social-app {
+    padding-bottom: 85px;
+  }
+
+  .social-header {
+    padding: 11px 13px;
+  }
+
+  .social-header .brand {
+    font-size: 16px;
+  }
+
+  .social-header .logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .social-header-user {
+    font-size: 11px;
+  }
+
+  .social-header-user button {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .social-nav {
+    position: relative;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 9px;
+  }
+
+  .social-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .social-nav button {
+    flex-shrink: 0;
+  }
+
+  .social-layout {
+    width: 96%;
+    margin: 16px auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .social-sidebar {
+    display: none;
+  }
+
+  .social-main {
+    width: 100%;
+  }
+
+  .feed-heading h1 {
+    font-size: 22px;
+  }
+
+  .quick-publish {
+    min-height: 65px;
+    padding: 10px;
+    gap: 9px;
+  }
+
+  .quick-publish-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .quick-publish > span:nth-child(2) {
+    font-size: 12px;
+  }
+
+  .storm-feature-card {
+    padding: 17px;
+  }
+
+  .storm-feature-card h2 {
+    font-size: 19px;
+  }
+
+  .science-categories {
+    gap: 7px;
+    padding: 9px;
+  }
+
+  .science-categories button {
+    padding: 7px 12px;
+    font-size: 11px;
+  }
+
+  .post-card {
+    padding: 13px;
+  }
+
+  .post-author small {
+    font-size: 10px;
+  }
+
+  .post-category-label {
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  .post-actions button {
+    min-height: 38px;
+    font-size: 12px;
+  }
+
+  .publish-modal {
+    padding: 25px 17px;
+    border-radius: 15px;
+  }
+
+  .publish-modal h2 {
+    font-size: 19px;
+  }
+
+  .mobile-social-nav {
+    z-index: 1000;
+  }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 380px) {
+  .social-header .brand {
+    font-size: 13px;
+  }
+
+  .social-header-user {
+    gap: 5px;
+  }
+
+  .social-header-user button {
+    padding: 5px 7px;
+  }
+
+  .post-category-label {
+    display: none;
+  }
+
+  .storm-feature-footer {
+    font-size: 10px;
+  }
+}
