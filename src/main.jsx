@@ -219,7 +219,9 @@ function App() {
               ×
             </button>
 
-            <h2 id="login-title">تسجيل الدخول إلى Storm World</h2>
+            <h2 id="login-title">
+              تسجيل الدخول إلى Storm World
+            </h2>
 
             <form onSubmit={handleSubmit}>
               <label htmlFor="username">
