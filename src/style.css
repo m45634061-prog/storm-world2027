@@ -105,7 +105,6 @@ button:disabled {
   border-radius: 10px;
   border: none;
   font-weight: 800;
-  text-decoration: none;
 }
 
 .signup-link:hover,
@@ -559,35 +558,63 @@ button:disabled {
 .post-stats {
   display: flex;
   justify-content: space-between;
-  color: #8da79c;
-  font-size: 13px;
-  padding: 13px 0;
+  align-items: center;
+  color: #9bb7aa;
+  font-size: 14px;
+  padding: 12px 2px;
   border-bottom: 1px solid #ffffff12;
   margin-top: 12px;
 }
 
+/* أزرار الإعجاب والتعليق */
+
 .post-actions {
   display: flex;
+  align-items: center;
   gap: 10px;
+  margin-top: 12px;
   padding: 12px 0;
+  border-top: 1px solid #ffffff12;
+  border-bottom: 1px solid #ffffff12;
 }
 
 .post-actions button {
   flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   padding: 11px;
-  background: #142d22;
-  color: #b7c9c2;
   border: 1px solid #285340;
-  border-radius: 9px;
-  font-weight: 700;
+  border-radius: 11px;
+  background: #10271f;
+  color: #d5e8df;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, transform .2s;
 }
 
-.post-actions button:hover,
-.post-actions button.liked {
-  color: #55e6a7;
+.post-actions button:hover {
   background: #17432f;
   border-color: #37d997;
+  color: #55e6a7;
 }
+
+.post-actions button:active {
+  transform: scale(.97);
+}
+
+.post-actions button.liked {
+  color: #37d997;
+  background: #123d2d;
+  border-color: #37d997;
+}
+
+/* التعليقات */
 
 .comments-list {
   display: flex;
@@ -842,81 +869,15 @@ footer {
   }
 
   .post-stats {
-    font-size: 11px;
+    font-size: 12px;
   }
-}
-/* Facebook-style post interaction buttons */
 
-.post-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 12px 0;
-  border-top: 1px solid #ffffff12;
-  border-bottom: 1px solid #ffffff12;
-}
-
-.post-action-btn {
-  flex: 1;
-  min-width: 0;
-  min-height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  border: 1px solid #285340;
-  border-radius: 11px;
-  background: #10271f;
-  color: #d5e8df;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, transform 0.2s;
-}
-
-.post-action-btn svg {
-  width: 21px;
-  height: 21px;
-  flex-shrink: 0;
-}
-
-.post-action-btn:hover {
-  background: #17432f;
-  border-color: #37d997;
-}
-
-.post-action-btn:active {
-  transform: scale(0.97);
-}
-
-.like-btn.liked {
-  color: #37d997;
-  background: #123d2d;
-  border-color: #37d997;
-}
-
-.comment-btn:hover {
-  color: #37d997;
-}
-
-.post-stats {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 2px;
-  color: #9bb7aa;
-  font-size: 14px;
-}
-
-@media (max-width: 600px) {
   .post-actions {
     gap: 7px;
   }
 
-  .post-action-btn {
-    min-height: 49px;
+  .post-actions button {
+    min-height: 48px;
     font-size: 14px;
   }
 }
