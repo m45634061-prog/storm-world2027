@@ -881,3 +881,43 @@ footer {
     font-size: 14px;
   }
 }
+/* إصلاح حجم أزرار الإعجاب والتعليق */
+.post-actions {
+  display: flex !important;
+  gap: 10px;
+  width: 100%;
+}
+
+.post-actions .post-action-btn {
+  display: flex !important;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid #245b49;
+  border-radius: 10px;
+  background: transparent;
+  color: #d8eee5;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.post-actions .post-action-btn svg {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px;
+  flex-shrink: 0;
+}
+
+.post-actions .post-action-btn.liked {
+  color: #20d99a;
+  background: rgba(32, 217, 154, 0.10);
+  border-color: #20d99a;
+}
+
+.post-actions .post-action-btn:hover {
+  background: rgba(32, 217, 154, 0.12);
+}
