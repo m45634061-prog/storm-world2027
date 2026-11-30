@@ -1,3 +1,4 @@
+
 import React from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -6,12 +7,23 @@ function App() {
   return (
     <main>
       <nav className="navbar">
-        <h2>🌪️ STORM WORLD</h2>
+        <h2>
+          <img
+            src="/storm-logo.jpg"
+            alt="Storm World"
+            className="logo"
+          />
+          STORM WORLD
+        </h2>
         <span>شبكة عالم العاصفة</span>
       </nav>
 
       <section className="hero">
-        <div className="symbol">🌪️</div>
+        <img
+          src="/storm-logo.jpg"
+          alt="شعار شبكة عالم العاصفة"
+          className="hero-logo"
+        />
         <p className="tag">مرحباً بك في عالم العاصفة</p>
         <h1>نحن لا نتبع المستقبل،<br />نحن نصنع العاصفة.</h1>
         <p className="description">
