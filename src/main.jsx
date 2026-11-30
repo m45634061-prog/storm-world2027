@@ -5,14 +5,13 @@ import { supabase } from "./supabase";
 import "./style.css";
 
 function App() {
-  const [mode, setMode] = useState("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -60,6 +59,10 @@ function App() {
       if (active) {
         setUser(currentUser);
         loadProfile(currentUser);
+
+        if (currentUser) {
+          setIsLoginOpen(false);
+        }
       }
     });
 
@@ -91,42 +94,20 @@ function App() {
       return;
     }
 
-    if (mode === "signup" && password !== confirmPassword) {
-      setMessage("كلمتا المرور غير متطابقتين.");
-      return;
-    }
-
     setLoading(true);
 
     try {
-      if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email: usernameEmail(cleanUsername),
-          password,
-          options: {
-            data: {
-              username: cleanUsername,
-            },
-          },
-        });
+      const { error } = await supabase.auth.signInWithPassword({
+        email: usernameEmail(cleanUsername),
+        password,
+      });
 
-        if (error) throw error;
+      if (error) throw error;
 
-        if (data.session) {
-          setMessage("تم إنشاء حسابك بنجاح!");
-        } else {
-          setMessage(
-            "تم إرسال طلب إنشاء الحساب. تحقق من إعدادات تأكيد البريد في Supabase."
-          );
-        }
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: usernameEmail(cleanUsername),
-          password,
-        });
-
-        if (error) throw error;
-      }
+      setMessage("");
+      setPassword("");
+      setUsername("");
+      setIsLoginOpen(false);
     } catch (error) {
       setMessage(
         error.message === "Invalid login credentials"
@@ -176,28 +157,119 @@ function App() {
 
         <div className="nav-actions">
           {user ? (
-            <button onClick={handleLogout}>تسجيل الخروج</button>
+            <button onClick={handleLogout}>
+              تسجيل الخروج
+            </button>
           ) : (
-            <>
-              <a
-                href="#login"
-                className="login-link"
-                onClick={() => setMode("login")}
-              >
-                تسجيل الدخول
-              </a>
-
-              <a
-                href="#signup"
-                className="signup-link"
-                onClick={() => setMode("signup")}
-              >
-                إنشاء حساب
-              </a>
-            </>
+            <button
+              type="button"
+              className="login-link"
+              onClick={() => {
+                setMessage("");
+                setIsLoginOpen(true);
+              }}
+            >
+              تسجيل الدخول
+            </button>
           )}
         </div>
       </nav>
+
+      {isLoginOpen && !user && (
+        <div
+          className="auth-modal-backdrop"
+          onClick={() => setIsLoginOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0, 0, 0, 0.75)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            padding: "20px",
+          }}
+        >
+          <section
+            className="auth-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="login-title"
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "420px",
+              position: "relative",
+              margin: "auto",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setIsLoginOpen(false)}
+              aria-label="إغلاق نافذة تسجيل الدخول"
+              style={{
+                position: "absolute",
+                top: "12px",
+                left: "12px",
+                minWidth: "36px",
+                minHeight: "36px",
+                fontSize: "20px",
+              }}
+            >
+              ×
+            </button>
+
+            <h2 id="login-title">تسجيل الدخول إلى Storm World</h2>
+
+            <form onSubmit={handleSubmit}>
+              <label htmlFor="username">
+                اسم المستخدم
+              </label>
+
+              <input
+                id="username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="أدخل اسم المستخدم"
+                minLength={3}
+                maxLength={20}
+                autoComplete="username"
+                required
+              />
+
+              <label htmlFor="password">
+                كلمة المرور
+              </label>
+
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="أدخل كلمة المرور"
+                minLength={8}
+                autoComplete="current-password"
+                required
+              />
+
+              <button type="submit" disabled={loading}>
+                {loading
+                  ? "يرجى الانتظار..."
+                  : "دخول إلى عالم العاصفة"}
+              </button>
+            </form>
+
+            {message && (
+              <p className="auth-message">{message}</p>
+            )}
+
+            <p className="auth-note">
+              لا نعرض البريد الإلكتروني في واجهة الحساب.
+            </p>
+          </section>
+        </div>
+      )}
 
       <section className="hero">
         <img
@@ -253,145 +325,45 @@ function App() {
         </article>
       </section>
 
-      <section id="login" className="auth-section">
-        <div className="auth-card">
-          {user ? (
-            <>
-              <h2>مرحباً بك في Storm World</h2>
+      {user && (
+        <section id="login" className="auth-section">
+          <div className="auth-card">
+            <h2>مرحباً بك في Storm World</h2>
 
-              <p>
-                تم تسجيل الدخول باسم:
-                {" "}
-                <strong>{displayedUsername}</strong>
-              </p>
+            <p>
+              تم تسجيل الدخول باسم:{" "}
+              <strong>{displayedUsername}</strong>
+            </p>
 
             {profile ? (
-  <div className="profile-info">
-    <p>
-      اسم المستخدم: <strong>{profile.username}</strong>
-    </p>
+              <div className="profile-info">
+                <p>
+                  اسم المستخدم:{" "}
+                  <strong>{profile.username}</strong>
+                </p>
 
-    <p>
-      الاسم الظاهر: <strong>{profile.display_name || profile.username}</strong>
-    </p>
+                <p>
+                  الاسم الظاهر:{" "}
+                  <strong>
+                    {profile.display_name || profile.username}
+                  </strong>
+                </p>
 
-    <p>
-      النبذة التعريفية: {profile.bio || "لم يضف العضو نبذة بعد."}
-    </p>
-  </div>
-) : (
-  <p>جارٍ تحميل ملفك الشخصي أو التحقق منه.</p>
-)}
-              <button onClick={handleLogout}>
-                تسجيل الخروج
-              </button>
-            </>
-          ) : (
-            <>
-              <h2>
-                {mode === "login"
-                  ? "تسجيل الدخول"
-                  : "إنشاء حساب جديد"}
-              </h2>
-
-              <div className="auth-tabs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("login");
-                    setMessage("");
-                  }}
-                >
-                  تسجيل الدخول
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signup");
-                    setMessage("");
-                  }}
-                >
-                  إنشاء حساب
-                </button>
+                <p>
+                  النبذة التعريفية:{" "}
+                  {profile.bio || "لم يضف العضو نبذة بعد."}
+                </p>
               </div>
+            ) : (
+              <p>جارٍ تحميل ملفك الشخصي أو التحقق منه.</p>
+            )}
 
-              <form onSubmit={handleSubmit}>
-                <label htmlFor="username">
-                  اسم المستخدم
-                </label>
-
-                <input
-                  id="username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="أدخل اسم المستخدم"
-                  minLength={3}
-                  maxLength={20}
-                  autoComplete="username"
-                  required
-                />
-
-                <label htmlFor="password">
-                  كلمة المرور
-                </label>
-
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="8 أحرف على الأقل"
-                  minLength={8}
-                  autoComplete={
-                    mode === "login"
-                      ? "current-password"
-                      : "new-password"
-                  }
-                  required
-                />
-
-                {mode === "signup" && (
-                  <>
-                    <label htmlFor="confirmPassword">
-                      تأكيد كلمة المرور
-                    </label>
-
-                    <input
-                      id="confirmPassword"
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) =>
-                        setConfirmPassword(e.target.value)
-                      }
-                      placeholder="أعد كتابة كلمة المرور"
-                      autoComplete="new-password"
-                      required
-                    />
-                  </>
-                )}
-
-                <button type="submit" disabled={loading}>
-                  {loading
-                    ? "يرجى الانتظار..."
-                    : mode === "login"
-                    ? "دخول إلى عالم العاصفة"
-                    : "إنشاء حساب"}
-                </button>
-              </form>
-
-              {message && (
-                <p className="auth-message">{message}</p>
-              )}
-
-              <p className="auth-note">
-                لا نعرض البريد الإلكتروني في واجهة الحساب.
-              </p>
-            </>
-          )}
-        </div>
-      </section>
+            <button onClick={handleLogout}>
+              تسجيل الخروج
+            </button>
+          </div>
+        </section>
+      )}
 
       <footer>
         © 2027 Storm World — شبكة عالم العاصفة
