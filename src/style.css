@@ -1629,3 +1629,80 @@ footer {
     font-size: 10px;
   }
 }
+/* STORM WORLD NEW DESIGN */
+/* ===== STORM WORLD SOCIAL LAYOUT ===== */
+
+.social-layout {
+  width: min(1200px, 95%);
+  margin: 25px auto;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  direction: rtl;
+}
+
+.social-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sidebar-card,
+.sidebar-rules {
+  background: #10231e;
+  border: 1px solid rgba(100, 190, 150, 0.15);
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.sidebar-card h3,
+.sidebar-rules h3 {
+  color: #dff8eb;
+  margin: 0 0 15px;
+  font-size: 17px;
+}
+
+.sidebar-card p,
+.sidebar-rules p {
+  color: #a9c5b8;
+  line-height: 1.8;
+  font-size: 13px;
+}
+
+.sidebar-card button {
+  width: 100%;
+  display: block;
+  text-align: right;
+  background: transparent;
+  border: 0;
+  color: #d5e9df;
+  padding: 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.sidebar-card button:hover {
+  background: #1b3a2e;
+  color: #63e6a5;
+}
+
+.social-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@media (max-width: 750px) {
+  .social-layout {
+    grid-template-columns: minmax(0, 1fr);
+    width: 94%;
+    margin: 15px auto 90px;
+  }
+
+  .social-sidebar {
+    display: none;
+  }
+}
