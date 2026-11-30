@@ -265,12 +265,23 @@ function App() {
                 <strong>{displayedUsername}</strong>
               </p>
 
-              {profile ? (
-                <p>ملفك الشخصي متصل بقاعدة البيانات.</p>
-              ) : (
-                <p>جارٍ تحميل ملفك الشخصي أو التحقق منه.</p>
-              )}
+            {profile ? (
+  <div className="profile-info">
+    <p>
+      اسم المستخدم: <strong>{profile.username}</strong>
+    </p>
 
+    <p>
+      الاسم الظاهر: <strong>{profile.display_name || profile.username}</strong>
+    </p>
+
+    <p>
+      النبذة التعريفية: {profile.bio || "لم يضف العضو نبذة بعد."}
+    </p>
+  </div>
+) : (
+  <p>جارٍ تحميل ملفك الشخصي أو التحقق منه.</p>
+)}
               <button onClick={handleLogout}>
                 تسجيل الخروج
               </button>
