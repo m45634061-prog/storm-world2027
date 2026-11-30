@@ -1,4 +1,5 @@
 
+
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { supabase } from "./supabase";
@@ -238,6 +239,7 @@ function App() {
               <button
                 type="button"
                 className="login-link"
+                style={loginButtonStyle}
                 onClick={() => {
                   closeModals();
                   setIsLoginOpen(true);
@@ -533,10 +535,35 @@ const modalStyle = {
 const closeButtonStyle = {
   position: "absolute",
   top: "12px",
-  left: "12px",
-  minWidth: "36px",
-  minHeight: "36px",
-  fontSize: "20px",
+  right: "12px",
+  left: "auto",
+  width: "40px",
+  minWidth: "40px",
+  maxWidth: "40px",
+  height: "40px",
+  minHeight: "40px",
+  padding: "0",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  background: "#20d99a",
+  color: "#041b13",
+  border: "none",
+  borderRadius: "9px",
+  fontSize: "25px",
+  cursor: "pointer",
+};
+
+const loginButtonStyle = {
+  background: "#20d99a",
+  color: "#041b13",
+  border: "1px solid #20d99a",
+  borderRadius: "8px",
+  padding: "10px 18px",
+  minWidth: "120px",
+  width: "auto",
+  fontWeight: "bold",
+  cursor: "pointer",
 };
 
 createRoot(document.getElementById("root")).render(<App />);
