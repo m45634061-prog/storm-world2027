@@ -10,35 +10,63 @@ function App() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [user, setUser] = useState(null);
-const [profile, setProfile] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
+    let active = true;
+
+    async function loadProfile(currentUser) {
+      if (!currentUser) {
+        if (active) setProfile(null);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .single();
+
+      if (!active) return;
+
+      if (error) {
+        console.error("Profile loading error:", error.message);
+        setProfile(null);
+      } else {
+        setProfile(data);
+      }
+    }
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error("Session loading error:", error.message);
+        return;
+      }
+
+      if (!active) return;
+
+      const currentUser = data.session?.user ?? null;
+      setUser(currentUser);
+      loadProfile(currentUser);
     });
 
     const {
       data: { subscription },
-   supabase.auth.getSession().then(async ({ data }) => {
-  const currentUser = data.session?.user ?? null;
-  setUser(currentUser);
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const currentUser = session?.user ?? null;
 
-  if (currentUser) {
-    const { data: profileData, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", currentUser.id)
-      .single();
+      if (active) {
+        setUser(currentUser);
+        loadProfile(currentUser);
+      }
+    });
 
-    if (!error) setProfile(profileData);
-  } else {
-    setProfile(null);
-  }
-});
-
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   function usernameEmail(value) {
@@ -52,7 +80,9 @@ const [profile, setProfile] = useState(null);
     const cleanUsername = username.trim().toLowerCase();
 
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(cleanUsername)) {
-      setMessage("اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _");
+      setMessage(
+        "اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _"
+      );
       return;
     }
 
@@ -85,7 +115,9 @@ const [profile, setProfile] = useState(null);
         if (data.session) {
           setMessage("تم إنشاء حسابك بنجاح!");
         } else {
-          setMessage("تم إرسال طلب إنشاء الحساب. تحقق من إعدادات تأكيد البريد في Supabase.");
+          setMessage(
+            "تم إرسال طلب إنشاء الحساب. تحقق من إعدادات تأكيد البريد في Supabase."
+          );
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -108,9 +140,20 @@ const [profile, setProfile] = useState(null);
 
   async function handleLogout() {
     const { error } = await supabase.auth.signOut();
-    if (error) setMessage(error.message);
-    else setMessage("تم تسجيل الخروج.");
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setUser(null);
+      setProfile(null);
+      setMessage("تم تسجيل الخروج.");
+    }
   }
+
+  const displayedUsername =
+    profile?.username ||
+    user?.user_metadata?.username ||
+    "عضو العاصفة";
 
   return (
     <main>
@@ -143,6 +186,7 @@ const [profile, setProfile] = useState(null);
               >
                 تسجيل الدخول
               </a>
+
               <a
                 href="#signup"
                 className="signup-link"
@@ -161,16 +205,20 @@ const [profile, setProfile] = useState(null);
           alt="شعار شبكة عالم العاصفة"
           className="hero-logo"
         />
+
         <p className="tag">مرحباً بك في عالم العاصفة</p>
+
         <h1>
           نحن لا نتبع المستقبل،
           <br />
           نحن نصنع العاصفة.
         </h1>
+
         <p className="description">
           منصة اجتماعية وعلمية تفاعلية تجمع محبي العلوم
           والتكنولوجيا والإبداع في عالم رقمي واحد.
         </p>
+
         <a href="#vision" className="start">
           اكتشف عالمنا
         </a>
@@ -178,6 +226,7 @@ const [profile, setProfile] = useState(null);
 
       <section id="vision" className="vision">
         <h2>رؤيتنا</h2>
+
         <p>
           بناء مجتمع رقمي يتشارك فيه الأعضاء المعرفة،
           ويكتشفون العلوم، ويتعاونون لصناعة أفكار المستقبل.
@@ -190,11 +239,13 @@ const [profile, setProfile] = useState(null);
           <h3>العالم العلمي</h3>
           <p>اكتشف الفيزياء والعلوم والتكنولوجيا.</p>
         </article>
+
         <article>
           <span>🌐</span>
           <h3>المجتمع</h3>
           <p>تواصل وتبادل الأفكار مع محبي المعرفة.</p>
         </article>
+
         <article>
           <span>🚀</span>
           <h3>الابتكار</h3>
@@ -207,20 +258,29 @@ const [profile, setProfile] = useState(null);
           {user ? (
             <>
               <h2>مرحباً بك في Storm World</h2>
+
               <p>
                 تم تسجيل الدخول باسم:
                 {" "}
-                <strong>
-                  {user.user_metadata?.username || "عضو العاصفة"}
-                </strong>
+                <strong>{displayedUsername}</strong>
               </p>
-              <p>حسابك متصل بنجاح.</p>
-              <button onClick={handleLogout}>تسجيل الخروج</button>
+
+              {profile ? (
+                <p>ملفك الشخصي متصل بقاعدة البيانات.</p>
+              ) : (
+                <p>جارٍ تحميل ملفك الشخصي أو التحقق منه.</p>
+              )}
+
+              <button onClick={handleLogout}>
+                تسجيل الخروج
+              </button>
             </>
           ) : (
             <>
               <h2>
-                {mode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد"}
+                {mode === "login"
+                  ? "تسجيل الدخول"
+                  : "إنشاء حساب جديد"}
               </h2>
 
               <div className="auth-tabs">
@@ -233,6 +293,7 @@ const [profile, setProfile] = useState(null);
                 >
                   تسجيل الدخول
                 </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -245,7 +306,10 @@ const [profile, setProfile] = useState(null);
               </div>
 
               <form onSubmit={handleSubmit}>
-                <label htmlFor="username">اسم المستخدم</label>
+                <label htmlFor="username">
+                  اسم المستخدم
+                </label>
+
                 <input
                   id="username"
                   type="text"
@@ -258,7 +322,10 @@ const [profile, setProfile] = useState(null);
                   required
                 />
 
-                <label htmlFor="password">كلمة المرور</label>
+                <label htmlFor="password">
+                  كلمة المرور
+                </label>
+
                 <input
                   id="password"
                   type="password"
@@ -267,7 +334,9 @@ const [profile, setProfile] = useState(null);
                   placeholder="8 أحرف على الأقل"
                   minLength={8}
                   autoComplete={
-                    mode === "login" ? "current-password" : "new-password"
+                    mode === "login"
+                      ? "current-password"
+                      : "new-password"
                   }
                   required
                 />
@@ -277,11 +346,14 @@ const [profile, setProfile] = useState(null);
                     <label htmlFor="confirmPassword">
                       تأكيد كلمة المرور
                     </label>
+
                     <input
                       id="confirmPassword"
                       type="password"
                       value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onChange={(e) =>
+                        setConfirmPassword(e.target.value)
+                      }
                       placeholder="أعد كتابة كلمة المرور"
                       autoComplete="new-password"
                       required
@@ -298,7 +370,9 @@ const [profile, setProfile] = useState(null);
                 </button>
               </form>
 
-              {message && <p className="auth-message">{message}</p>}
+              {message && (
+                <p className="auth-message">{message}</p>
+              )}
 
               <p className="auth-note">
                 لا نعرض البريد الإلكتروني في واجهة الحساب.
