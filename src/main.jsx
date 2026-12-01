@@ -1,5 +1,4 @@
-
-import React, { useEffect, useState } from "react";
+      import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { supabase } from "./supabase";
 import "./style.css";
@@ -62,20 +61,39 @@ function App() {
 
     document.documentElement.setAttribute("data-theme", theme);
     document.body.setAttribute("data-theme", theme);
+    document.documentElement.classList.toggle("theme-light", theme === "light");
+    document.body.classList.toggle("theme-light", theme === "light");
   }, [theme]);
 
-  // إغلاق النوافذ بزر Escape
+  // منع تمرير الصفحة خلف النوافذ المفتوحة
+  useEffect(() => {
+    const hasOpenModal =
+      isLoginOpen || isSignupOpen || isPublishOpen || isSettingsOpen;
+
+    document.body.classList.toggle("modal-open", hasOpenModal);
+    document.body.style.overflow = hasOpenModal ? "hidden" : "";
+
+    return () => {
+      document.body.classList.remove("modal-open");
+      document.body.style.overflow = "";
+    };
+  }, [isLoginOpen, isSignupOpen, isPublishOpen, isSettingsOpen]);
+
+  // إغلاق النافذة المفتوحة بزر Escape
   useEffect(() => {
     function handleEscape(event) {
-      if (event.key === "Escape") {
+      if (event.key !== "Escape") return;
+
+      if (isSettingsOpen) {
+        closeSettings();
+      } else if (isLoginOpen || isSignupOpen || isPublishOpen) {
         closeModals();
-        setIsSettingsOpen(false);
       }
     }
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, []);
+  }, [isLoginOpen, isSignupOpen, isPublishOpen, isSettingsOpen]);
 
   // تحميل الحساب والمعلومات الشخصية
   useEffect(() => {
@@ -686,6 +704,7 @@ function App() {
                 className="header-icon-button"
                 title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
                 aria-label="تغيير المظهر"
+                aria-pressed={theme === "light"}
                 onClick={toggleTheme}
               >
                 {theme === "dark" ? "☀️" : "🌙"}
@@ -696,6 +715,7 @@ function App() {
                 className="header-icon-button settings-trigger"
                 title="الإعدادات العامة"
                 aria-label="الإعدادات العامة"
+                aria-expanded={isSettingsOpen}
                 onClick={() => openSettings()}
               >
                 ⚙️
