@@ -3999,21 +3999,24 @@ body.theme-light::after {
     background-attachment: scroll !important;
   }
 }
-/* تحسين شعار الصفحة الرئيسية دون تغيير الصورة */
+/* STORM — Floating logo */
 .hero img {
-  width: 135px;
-  height: 135px;
+  width: 145px;
+  height: 145px;
   object-fit: contain;
   background: transparent !important;
   border: none !important;
-  border-radius: 50%;
+  border-radius: 0 !important;
   mix-blend-mode: screen;
-  filter: drop-shadow(0 0 15px rgba(0, 191, 98, 0.35));
-  transition: transform 0.4s ease;
+  filter: brightness(1.15)
+          drop-shadow(0 0 18px rgba(0, 191, 98, 0.4));
+  transition: transform 0.4s ease, filter 0.4s ease;
 }
 
 .hero img:hover {
-  transform: scale(1.06);
+  transform: scale(1.07);
+  filter: brightness(1.25)
+          drop-shadow(0 0 25px rgba(0, 191, 98, 0.65));
 }
 /* إخفاء قوائم صفحة الترحيب فقط */
 .navbar nav,
