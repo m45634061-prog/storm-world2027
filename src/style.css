@@ -4015,3 +4015,8 @@ body.theme-light::after {
 .hero img:hover {
   transform: scale(1.06);
 }
+/* إخفاء قوائم صفحة الترحيب فقط */
+.navbar nav,
+.navbar .nav-links {
+  display: none !important;
+}
