@@ -3993,16 +3993,10 @@ body.theme-light::after {
   body {
     background-attachment: scroll !important;
   }
-
   html.theme-light,
   body.theme-light {
     background-attachment: scroll !important;
   }
-/* إخفاء لوغو صفحة الترحيب */
-.hero .hero-logo {
-  display: none !important;
-}
-
 /* إخفاء قوائم صفحة الترحيب */
 .navbar nav,
 .navbar .nav-links {
