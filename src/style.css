@@ -3987,16 +3987,18 @@ body.theme-light::after {
 .theme-light .social-app {
   background: rgba(237, 245, 240, 0.48) !important;
 }
-
 /* الهاتف */
 @media (max-width: 650px) {
   body {
     background-attachment: scroll !important;
   }
+
   html.theme-light,
   body.theme-light {
     background-attachment: scroll !important;
   }
+}
+
 /* إخفاء قوائم صفحة الترحيب */
 .navbar nav,
 .navbar .nav-links {
