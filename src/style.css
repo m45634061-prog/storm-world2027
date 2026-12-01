@@ -3998,27 +3998,18 @@ body.theme-light::after {
   body.theme-light {
     background-attachment: scroll !important;
   }
-}
-/* STORM — Seamless Hero Logo */
-.hero .hero-logo {
-  width: 145px;
-  height: 145px;
-  object-fit: contain;
-  display: block;
-  margin: 0 auto 22px;
-  border: none !important;
-  border-radius: 0 !important;
+/* STORM — Blend logo with Earth background */
+.hero {
   background: transparent !important;
-  mix-blend-mode: screen;
-  filter: brightness(1.2)
-          drop-shadow(0 0 12px rgba(0, 191, 98, 0.35));
-  transition: transform 0.4s ease, filter 0.4s ease;
 }
 
-.hero .hero-logo:hover {
-  transform: scale(1.06);
-  filter: brightness(1.3)
-          drop-shadow(0 0 22px rgba(0, 191, 98, 0.6));
+.hero .hero-logo {
+  mix-blend-mode: screen !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 0 14px rgba(0, 191, 98, 0.35));
 }
 /* إخفاء قوائم صفحة الترحيب فقط */
 .navbar nav,
