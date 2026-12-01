@@ -1,4 +1,4 @@
-      import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { supabase } from "./supabase";
 import "./style.css";
@@ -50,6 +50,14 @@ function App() {
   const [commentDrafts, setCommentDrafts] = useState({});
   const [activeTab, setActiveTab] = useState("home");
   const [busyPosts, setBusyPosts] = useState([]);
+
+  // دردشة المجتمع
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatDraft, setChatDraft] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatSending, setChatSending] = useState(false);
+  const [chatConnected, setChatConnected] = useState(false);
+  const [chatError, setChatError] = useState("");
 
   // حفظ المظهر وتطبيقه على كامل الصفحة
   useEffect(() => {
@@ -164,8 +172,162 @@ function App() {
       loadPosts();
     } else {
       setPosts([]);
+      setChatMessages([]);
     }
   }, [user]);
+
+  // تحميل رسائل المجتمع والاشتراك في الرسائل الجديدة فورياً
+  useEffect(() => {
+    if (!user || activeTab !== "community") {
+      setChatConnected(false);
+      return undefined;
+    }
+
+    let active = true;
+    loadCommunityMessages();
+
+    const channel = supabase
+      .channel("storm-community-chat")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "community_messages",
+        },
+        async (payload) => {
+          const newMessage = payload.new;
+          const { data: author } = await supabase
+            .from("profiles")
+            .select("id, username, display_name")
+            .eq("id", newMessage.user_id)
+            .maybeSingle();
+
+          if (!active) return;
+
+          const messageWithAuthor = { ...newMessage, author: author || null };
+          setChatMessages((previous) => {
+            if (previous.some((item) => item.id === messageWithAuthor.id)) {
+              return previous;
+            }
+            return [...previous, messageWithAuthor].sort(
+              (a, b) => new Date(a.created_at) - new Date(b.created_at)
+            );
+          });
+        }
+      )
+      .subscribe((status) => {
+        if (!active) return;
+        setChatConnected(status === "SUBSCRIBED");
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          setChatError("تعذّر الاتصال الفوري. يمكنك المحاولة بعد قليل.");
+        }
+      });
+
+    return () => {
+      active = false;
+      setChatConnected(false);
+      supabase.removeChannel(channel);
+    };
+  }, [user, activeTab]);
+
+  // إبقاء أحدث الرسائل ظاهرة عند وصول رسالة جديدة
+  useEffect(() => {
+    if (activeTab !== "community") return;
+    const messageList = document.getElementById("community-chat-scroll");
+    if (messageList) messageList.scrollTop = messageList.scrollHeight;
+  }, [chatMessages, activeTab]);
+
+  async function loadCommunityMessages() {
+    setChatLoading(true);
+    setChatError("");
+
+    try {
+      const { data: messagesData, error: messagesError } = await supabase
+        .from("community_messages")
+        .select("id, user_id, content, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (messagesError) throw messagesError;
+
+      const userIds = [...new Set((messagesData || []).map((item) => item.user_id))];
+      let profileMap = {};
+
+      if (userIds.length) {
+        const { data: profilesData, error: profilesError } = await supabase
+          .from("profiles")
+          .select("id, username, display_name")
+          .in("id", userIds);
+
+        if (profilesError) throw profilesError;
+        (profilesData || []).forEach((item) => {
+          profileMap[item.id] = item;
+        });
+      }
+
+      setChatMessages(
+        (messagesData || [])
+          .map((item) => ({ ...item, author: profileMap[item.user_id] || null }))
+          .reverse()
+      );
+    } catch (error) {
+      console.error("Community chat loading error:", error.message);
+      setChatError(
+        error.message.includes("community_messages")
+          ? "جدول الدردشة لم يُجهّز بعد. نفّذ ملف SQL المرفق أولاً."
+          : "تعذّر تحميل رسائل الدردشة: " + error.message
+      );
+    } finally {
+      setChatLoading(false);
+    }
+  }
+
+  async function sendCommunityMessage(event) {
+    event.preventDefault();
+    const content = chatDraft.trim();
+    if (!content || !user || chatSending) return;
+
+    if (content.length > 2000) {
+      setChatError("الرسالة طويلة جداً. الحد الأقصى 2000 حرف.");
+      return;
+    }
+
+    setChatSending(true);
+    setChatError("");
+
+    try {
+      const { data: insertedMessage, error } = await supabase
+        .from("community_messages")
+        .insert({ user_id: user.id, content })
+        .select("id, user_id, content, created_at")
+        .single();
+
+      if (error) throw error;
+
+      const { data: author } = await supabase
+        .from("profiles")
+        .select("id, username, display_name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const messageWithAuthor = { ...insertedMessage, author: author || profile };
+      setChatMessages((previous) => {
+        if (previous.some((item) => item.id === messageWithAuthor.id)) {
+          return previous;
+        }
+        return [...previous, messageWithAuthor].sort(
+          (a, b) => new Date(a.created_at) - new Date(b.created_at)
+        );
+      });
+      setChatDraft("");
+    } catch (error) {
+      console.error("Community chat send error:", error.message);
+      setChatError("تعذّر إرسال الرسالة: " + error.message);
+    } finally {
+      setChatSending(false);
+    }
+  }
 
   async function loadPosts() {
     setPostsLoading(true);
@@ -991,6 +1153,106 @@ function App() {
                     )}
                   </div>
                 </>
+              ) : activeTab === "community" ? (
+                <section className="community-chat-page">
+                  <div className="community-chat-heading">
+                    <div className="community-chat-title-wrap">
+                      <div className="community-chat-heading-icon">💬</div>
+                      <div>
+                        <span className="community-chat-eyebrow">STORM WORLD COMMUNITY</span>
+                        <h1>دردشة المجتمع</h1>
+                        <p>مساحة تجمع أعضاء العاصفة في محادثة واحدة.</p>
+                      </div>
+                    </div>
+                    <div className={`chat-connection ${chatConnected ? "is-connected" : ""}`}>
+                      <span className="chat-connection-dot" />
+                      {chatConnected ? "متصل" : "جارٍ الاتصال"}
+                    </div>
+                  </div>
+
+                  <div className="community-chat-card">
+                    <div className="community-chat-roombar">
+                      <div className="community-room-avatar">🌩️</div>
+                      <div>
+                        <strong>غرفة Storm العامة</strong>
+                        <span>تحدث، اسأل، وشارك أفكارك باحترام.</span>
+                      </div>
+                      <span className="community-room-lock">مجتمع الأعضاء</span>
+                    </div>
+
+                    <div
+                      id="community-chat-scroll"
+                      className="community-chat-messages"
+                      aria-live="polite"
+                      aria-label="رسائل دردشة المجتمع"
+                    >
+                      {chatLoading ? (
+                        <div className="chat-empty-state">
+                          <span>⌛</span>
+                          <strong>جارٍ تحميل المحادثة...</strong>
+                        </div>
+                      ) : chatMessages.length === 0 ? (
+                        <div className="chat-empty-state">
+                          <span>🌱</span>
+                          <strong>ابدأ أول محادثة في Storm World</strong>
+                          <p>اكتب تحية أو شارك سؤالاً علمياً لبدء الحوار.</p>
+                        </div>
+                      ) : (
+                        chatMessages.map((chatMessage) => {
+                          const ownMessage = chatMessage.user_id === user.id;
+                          const authorName =
+                            chatMessage.author?.display_name ||
+                            chatMessage.author?.username ||
+                            "عضو العاصفة";
+
+                          return (
+                            <article
+                              className={`chat-message-row ${ownMessage ? "own-message" : ""}`}
+                              key={chatMessage.id}
+                            >
+                              <div className="chat-message-avatar">
+                                {authorName.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="chat-message-content">
+                                <div className="chat-message-meta">
+                                  <strong>{ownMessage ? "أنت" : authorName}</strong>
+                                  <time dateTime={chatMessage.created_at}>
+                                    {new Date(chatMessage.created_at).toLocaleTimeString("ar-DZ", {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}
+                                  </time>
+                                </div>
+                                <p>{chatMessage.content}</p>
+                              </div>
+                            </article>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {chatError && <p className="chat-error-message">{chatError}</p>}
+
+                    <form className="community-chat-form" onSubmit={sendCommunityMessage}>
+                      <input
+                        type="text"
+                        value={chatDraft}
+                        onChange={(event) => setChatDraft(event.target.value)}
+                        placeholder="اكتب رسالتك إلى أعضاء المجتمع..."
+                        maxLength={2000}
+                        aria-label="رسالتك"
+                        disabled={chatSending}
+                      />
+                      <button type="submit" disabled={!chatDraft.trim() || chatSending}>
+                        {chatSending ? "جارٍ الإرسال..." : "إرسال"}
+                        <span>➤</span>
+                      </button>
+                    </form>
+                    <p className="community-chat-guideline">
+                      تذكّر: الاحترام أساس مجتمع Storm World. الحد الأقصى للرسالة 2000 حرف.
+                    </p>
+                  </div>
+                </section>
               ) : activeTab === "profile" ? (
                 <section className="profile-card">
                   <div className="post-avatar large">🌩️</div>
