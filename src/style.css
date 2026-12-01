@@ -4004,3 +4004,10 @@ body.theme-light::after {
 .navbar .nav-links {
   display: none !important;
 }
+/* إزالة الشعار بالكامل من الواجهة الرئيسية */
+.hero .hero-logo,
+.hero .logo,
+.hero .logo-container,
+.hero .hero-logo-container {
+  display: none !important;
+}
