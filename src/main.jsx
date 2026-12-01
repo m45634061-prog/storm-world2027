@@ -59,6 +59,16 @@ function App() {
   const [chatConnected, setChatConnected] = useState(false);
   const [chatError, setChatError] = useState("");
 
+  // الرسائل الخاصة بين الأعضاء
+  const [directPeople, setDirectPeople] = useState([]);
+  const [directPeopleLoading, setDirectPeopleLoading] = useState(false);
+  const [selectedChatUser, setSelectedChatUser] = useState(null);
+  const [directMessages, setDirectMessages] = useState([]);
+  const [directDraft, setDirectDraft] = useState("");
+  const [directLoading, setDirectLoading] = useState(false);
+  const [directSending, setDirectSending] = useState(false);
+  const [directError, setDirectError] = useState("");
+
   // حفظ المظهر وتطبيقه على كامل الصفحة
   useEffect(() => {
     try {
@@ -237,6 +247,147 @@ function App() {
     const messageList = document.getElementById("community-chat-scroll");
     if (messageList) messageList.scrollTop = messageList.scrollHeight;
   }, [chatMessages, activeTab]);
+
+  // تحميل قائمة الأعضاء والاشتراك في الرسائل الخاصة الجديدة
+  useEffect(() => {
+    if (!user || activeTab !== "messages") return undefined;
+
+    let active = true;
+    loadDirectPeople();
+    if (selectedChatUser?.id) loadDirectMessages(selectedChatUser.id);
+
+    const channel = supabase
+      .channel(`storm-direct-messages-${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "direct_messages",
+        },
+        (payload) => {
+          const incoming = payload.new;
+          const belongsToUser =
+            incoming.sender_id === user.id || incoming.receiver_id === user.id;
+          const belongsToOpenChat =
+            selectedChatUser &&
+            (incoming.sender_id === selectedChatUser.id ||
+              incoming.receiver_id === selectedChatUser.id);
+
+          if (active && belongsToUser && belongsToOpenChat) {
+            loadDirectMessages(selectedChatUser.id);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [user, activeTab, selectedChatUser?.id]);
+
+  // تمرير محادثة الرسائل الخاصة إلى أحدث رسالة
+  useEffect(() => {
+    if (activeTab !== "messages") return;
+    const messageList = document.getElementById("direct-chat-scroll");
+    if (messageList) messageList.scrollTop = messageList.scrollHeight;
+  }, [directMessages, activeTab, selectedChatUser?.id]);
+
+  async function loadDirectPeople() {
+    if (!user) return;
+    setDirectPeopleLoading(true);
+    setDirectError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, username, display_name")
+        .neq("id", user.id)
+        .order("username", { ascending: true })
+        .limit(100);
+
+      if (error) throw error;
+      setDirectPeople(data || []);
+    } catch (error) {
+      console.error("Direct message people loading error:", error.message);
+      setDirectError("تعذّر تحميل قائمة الأعضاء: " + error.message);
+    } finally {
+      setDirectPeopleLoading(false);
+    }
+  }
+
+  async function loadDirectMessages(otherUserId) {
+    if (!user || !otherUserId) return;
+    setDirectLoading(true);
+    setDirectError("");
+
+    try {
+      const filter =
+        `and(sender_id.eq.${user.id},receiver_id.eq.${otherUserId}),` +
+        `and(sender_id.eq.${otherUserId},receiver_id.eq.${user.id})`;
+
+      const { data, error } = await supabase
+        .from("direct_messages")
+        .select("id, sender_id, receiver_id, content, created_at")
+        .or(filter)
+        .order("created_at", { ascending: true })
+        .limit(200);
+
+      if (error) throw error;
+      setDirectMessages(data || []);
+    } catch (error) {
+      console.error("Direct messages loading error:", error.message);
+      setDirectError("تعذّر تحميل المحادثة: " + error.message);
+    } finally {
+      setDirectLoading(false);
+    }
+  }
+
+  function openDirectConversation(person) {
+    setSelectedChatUser(person);
+    setDirectMessages([]);
+    setDirectDraft("");
+    setDirectError("");
+  }
+
+  async function sendDirectMessage(event) {
+    event.preventDefault();
+    const content = directDraft.trim();
+    if (!content || !user || !selectedChatUser || directSending) return;
+
+    if (content.length > 2000) {
+      setDirectError("الرسالة طويلة جداً. الحد الأقصى 2000 حرف.");
+      return;
+    }
+
+    setDirectSending(true);
+    setDirectError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("direct_messages")
+        .insert({
+          sender_id: user.id,
+          receiver_id: selectedChatUser.id,
+          content,
+        })
+        .select("id, sender_id, receiver_id, content, created_at")
+        .single();
+
+      if (error) throw error;
+      setDirectMessages((previous) => {
+        if (previous.some((item) => item.id === data.id)) return previous;
+        return [...previous, data];
+      });
+      setDirectDraft("");
+    } catch (error) {
+      console.error("Direct message sending error:", error.message);
+      setDirectError("تعذّر إرسال الرسالة: " + error.message);
+    } finally {
+      setDirectSending(false);
+    }
+  }
 
   async function loadCommunityMessages() {
     setChatLoading(true);
@@ -894,6 +1045,7 @@ function App() {
             {[
               ["home", "🏠 الرئيسية"],
               ["community", "🌐 المجتمع"],
+              ["messages", "✉️ الرسائل"],
               ["science", "🔬 العلوم"],
               ["innovation", "🚀 الابتكار"],
               ["profile", "👤 حسابي"],
@@ -1253,6 +1405,123 @@ function App() {
                     </p>
                   </div>
                 </section>
+              ) : activeTab === "messages" ? (
+                <section className="direct-messages-page">
+                  <div className="direct-messages-heading">
+                    <div className="direct-messages-heading-icon">✉️</div>
+                    <div>
+                      <span>STORM WORLD • PRIVATE</span>
+                      <h1>الرسائل الخاصة</h1>
+                      <p>محادثات خاصة بينك وبين أعضاء المجتمع فقط.</p>
+                    </div>
+                  </div>
+
+                  <div className="direct-messages-layout">
+                    <aside className="direct-people-panel">
+                      <div className="direct-panel-heading">
+                        <strong>الأعضاء</strong>
+                        <button type="button" onClick={loadDirectPeople} title="تحديث القائمة">↻</button>
+                      </div>
+                      {directPeopleLoading ? (
+                        <div className="direct-list-empty">جارٍ تحميل الأعضاء...</div>
+                      ) : directPeople.length === 0 ? (
+                        <div className="direct-list-empty">
+                          <span>🌱</span>
+                          <strong>لا يوجد أعضاء آخرون بعد</strong>
+                          <p>عندما ينضم أعضاء جدد سيظهرون هنا.</p>
+                        </div>
+                      ) : (
+                        <div className="direct-people-list">
+                          {directPeople.map((person) => {
+                            const personName = person.display_name || person.username || "عضو العاصفة";
+                            return (
+                              <button
+                                type="button"
+                                key={person.id}
+                                className={`direct-person ${selectedChatUser?.id === person.id ? "selected" : ""}`}
+                                onClick={() => openDirectConversation(person)}
+                              >
+                                <span className="direct-person-avatar">{personName.charAt(0).toUpperCase()}</span>
+                                <span className="direct-person-details">
+                                  <strong>{personName}</strong>
+                                  <small>@{person.username || "member"}</small>
+                                </span>
+                                <span className="direct-person-arrow">‹</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </aside>
+
+                    <div className="direct-conversation-panel">
+                      {!selectedChatUser ? (
+                        <div className="direct-welcome-state">
+                          <span>💬</span>
+                          <h2>اختر عضواً لبدء محادثة</h2>
+                          <p>اختر اسماً من قائمة الأعضاء لفتح محادثة خاصة.</p>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="direct-conversation-header">
+                            <span className="direct-person-avatar">
+                              {(selectedChatUser.display_name || selectedChatUser.username || "ع").charAt(0).toUpperCase()}
+                            </span>
+                            <div>
+                              <strong>{selectedChatUser.display_name || selectedChatUser.username || "عضو العاصفة"}</strong>
+                              <small>@{selectedChatUser.username || "member"}</small>
+                            </div>
+                            <span className="direct-private-label">🔒 محادثة خاصة</span>
+                          </div>
+
+                          <div id="direct-chat-scroll" className="direct-chat-messages" aria-live="polite">
+                            {directLoading ? (
+                              <div className="direct-welcome-state compact">جارٍ تحميل الرسائل...</div>
+                            ) : directMessages.length === 0 ? (
+                              <div className="direct-welcome-state compact">
+                                <span>🌱</span>
+                                <strong>ابدأ المحادثة</strong>
+                                <p>أرسل أول رسالة إلى {selectedChatUser.display_name || selectedChatUser.username}.</p>
+                              </div>
+                            ) : (
+                              directMessages.map((directMessage) => {
+                                const ownMessage = directMessage.sender_id === user.id;
+                                return (
+                                  <article className={`direct-message-row ${ownMessage ? "own" : ""}`} key={directMessage.id}>
+                                    <div className="direct-message-bubble">
+                                      <p>{directMessage.content}</p>
+                                      <time dateTime={directMessage.created_at}>
+                                        {new Date(directMessage.created_at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}
+                                      </time>
+                                    </div>
+                                  </article>
+                                );
+                              })
+                            )}
+                          </div>
+
+                          {directError && <p className="direct-error">{directError}</p>}
+                          <form className="direct-message-form" onSubmit={sendDirectMessage}>
+                            <input
+                              type="text"
+                              value={directDraft}
+                              onChange={(event) => setDirectDraft(event.target.value)}
+                              placeholder="اكتب رسالة خاصة..."
+                              maxLength={2000}
+                              aria-label="رسالة خاصة"
+                              disabled={directSending}
+                            />
+                            <button type="submit" disabled={!directDraft.trim() || directSending}>
+                              {directSending ? "جارٍ الإرسال..." : "إرسال"} <span>➤</span>
+                            </button>
+                          </form>
+                          <p className="direct-privacy-note">🔒 هذه المحادثة لا تظهر إلا لطرفيها.</p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {directError && !selectedChatUser && <p className="direct-error">{directError}</p>}
+                </section>
               ) : activeTab === "profile" ? (
                 <section className="profile-card">
                   <div className="post-avatar large">🌩️</div>
@@ -1289,6 +1558,9 @@ function App() {
             </button>
             <button onClick={() => setActiveTab("community")}>
               🌐<span>المجتمع</span>
+            </button>
+            <button onClick={() => setActiveTab("messages")}>
+              ✉️<span>الرسائل</span>
             </button>
             <button onClick={() => setIsPublishOpen(true)}>
               ✏️<span>نشر</span>
