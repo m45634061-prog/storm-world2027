@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { supabase } from "./supabase";
@@ -958,11 +959,14 @@ function App() {
               className="hero-logo"
             />
             <p className="tag">مرحباً بك في عالم العاصفة</p>
-            <h1>
-              نحن لا نتبع المستقبل،
+
+            {/* الشعار الإنجليزي الجديد */}
+            <h1 className="storm-slogan" dir="ltr">
+              We don’t follow the future,
               <br />
-              نحن نصنع العاصفة.
+              We create the storm.
             </h1>
+
             <p className="description">
               منصة اجتماعية وعلمية تفاعلية تجمع محبي العلوم
               والتكنولوجيا والإبداع في عالم رقمي واحد.
