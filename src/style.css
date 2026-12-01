@@ -3999,3 +3999,19 @@ body.theme-light::after {
     background-attachment: scroll !important;
   }
 }
+/* تحسين شعار الصفحة الرئيسية دون تغيير الصورة */
+.hero img {
+  width: 135px;
+  height: 135px;
+  object-fit: contain;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 15px rgba(0, 191, 98, 0.35));
+  transition: transform 0.4s ease;
+}
+
+.hero img:hover {
+  transform: scale(1.06);
+}
