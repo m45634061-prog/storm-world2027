@@ -50,6 +50,7 @@ function App() {
   const [publishing, setPublishing] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState({});
   const [activeTab, setActiveTab] = useState("home");
+  const [reelsMuted, setReelsMuted] = useState(true);
   const [busyPosts, setBusyPosts] = useState([]);
 
   // دردشة المجتمع
