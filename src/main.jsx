@@ -28,13 +28,14 @@ function App() {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isSignupOpen, setIsSignupOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
-
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState("appearance");
 
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem("storm-theme") || "dark";
+      return localStorage.getItem("storm-theme") === "light"
+        ? "light"
+        : "dark";
     } catch {
       return "dark";
     }
@@ -49,15 +50,32 @@ function App() {
   const [publishing, setPublishing] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState({});
   const [activeTab, setActiveTab] = useState("home");
+  const [busyPosts, setBusyPosts] = useState([]);
 
-  // حفظ المظهر المختار
+  // حفظ المظهر وتطبيقه على كامل الصفحة
   useEffect(() => {
     try {
       localStorage.setItem("storm-theme", theme);
     } catch (error) {
       console.error("Theme saving error:", error);
     }
+
+    document.documentElement.setAttribute("data-theme", theme);
+    document.body.setAttribute("data-theme", theme);
   }, [theme]);
+
+  // إغلاق النوافذ بزر Escape
+  useEffect(() => {
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        closeModals();
+        setIsSettingsOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, []);
 
   // تحميل الحساب والمعلومات الشخصية
   useEffect(() => {
@@ -345,6 +363,7 @@ function App() {
       setPosts([]);
       setIsSettingsOpen(false);
       setMessage("");
+      setActiveTab("home");
     }
   }
 
@@ -431,6 +450,10 @@ function App() {
   }
 
   async function toggleLike(post) {
+    if (busyPosts.includes(post.id)) return;
+
+    setBusyPosts((previous) => [...previous, post.id]);
+
     const alreadyLiked = post.likes.some(
       (like) => like.user_id === user.id
     );
@@ -456,12 +479,18 @@ function App() {
       await loadPosts();
     } catch (error) {
       setMessage("تعذّر تحديث الإعجاب: " + error.message);
+    } finally {
+      setBusyPosts((previous) =>
+        previous.filter((id) => id !== post.id)
+      );
     }
   }
 
   async function addComment(postId) {
     const content = (commentDrafts[postId] || "").trim();
-    if (!content) return;
+    if (!content || busyPosts.includes(postId)) return;
+
+    setBusyPosts((previous) => [...previous, postId]);
 
     try {
       const { error } = await supabase.from("post_comments").insert({
@@ -480,6 +509,10 @@ function App() {
       await loadPosts();
     } catch (error) {
       setMessage("تعذّر إضافة التعليق: " + error.message);
+    } finally {
+      setBusyPosts((previous) =>
+        previous.filter((id) => id !== postId)
+      );
     }
   }
 
@@ -517,6 +550,32 @@ function App() {
     setConfirmPassword("");
   }
 
+  function closeSettings() {
+    setIsSettingsOpen(false);
+    setSettingsSection("appearance");
+  }
+
+  function openLogin() {
+    closeModals();
+    setIsLoginOpen(true);
+  }
+
+  function openSignup() {
+    closeModals();
+    setIsSignupOpen(true);
+  }
+
+  function openSettings(section = "appearance") {
+    setSettingsSection(section);
+    setIsSettingsOpen(true);
+  }
+
+  function toggleTheme() {
+    setTheme((previous) =>
+      previous === "dark" ? "light" : "dark"
+    );
+  }
+
   const displayedUsername =
     profile?.username ||
     user?.user_metadata?.username ||
@@ -533,21 +592,6 @@ function App() {
     activeCategory === "الكل"
       ? posts
       : posts.filter((post) => post.category === activeCategory);
-
-  function openLogin() {
-    closeModals();
-    setIsLoginOpen(true);
-  }
-
-  function openSignup() {
-    closeModals();
-    setIsSignupOpen(true);
-  }
-
-  function openSettings(section = "appearance") {
-    setSettingsSection(section);
-    setIsSettingsOpen(true);
-  }
 
   return (
     <main>
@@ -642,11 +686,7 @@ function App() {
                 className="header-icon-button"
                 title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
                 aria-label="تغيير المظهر"
-                onClick={() =>
-                  setTheme((previous) =>
-                    previous === "dark" ? "light" : "dark"
-                  )
-                }
+                onClick={toggleTheme}
               >
                 {theme === "dark" ? "☀️" : "🌙"}
               </button>
@@ -663,46 +703,36 @@ function App() {
 
               <div className="social-header-user">
                 <span>مرحباً، {displayedUsername}</span>
-                <button onClick={handleLogout}>خروج</button>
+                <button type="button" onClick={handleLogout}>خروج</button>
               </div>
             </div>
           </header>
 
           <nav className="social-nav">
-            <button
-              className={activeTab === "home" ? "active" : ""}
-              onClick={() => setActiveTab("home")}
-            >
-              🏠 الرئيسية
-            </button>
-            <button
-              className={activeTab === "community" ? "active" : ""}
-              onClick={() => setActiveTab("community")}
-            >
-              🌐 المجتمع
-            </button>
-            <button
-              className={activeTab === "science" ? "active" : ""}
-              onClick={() => setActiveTab("science")}
-            >
-              🔬 العلوم
-            </button>
-            <button
-              className={activeTab === "innovation" ? "active" : ""}
-              onClick={() => setActiveTab("innovation")}
-            >
-              🚀 الابتكار
-            </button>
-            <button
-              className={activeTab === "profile" ? "active" : ""}
-              onClick={() => setActiveTab("profile")}
-            >
-              👤 حسابي
-            </button>
+            {[
+              ["home", "🏠 الرئيسية"],
+              ["community", "🌐 المجتمع"],
+              ["science", "🔬 العلوم"],
+              ["innovation", "🚀 الابتكار"],
+              ["profile", "👤 حسابي"],
+            ].map(([tab, label]) => (
+              <button
+                type="button"
+                key={tab}
+                className={activeTab === tab ? "active" : ""}
+                onClick={() => setActiveTab(tab)}
+              >
+                {label}
+              </button>
+            ))}
 
             <button
+              type="button"
               className="nav-publish-button"
-              onClick={() => setIsPublishOpen(true)}
+              onClick={() => {
+                setMessage("");
+                setIsPublishOpen(true);
+              }}
             >
               ✏️ افتح منشوراً
             </button>
@@ -745,7 +775,10 @@ function App() {
 
                   <button
                     className="quick-publish"
-                    onClick={() => setIsPublishOpen(true)}
+                    onClick={() => {
+                      setMessage("");
+                      setIsPublishOpen(true);
+                    }}
                   >
                     <span className="quick-publish-avatar">
                       {displayedUsername.charAt(0).toUpperCase()}
@@ -777,6 +810,7 @@ function App() {
                   <div className="science-categories">
                     {categories.map((category) => (
                       <button
+                        type="button"
                         key={category}
                         className={
                           activeCategory === category ? "selected" : ""
@@ -859,6 +893,7 @@ function App() {
                             <div className="post-actions">
                               <button
                                 type="button"
+                                disabled={busyPosts.includes(post.id)}
                                 className={`post-action-btn like-btn ${
                                   liked ? "liked" : ""
                                 }`}
@@ -923,7 +958,12 @@ function App() {
                                   }))
                                 }
                               />
-                              <button type="submit">إرسال</button>
+                              <button
+                                type="submit"
+                                disabled={busyPosts.includes(post.id)}
+                              >
+                                إرسال
+                              </button>
                             </form>
                           </article>
                         );
@@ -983,7 +1023,7 @@ function App() {
           {isSettingsOpen && (
             <div
               className="settings-backdrop"
-              onClick={() => setIsSettingsOpen(false)}
+              onClick={closeSettings}
             >
               <section
                 className="settings-modal"
@@ -995,7 +1035,7 @@ function App() {
                 <button
                   type="button"
                   className="settings-close"
-                  onClick={() => setIsSettingsOpen(false)}
+                  onClick={closeSettings}
                   aria-label="إغلاق"
                 >
                   ×
@@ -1011,59 +1051,25 @@ function App() {
 
                 <div className="settings-body">
                   <nav className="settings-menu">
-                    <button
-                      className={
-                        settingsSection === "appearance" ? "selected" : ""
-                      }
-                      onClick={() => setSettingsSection("appearance")}
-                    >
-                      🎨 المظهر
-                    </button>
-
-                    <button
-                      className={
-                        settingsSection === "profile" ? "selected" : ""
-                      }
-                      onClick={() => setSettingsSection("profile")}
-                    >
-                      👤 الملف الشخصي
-                    </button>
-
-                    <button
-                      className={
-                        settingsSection === "account" ? "selected" : ""
-                      }
-                      onClick={() => setSettingsSection("account")}
-                    >
-                      🔐 الحساب
-                    </button>
-
-                    <button
-                      className={
-                        settingsSection === "privacy" ? "selected" : ""
-                      }
-                      onClick={() => setSettingsSection("privacy")}
-                    >
-                      🛡️ الخصوصية
-                    </button>
-
-                    <button
-                      className={
-                        settingsSection === "notifications" ? "selected" : ""
-                      }
-                      onClick={() => setSettingsSection("notifications")}
-                    >
-                      🔔 الإشعارات
-                    </button>
-
-                    <button
-                      className={
-                        settingsSection === "about" ? "selected" : ""
-                      }
-                      onClick={() => setSettingsSection("about")}
-                    >
-                      🌩️ حول Storm World
-                    </button>
+                    {[
+                      ["appearance", "🎨 المظهر"],
+                      ["profile", "👤 الملف الشخصي"],
+                      ["account", "🔐 الحساب"],
+                      ["privacy", "🛡️ الخصوصية"],
+                      ["notifications", "🔔 الإشعارات"],
+                      ["about", "🌩️ حول Storm World"],
+                    ].map(([section, label]) => (
+                      <button
+                        type="button"
+                        key={section}
+                        className={
+                          settingsSection === section ? "selected" : ""
+                        }
+                        onClick={() => setSettingsSection(section)}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </nav>
 
                   <div className="settings-content">
@@ -1125,8 +1131,8 @@ function App() {
                         </div>
 
                         <p className="settings-note">
-                          تعديل الاسم والصورة والنبذة سيُفعّل بعد التأكد من
-                          حقول الملف الشخصي وصلاحيات قاعدة البيانات.
+                          تعديل الاسم والصورة والنبذة يحتاج تجهيز حقول
+                          وصلاحيات قاعدة البيانات أولاً.
                         </p>
                       </div>
                     )}
@@ -1159,7 +1165,6 @@ function App() {
                       <div>
                         <h3>🛡️ الخصوصية</h3>
                         <p>إعدادات التحكم في خصوصية حسابك.</p>
-
                         <div className="settings-placeholder">
                           إعدادات الخصوصية قيد التطوير. لن نعرض خيارات غير
                           مفعّلة أو نغيّر خصوصية حسابك دون حفظها فعلياً.
@@ -1171,7 +1176,6 @@ function App() {
                       <div>
                         <h3>🔔 الإشعارات</h3>
                         <p>تحكم في التنبيهات التي تصلك.</p>
-
                         <div className="settings-placeholder">
                           نظام الإشعارات قيد التطوير.
                         </div>
@@ -1218,6 +1222,7 @@ function App() {
                 onClick={(event) => event.stopPropagation()}
               >
                 <button
+                  type="button"
                   className="publish-modal-close"
                   onClick={() => setIsPublishOpen(false)}
                   aria-label="إغلاق"
@@ -1365,6 +1370,7 @@ function App() {
             {message && <p className="auth-message">{message}</p>}
 
             <button
+              type="button"
               className="auth-switch"
               onClick={() => {
                 setMessage("");
