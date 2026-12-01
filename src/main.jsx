@@ -1048,14 +1048,16 @@ function App() {
 
           <nav className="social-nav">
             {[
-              ["home", "🏠 الرئيسية"],
-              ["community", "🌐 المجتمع"],
-              ["messages", "✉️ الرسائل"],
-              ["science", "🔬 العلوم"],
-              ["innovation", "🚀 الابتكار"],
-              ["profile", "👤 حسابي"],
-            ].map(([tab, label]) => (
-              <button
+            
+  ["home", "🏠 الرئيسية"],
+  ["reels", "🎬 STORM REELS"],
+  ["community", "🌐 المجتمع"],
+  ["messages", "✉️ الرسائل"],
+  ["science", "🔬 العلوم"],
+  ["innovation", "🚀 الابتكار"],
+  ["profile", "👤 حسابي"],
+].map(([tab, label]) => (
+  <button
                 type="button"
                 key={tab}
                 className={activeTab === tab ? "active" : ""}
