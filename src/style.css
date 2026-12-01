@@ -3726,7 +3726,7 @@ body {
   background-image:
     radial-gradient(ellipse at center, rgba(7, 20, 17, 0.35), rgba(7, 20, 17, 0.88)),
     radial-gradient(circle at 15% 20%, rgba(32, 217, 154, 0.10), transparent 30%),
-    url('/arth.jpg');
+    url('/earth.jpg');
   background-position: center, center, center;
   background-size: cover, cover, cover;
   background-repeat: no-repeat;
