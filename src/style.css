@@ -3712,3 +3712,195 @@ body.theme-light {
     font-size: 9px;
   }
 }
+/* =========================================
+   STORM WORLD 2027 — LIVING EARTH EXPERIENCE
+========================================= */
+
+/* Earth background */
+html {
+  background: #071411;
+}
+
+body {
+  background-color: #071411;
+  background-image:
+    radial-gradient(ellipse at center, rgba(7, 20, 17, 0.35), rgba(7, 20, 17, 0.88)),
+    radial-gradient(circle at 15% 20%, rgba(32, 217, 154, 0.10), transparent 30%),
+    url('/arth.jpg');
+  background-position: center, center, center;
+  background-size: cover, cover, cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Let the Earth appear behind the social interface */
+.social-app {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(16, 45, 33, 0.78), transparent 65%),
+    rgba(7, 19, 15, 0.76);
+}
+
+/* Glass effect for important cards */
+.sidebar-card,
+.post-card,
+.create-post,
+.profile-card,
+.coming-soon,
+.quick-publish,
+.community-chat-card,
+.direct-messages-layout,
+.storm-feature-card {
+  backdrop-filter: blur(13px);
+  -webkit-backdrop-filter: blur(13px);
+  box-shadow:
+    0 12px 35px rgba(0, 0, 0, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+/* Living feature card */
+.storm-feature-card {
+  animation: storm-card-glow 6s ease-in-out infinite;
+}
+
+@keyframes storm-card-glow {
+  0%, 100% {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+  }
+  50% {
+    box-shadow: 0 14px 38px rgba(32, 217, 154, 0.13);
+  }
+}
+
+/* Floating logo */
+.hero-logo {
+  animation: storm-float 5s ease-in-out infinite;
+  filter: drop-shadow(0 0 22px rgba(32, 217, 154, 0.25));
+}
+
+@keyframes storm-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-11px);
+  }
+}
+
+/* Animated green buttons */
+.start,
+.login-link,
+.signup-link,
+.nav-publish-button,
+.post-form-actions button,
+.community-chat-form button,
+.direct-message-form button {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+.start:hover,
+.nav-publish-button:hover,
+.post-form-actions button:hover,
+.community-chat-form button:hover,
+.direct-message-form button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 22px rgba(32, 217, 154, 0.22);
+}
+
+/* Smooth card movement */
+.post-card,
+.sidebar-card,
+.quick-publish,
+.features article {
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.post-card:hover,
+.sidebar-card:hover,
+.features article:hover {
+  transform: translateY(-4px);
+  border-color: rgba(32, 217, 154, 0.48);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+}
+
+/* Subtle animated stars */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image:
+    radial-gradient(2px 2px at 15% 25%, #dffff0 50%, transparent 100%),
+    radial-gradient(2px 2px at 75% 15%, #dffff0 50%, transparent 100%),
+    radial-gradient(1px 1px at 40% 65%, #dffff0 50%, transparent 100%),
+    radial-gradient(2px 2px at 85% 75%, #dffff0 50%, transparent 100%),
+    radial-gradient(1px 1px at 25% 85%, #dffff0 50%, transparent 100%);
+  animation: storm-stars 8s ease-in-out infinite alternate;
+}
+
+@keyframes storm-stars {
+  from { opacity: 0.18; }
+  to { opacity: 0.48; }
+}
+
+/* Light theme */
+html.theme-light,
+body.theme-light {
+  background-color: #edf5f0;
+  background-image:
+    linear-gradient(rgba(237, 245, 240, 0.88), rgba(237, 245, 240, 0.93)),
+    url('/arth.jpg');
+  background-position: center, center;
+  background-size: cover, cover;
+  background-attachment: fixed;
+}
+
+.theme-light .social-app {
+  background: rgba(237, 245, 240, 0.72);
+}
+
+/* Mobile performance */
+@media (max-width: 650px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .sidebar-card,
+  .post-card,
+  .community-chat-card,
+  .direct-messages-layout {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .post-card:hover,
+  .sidebar-card:hover,
+  .features article:hover {
+    transform: none;
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .hero-logo,
+  .storm-feature-card,
+  body::before {
+    animation: none !important;
+  }
+
+  .post-card,
+  .sidebar-card,
+  .features article,
+  button {
+    transition: none !important;
+  }
+}
