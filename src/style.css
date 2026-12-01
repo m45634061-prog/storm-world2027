@@ -4016,3 +4016,6 @@ body.theme-light::after {
 .navbar .nav-links {
   display: none !important;
 }
+.hero .hero-logo {
+  display: none !important;
+}
