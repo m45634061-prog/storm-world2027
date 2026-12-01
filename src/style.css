@@ -3998,24 +3998,13 @@ body.theme-light::after {
   body.theme-light {
     background-attachment: scroll !important;
   }
-/* STORM — Blend logo with Earth background */
-.hero {
-  background: transparent !important;
-}
-
+/* إخفاء لوغو صفحة الترحيب */
 .hero .hero-logo {
-  mix-blend-mode: screen !important;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 0 14px rgba(0, 191, 98, 0.35));
-}
-/* إخفاء قوائم صفحة الترحيب فقط */
-.navbar nav,
-.navbar .nav-links {
   display: none !important;
 }
-.hero .hero-logo {
+
+/* إخفاء قوائم صفحة الترحيب */
+.navbar nav,
+.navbar .nav-links {
   display: none !important;
 }
