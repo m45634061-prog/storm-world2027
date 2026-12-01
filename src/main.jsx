@@ -29,6 +29,17 @@ function App() {
   const [isSignupOpen, setIsSignupOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
 
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState("appearance");
+
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("storm-theme") || "dark";
+    } catch {
+      return "dark";
+    }
+  });
+
   const [posts, setPosts] = useState([]);
   const [postsLoading, setPostsLoading] = useState(false);
   const [postContent, setPostContent] = useState("");
@@ -39,6 +50,16 @@ function App() {
   const [commentDrafts, setCommentDrafts] = useState({});
   const [activeTab, setActiveTab] = useState("home");
 
+  // حفظ المظهر المختار
+  useEffect(() => {
+    try {
+      localStorage.setItem("storm-theme", theme);
+    } catch (error) {
+      console.error("Theme saving error:", error);
+    }
+  }, [theme]);
+
+  // تحميل الحساب والمعلومات الشخصية
   useEffect(() => {
     let active = true;
 
@@ -90,6 +111,8 @@ function App() {
       if (currentUser) {
         setIsLoginOpen(false);
         setIsSignupOpen(false);
+      } else {
+        setIsSettingsOpen(false);
       }
     });
 
@@ -99,6 +122,7 @@ function App() {
     };
   }, []);
 
+  // تحميل المنشورات بعد تسجيل الدخول
   useEffect(() => {
     if (user) {
       loadPosts();
@@ -319,6 +343,7 @@ function App() {
       setUser(null);
       setProfile(null);
       setPosts([]);
+      setIsSettingsOpen(false);
       setMessage("");
     }
   }
@@ -519,6 +544,11 @@ function App() {
     setIsSignupOpen(true);
   }
 
+  function openSettings(section = "appearance") {
+    setSettingsSection(section);
+    setIsSettingsOpen(true);
+  }
+
   return (
     <main>
       {!user ? (
@@ -596,16 +626,45 @@ function App() {
           <footer>© 2027 Storm World — شبكة عالم العاصفة</footer>
         </>
       ) : (
-        <div className="social-app">
+        <div className={`social-app ${theme === "light" ? "theme-light" : ""}`}>
           <header className="social-header">
-            <h2 className="brand">
+            <div className="header-brand-box">
               <img src="/storm-logo.jpg" alt="Storm World" className="logo" />
-              STORM WORLD
-            </h2>
+              <div>
+                <strong>STORM WORLD</strong>
+                <small>شبكة عالم العاصفة</small>
+              </div>
+            </div>
 
-            <div className="social-header-user">
-              <span>مرحباً، {displayedUsername}</span>
-              <button onClick={handleLogout}>خروج</button>
+            <div className="header-controls">
+              <button
+                type="button"
+                className="header-icon-button"
+                title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
+                aria-label="تغيير المظهر"
+                onClick={() =>
+                  setTheme((previous) =>
+                    previous === "dark" ? "light" : "dark"
+                  )
+                }
+              >
+                {theme === "dark" ? "☀️" : "🌙"}
+              </button>
+
+              <button
+                type="button"
+                className="header-icon-button settings-trigger"
+                title="الإعدادات العامة"
+                aria-label="الإعدادات العامة"
+                onClick={() => openSettings()}
+              >
+                ⚙️
+              </button>
+
+              <div className="social-header-user">
+                <span>مرحباً، {displayedUsername}</span>
+                <button onClick={handleLogout}>خروج</button>
+              </div>
             </div>
           </header>
 
@@ -878,6 +937,9 @@ function App() {
                   <h2>{profile?.display_name || displayedUsername}</h2>
                   <p>@{displayedUsername}</p>
                   <p>{profile?.bio || "لم تضف نبذة تعريفية بعد."}</p>
+                  <button onClick={() => openSettings("profile")}>
+                    ⚙️ إعدادات الملف الشخصي
+                  </button>
                 </section>
               ) : (
                 <section className="coming-soon">
@@ -917,6 +979,235 @@ function App() {
             </button>
           </nav>
 
+          {/* نافذة الإعدادات العامة */}
+          {isSettingsOpen && (
+            <div
+              className="settings-backdrop"
+              onClick={() => setIsSettingsOpen(false)}
+            >
+              <section
+                className="settings-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="settings-title"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className="settings-close"
+                  onClick={() => setIsSettingsOpen(false)}
+                  aria-label="إغلاق"
+                >
+                  ×
+                </button>
+
+                <div className="settings-heading">
+                  <span>⚙️</span>
+                  <div>
+                    <h2 id="settings-title">إعدادات Storm World</h2>
+                    <p>تحكم في تجربتك داخل عالم العاصفة</p>
+                  </div>
+                </div>
+
+                <div className="settings-body">
+                  <nav className="settings-menu">
+                    <button
+                      className={
+                        settingsSection === "appearance" ? "selected" : ""
+                      }
+                      onClick={() => setSettingsSection("appearance")}
+                    >
+                      🎨 المظهر
+                    </button>
+
+                    <button
+                      className={
+                        settingsSection === "profile" ? "selected" : ""
+                      }
+                      onClick={() => setSettingsSection("profile")}
+                    >
+                      👤 الملف الشخصي
+                    </button>
+
+                    <button
+                      className={
+                        settingsSection === "account" ? "selected" : ""
+                      }
+                      onClick={() => setSettingsSection("account")}
+                    >
+                      🔐 الحساب
+                    </button>
+
+                    <button
+                      className={
+                        settingsSection === "privacy" ? "selected" : ""
+                      }
+                      onClick={() => setSettingsSection("privacy")}
+                    >
+                      🛡️ الخصوصية
+                    </button>
+
+                    <button
+                      className={
+                        settingsSection === "notifications" ? "selected" : ""
+                      }
+                      onClick={() => setSettingsSection("notifications")}
+                    >
+                      🔔 الإشعارات
+                    </button>
+
+                    <button
+                      className={
+                        settingsSection === "about" ? "selected" : ""
+                      }
+                      onClick={() => setSettingsSection("about")}
+                    >
+                      🌩️ حول Storm World
+                    </button>
+                  </nav>
+
+                  <div className="settings-content">
+                    {settingsSection === "appearance" && (
+                      <div>
+                        <h3>🎨 المظهر</h3>
+                        <p>اختر المظهر الذي يناسبك.</p>
+
+                        <div className="theme-options">
+                          <button
+                            type="button"
+                            className={
+                              theme === "dark" ? "theme-selected" : ""
+                            }
+                            onClick={() => setTheme("dark")}
+                          >
+                            🌙
+                            <strong>الوضع الليلي</strong>
+                            <small>مظهر داكن ومريح</small>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={
+                              theme === "light" ? "theme-selected" : ""
+                            }
+                            onClick={() => setTheme("light")}
+                          >
+                            ☀️
+                            <strong>الوضع النهاري</strong>
+                            <small>مظهر فاتح ومشرق</small>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {settingsSection === "profile" && (
+                      <div>
+                        <h3>👤 الملف الشخصي</h3>
+                        <p>معلومات حسابك الحالية.</p>
+
+                        <div className="settings-info">
+                          <span>اسم المستخدم</span>
+                          <strong>@{displayedUsername}</strong>
+                        </div>
+
+                        <div className="settings-info">
+                          <span>الاسم الظاهر</span>
+                          <strong>
+                            {profile?.display_name || displayedUsername}
+                          </strong>
+                        </div>
+
+                        <div className="settings-info">
+                          <span>النبذة التعريفية</span>
+                          <strong>
+                            {profile?.bio || "لم تضف نبذة بعد."}
+                          </strong>
+                        </div>
+
+                        <p className="settings-note">
+                          تعديل الاسم والصورة والنبذة سيُفعّل بعد التأكد من
+                          حقول الملف الشخصي وصلاحيات قاعدة البيانات.
+                        </p>
+                      </div>
+                    )}
+
+                    {settingsSection === "account" && (
+                      <div>
+                        <h3>🔐 الحساب</h3>
+                        <p>إدارة حسابك في Storm World.</p>
+
+                        <div className="settings-info">
+                          <span>الحساب الحالي</span>
+                          <strong>@{displayedUsername}</strong>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="settings-danger-button"
+                          onClick={handleLogout}
+                        >
+                          تسجيل الخروج
+                        </button>
+
+                        <p className="settings-note">
+                          تغيير كلمة المرور سنضيفه بعد تجهيز واجهة آمنة له.
+                        </p>
+                      </div>
+                    )}
+
+                    {settingsSection === "privacy" && (
+                      <div>
+                        <h3>🛡️ الخصوصية</h3>
+                        <p>إعدادات التحكم في خصوصية حسابك.</p>
+
+                        <div className="settings-placeholder">
+                          إعدادات الخصوصية قيد التطوير. لن نعرض خيارات غير
+                          مفعّلة أو نغيّر خصوصية حسابك دون حفظها فعلياً.
+                        </div>
+                      </div>
+                    )}
+
+                    {settingsSection === "notifications" && (
+                      <div>
+                        <h3>🔔 الإشعارات</h3>
+                        <p>تحكم في التنبيهات التي تصلك.</p>
+
+                        <div className="settings-placeholder">
+                          نظام الإشعارات قيد التطوير.
+                        </div>
+                      </div>
+                    )}
+
+                    {settingsSection === "about" && (
+                      <div>
+                        <h3>🌩️ حول Storm World</h3>
+
+                        <div className="about-settings-brand">
+                          <img
+                            src="/storm-logo.jpg"
+                            alt="Storm World"
+                          />
+                          <strong>STORM WORLD</strong>
+                          <span>شبكة عالم العاصفة</span>
+                        </div>
+
+                        <p>
+                          مجتمع رقمي يجمع محبي العلوم والتكنولوجيا والإبداع.
+                        </p>
+
+                        <div className="settings-info">
+                          <span>الإصدار</span>
+                          <strong>نسخة قيد التطوير</strong>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* نافذة إنشاء المنشور */}
           {isPublishOpen && (
             <div
               className="publish-modal-backdrop"
