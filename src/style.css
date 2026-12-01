@@ -3904,3 +3904,98 @@ body.theme-light {
     transition: none !important;
   }
 }
+
+/* =========================================
+   STORM WORLD 2027 — EARTH BACKGROUND FIX
+========================================= */
+
+html {
+  min-height: 100%;
+  background: #071411;
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+  background: #071411 url("/earth.jpg") center center / cover fixed no-repeat !important;
+}
+
+/* طبقة شفافة فوق صورة الأرض */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(3, 15, 11, 0.48),
+      rgba(3, 15, 11, 0.68)
+    );
+}
+
+/* إبقاء محتوى التطبيق فوق الخلفية */
+#root {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+/* صفحة الترحيب */
+.hero {
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(18, 59, 44, 0.28),
+      rgba(7, 20, 17, 0.35)
+    ) !important;
+}
+
+.vision {
+  background: rgba(11, 32, 25, 0.48) !important;
+}
+
+.features {
+  background: rgba(7, 20, 17, 0.25) !important;
+}
+
+.features article {
+  background: rgba(13, 37, 28, 0.78) !important;
+}
+
+.navbar,
+footer {
+  background: rgba(8, 28, 20, 0.82) !important;
+}
+
+/* واجهة التطبيق بعد تسجيل الدخول */
+.social-app {
+  background: rgba(7, 19, 15, 0.38) !important;
+}
+
+/* الوضع الفاتح */
+html.theme-light,
+body.theme-light {
+  background: #edf5f0 url("/earth.jpg") center center / cover fixed no-repeat !important;
+}
+
+body.theme-light::after {
+  background: rgba(237, 245, 240, 0.72);
+}
+
+.theme-light .social-app {
+  background: rgba(237, 245, 240, 0.48) !important;
+}
+
+/* الهاتف */
+@media (max-width: 650px) {
+  body {
+    background-attachment: scroll !important;
+  }
+
+  html.theme-light,
+  body.theme-light {
+    background-attachment: scroll !important;
+  }
+}
