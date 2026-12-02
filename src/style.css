@@ -4370,3 +4370,43 @@ body.theme-light::after {
     border-radius: 14px;
   }
 }
+/* STORM REELS — Final Position Fix */
+
+.storm-reel-overlay {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+}
+
+.storm-reel-details {
+  position: absolute !important;
+  top: auto !important;
+  bottom: 75px !important;
+  left: 16px !important;
+  right: 82px !important;
+  width: auto !important;
+  max-width: none !important;
+  padding: 0 !important;
+  text-align: right !important;
+  z-index: 2;
+}
+
+.storm-reel-actions {
+  position: absolute !important;
+  right: 12px !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  z-index: 4;
+  pointer-events: auto !important;
+}
+
+.storm-reel-comment {
+  position: absolute !important;
+  bottom: 12px !important;
+  left: 12px !important;
+  right: 12px !important;
+  z-index: 5;
+  pointer-events: auto !important;
+}
