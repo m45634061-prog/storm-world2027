@@ -4410,3 +4410,64 @@ body.theme-light::after {
   z-index: 5;
   pointer-events: auto !important;
 }
+
+
+
+/* =========================================
+   STORM TUBE + 24H STORIES
+========================================= */
+.storm-tube-page { width: 100%; min-width: 0; }
+.storm-tube-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.storm-tube-heading > button,
+.storm-tube-empty button { border:0; border-radius:10px; padding:10px 16px; color:#041b13; background:#20d99a; font-weight:800; }
+.storm-stories-section { margin:18px 0 24px; padding:18px; background:rgba(12,35,25,.92); border:1px solid #245b46; border-radius:16px; }
+.storm-stories-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.storm-stories-heading h2 { margin:0; color:#eaf7f0; font-size:18px; }
+.storm-stories-heading p { margin:3px 0 0; color:#91ad9f; font-size:12px; }
+.storm-stories-row { display:flex; align-items:flex-start; gap:15px; overflow-x:auto; padding:4px 2px 8px; scrollbar-width:thin; }
+.storm-story-add,.storm-story-item { flex:0 0 72px; width:72px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:0; color:#dcebe3; background:transparent; border:0; }
+.storm-story-add-icon { width:58px; height:58px; display:grid; place-items:center; border:2px dashed #20d99a; border-radius:50%; color:#20d99a; background:#102c20; font-size:27px; }
+.storm-story-ring { width:62px; height:62px; padding:3px; display:grid; place-items:center; border-radius:50%; background:linear-gradient(135deg,#20d99a,#b3ffdc,#168c5c); }
+.storm-story-avatar { width:100%; height:100%; display:grid; place-items:center; border:3px solid #0c2319; border-radius:50%; color:#20d99a; background:#173d2c; font-size:21px; font-weight:900; }
+.storm-story-add small,.storm-story-item small { max-width:72px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
+.storm-stories-empty { align-self:center; color:#8fa99b; font-size:13px; }
+.storm-tube-switch { display:flex; gap:8px; margin:0 0 18px; padding:5px; width:max-content; max-width:100%; background:#0b2118; border:1px solid #1d4935; border-radius:12px; }
+.storm-tube-switch button { padding:9px 16px; color:#b5c9c1; background:transparent; border:0; border-radius:8px; font-weight:700; }
+.storm-tube-switch button.active { color:#062016; background:#20d99a; }
+.storm-video-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+.storm-video-card { min-width:0; overflow:hidden; background:#0d251c; border:1px solid #245b46; border-radius:14px; }
+.storm-video-thumbnail { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:#030806; }
+.storm-video-info { display:flex; align-items:flex-start; gap:10px; padding:12px 12px 6px; }
+.storm-video-avatar { flex:0 0 36px; width:36px; height:36px; display:grid; place-items:center; border-radius:50%; color:#062016; background:#20d99a; font-weight:900; }
+.storm-video-info > div { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.storm-video-info strong { color:#edf7f1; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+.storm-video-info small { color:#8fa99b; font-size:11px; }
+.storm-video-info > button { color:#b9d2c5; background:transparent; border:0; font-size:20px; }
+.storm-video-actions { display:flex; gap:8px; padding:8px 12px 12px; }
+.storm-video-actions button { padding:7px 12px; color:#cce2d6; background:#102c20; border:1px solid #245b46; border-radius:8px; font-size:12px; }
+.storm-video-kind-field { display:flex; flex-direction:column; gap:7px; margin:10px 0; }
+.storm-video-kind-field select { width:100%; padding:11px; color:#eaf7f0; background:#071411; border:1px solid #245b46; border-radius:9px; }
+.storm-story-modal-backdrop,.storm-story-viewer { position:fixed; inset:0; z-index:1200; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.82); }
+.storm-story-modal { position:relative; width:min(440px,100%); padding:26px; color:#edf7f1; background:#0d251c; border:1px solid #20d99a; border-radius:16px; }
+.storm-story-modal h2 { margin:0 0 6px; color:#20d99a; }
+.storm-story-modal p { color:#a9c0b6; font-size:13px; }
+.storm-story-modal form { display:flex; flex-direction:column; gap:13px; margin-top:18px; }
+.storm-story-modal input,.storm-story-modal textarea { width:100%; padding:11px; color:#edf7f1; background:#071411; border:1px solid #245b46; border-radius:9px; }
+.storm-story-modal form button { padding:11px; color:#041b13; background:#20d99a; border:0; border-radius:9px; font-weight:900; }
+.storm-story-modal-close,.storm-story-viewer-close { position:absolute; top:10px; right:10px; width:34px; height:34px; color:#041b13; background:#20d99a; border:0; border-radius:8px; font-size:23px; }
+.storm-story-viewer-card { position:relative; width:min(430px,100%); height:min(780px,92vh); display:flex; flex-direction:column; overflow:hidden; background:#030806; border:1px solid #245b46; border-radius:16px; }
+.storm-story-viewer-close { z-index:2; }
+.storm-story-progress { position:absolute; z-index:1; top:10px; left:12px; right:12px; height:3px; overflow:hidden; background:rgba(255,255,255,.35); border-radius:9px; }
+.storm-story-progress span { display:block; width:100%; height:100%; background:#20d99a; }
+.storm-story-viewer-author { position:absolute; z-index:1; top:23px; left:12px; right:12px; display:flex; align-items:center; gap:8px; color:white; text-shadow:0 1px 5px #000; }
+.storm-story-viewer-author > span { width:32px; height:32px; display:grid; place-items:center; color:#041b13; background:#20d99a; border-radius:50%; font-weight:900; }
+.storm-story-viewer-author strong { font-size:13px; }
+.storm-story-viewer-author small { margin-right:auto; font-size:10px; }
+.storm-story-viewer-media { width:100%; height:100%; min-height:0; object-fit:contain; }
+.storm-story-viewer-caption { position:absolute; right:12px; left:12px; bottom:12px; margin:0; padding:12px; color:white; text-align:center; background:rgba(0,0,0,.55); border-radius:9px; }
+@media(max-width:700px) {
+  .storm-video-grid { grid-template-columns:1fr; gap:15px; }
+  .storm-tube-heading { align-items:flex-start; }
+  .storm-tube-heading > button { padding:8px 11px; font-size:12px; white-space:nowrap; }
+  .storm-stories-section { padding:14px 11px; }
+}
