@@ -1277,12 +1277,11 @@ function App() {
                               <button
                                 type="button"
                                 className="post-action-btn comment-btn"
-                            onClick={() =>
-  setOpenReelComments((previous) => ({
-    ...previous,
-    [post.id]: !previous[post.id],
-  }))
-}
+                                onClick={() =>
+                                  document
+                                    .getElementById(`comment-${post.id}`)
+                                    ?.focus()
+                                }
                               >
                                 <span>💬</span>
                                 <span>تعليق</span>
@@ -1407,9 +1406,10 @@ function App() {
                     <button
                       type="button"
                       onClick={() =>
-                        document
-                          .getElementById(`reel-comment-${post.id}`)
-                          ?.focus()
+                        setOpenReelComments((previous) => ({
+                          ...previous,
+                          [post.id]: !previous[post.id],
+                        }))
                       }
                     >
                       <span>💬</span>
@@ -1449,6 +1449,9 @@ function App() {
                 >
                   <input
                     id={`reel-comment-${post.id}`}
+                    type="text"
+                    autoFocus
+                    maxLength={2000}
                     value={commentDrafts[post.id] || ""}
                     onChange={(event) =>
                       setCommentDrafts((previous) => ({
@@ -1459,7 +1462,15 @@ function App() {
                     placeholder="اكتب تعليقًا..."
                   />
 
-                  <button type="submit">إرسال</button>
+                  <button
+                    type="submit"
+                    disabled={
+                      !commentDrafts[post.id]?.trim() ||
+                      busyPosts.includes(post.id)
+                    }
+                  >
+                    {busyPosts.includes(post.id) ? "جارٍ الإرسال..." : "إرسال"}
+                  </button>
                 </form>
             )}
               </article>
