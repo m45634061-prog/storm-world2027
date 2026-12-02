@@ -4011,3 +4011,159 @@ body.theme-light::after {
 .hero .hero-logo-container {
   display: none !important;
 }
+
+/* ================================
+   STORM REELS — Vertical Video Experience
+================================ */
+
+.storm-reels-page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 12px;
+}
+
+.storm-reels-page .feed-heading {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.storm-reels-page .feed-heading h1 {
+  color: #00bf62;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.storm-reels-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.storm-reel-card {
+  position: relative;
+  width: min(100%, 430px);
+  height: min(78vh, 760px);
+  min-height: 500px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 191, 98, 0.3);
+  border-radius: 24px;
+  background: #050b09;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.storm-reel-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+.storm-reel-overlay {
+  position: absolute;
+  inset: auto 0 55px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 55px 16px 18px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+  pointer-events: none;
+}
+
+.storm-reel-details,
+.storm-reel-actions {
+  pointer-events: auto;
+}
+
+.storm-reel-details {
+  min-width: 0;
+  max-width: 75%;
+}
+
+.storm-reel-details strong {
+  color: #00df78;
+}
+
+.storm-reel-details p {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.storm-reel-details small {
+  color: #c8d8d0;
+}
+
+.storm-reel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.storm-reel-actions button {
+  min-width: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 9px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.48);
+  cursor: pointer;
+}
+
+.storm-reel-actions button span {
+  font-size: 11px;
+}
+
+.storm-reel-comment {
+  position: absolute;
+  bottom: 8px;
+  inset-inline: 10px;
+  display: flex;
+  gap: 8px;
+  z-index: 2;
+}
+
+.storm-reel-comment input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid rgba(0, 191, 98, 0.3);
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: #fff;
+  background: rgba(5, 15, 11, 0.92);
+}
+
+.storm-reel-comment button {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 14px;
+  color: #04130b;
+  background: #00bf62;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 650px) {
+  .storm-reels-page {
+    padding: 12px 0;
+  }
+
+  .storm-reel-card {
+    width: 100%;
+    height: calc(100dvh - 190px);
+    min-height: 430px;
+    border-radius: 18px;
+  }
+
+  .storm-reels-list {
+    gap: 14px;
+  }
+}
