@@ -1438,6 +1438,7 @@ function App() {
                     </button>
                   </div>
                 </div>
+                {openReelComments[post.id] && (
 
                 <form
                   className="storm-reel-comment"
