@@ -4328,3 +4328,72 @@ body.theme-light::after {
     border-radius: 12px;
   }
 }
+/* STORM REELS — Visual Upgrade */
+
+.storm-reels-list {
+  max-height: 82vh;
+  gap: 24px;
+}
+
+.storm-reel-card {
+  width: min(100%, 450px);
+  height: min(82vh, 780px);
+  min-height: 540px;
+  border: 1px solid rgba(0, 191, 98, 0.2);
+  border-radius: 22px;
+  box-shadow: 0 12px 45px rgba(0, 0, 0, 0.4);
+}
+
+.storm-reel-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.storm-reel-overlay {
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.25) 35%,
+    transparent 65%
+  );
+  padding: 22px 16px;
+}
+
+.storm-reel-details {
+  position: absolute;
+  bottom: 65px;
+  left: 16px;
+  right: 75px;
+  max-width: none;
+  padding: 0;
+  text-align: right;
+}
+
+.storm-reel-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 115px;
+  gap: 22px;
+}
+
+.storm-reel-actions button span {
+  font-size: 27px;
+}
+
+.storm-reel-comment {
+  bottom: 12px;
+}
+
+@media (max-width: 650px) {
+  .storm-reels-list {
+    max-height: calc(100dvh - 150px);
+  }
+
+  .storm-reel-card {
+    width: 100%;
+    height: calc(100dvh - 160px);
+    min-height: 480px;
+    border-radius: 16px;
+  }
+}
