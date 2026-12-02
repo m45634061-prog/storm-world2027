@@ -1256,61 +1256,32 @@ function App() {
                               />
                             )}
 
-                            <div className="post-stats">
-                              <span>{post.likes.length} إعجاب</span>
-                              <span>{post.comments.length} تعليق</span>
-                            </div>
+                           <div className="post-stats">
+  <span>{post.likes.length} إعجاب</span>
+</div>
 
-                            <div className="post-actions">
-                              <button
-                                type="button"
-                                disabled={busyPosts.includes(post.id)}
-                                className={`post-action-btn like-btn ${
-                                  liked ? "liked" : ""
-                                }`}
-                                onClick={() => toggleLike(post)}
-                              >
-                                <span>👍</span>
-                                <span>{liked ? "أعجبني" : "إعجاب"}</span>
-                              </button>
+<div className="post-actions">
+  <button
+    type="button"
+    disabled={busyPosts.includes(post.id)}
+    className={`post-action-btn like-btn ${
+      liked ? "liked" : ""
+    }`}
+    onClick={() => toggleLike(post)}
+  >
+    <span>👍</span>
+    <span>{liked ? "أعجبني" : "إعجاب"}</span>
+  </button>
 
-                              <button
-                                type="button"
-                                className="post-action-btn comment-btn"
-                                onClick={() =>
-                                  document
-                                    .getElementById(`comment-${post.id}`)
-                                    ?.focus()
-                                }
-                              >
-                                <span>💬</span>
-                                <span>تعليق</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                className="post-action-btn share-btn"
-                                onClick={() => sharePost(post)}
-                              >
-                                <span>↗</span>
-                                <span>مشاركة</span>
-                              </button>
-                            </div>
-
-                            <div className="comments-list">
-                              {post.comments.map((comment) => (
-                                <div className="comment-item" key={comment.id}>
-                                  <strong>
-                                    {comment.author?.display_name ||
-                                      comment.author?.username ||
-                                      "عضو"}
-                                  </strong>
-                                  <p>{comment.content}</p>
-                                </div>
-                              ))}
-                            </div>
-
-                            <form
+  <button
+    type="button"
+    className="post-action-btn share-btn"
+    onClick={() => sharePost(post)}
+  >
+    <span>↗</span>
+    <span>مشاركة</span>
+  </button>
+</div>
                               className="comment-form"
                               onSubmit={(event) => {
                                 event.preventDefault();
