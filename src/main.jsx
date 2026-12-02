@@ -2054,12 +2054,3 @@ function App() {
 }
 
 createRoot(document.getElementById("root")).render(<App />);
-.storm-slogan {
-  direction: ltr;
-  text-align: center;
-  font-size: clamp(25px, 4vw, 42px);
-  font-weight: 900;
-  line-height: 1.6;
-  color: #ffffff;
-  text-shadow: 0 0 20px rgba(0, 191, 98, 0.3);
-}
