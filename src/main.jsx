@@ -1439,14 +1439,36 @@ function App() {
                   </div>
                 </div>
                 {openReelComments[post.id] && (
+                  <div className="storm-reel-comments-panel">
+                    <div className="storm-reel-comments-list">
+                      {post.comments.length === 0 ? (
+                        <p className="storm-reel-no-comments">
+                          لا توجد تعليقات بعد. كن أول من يعلّق!
+                        </p>
+                      ) : (
+                        post.comments.map((comment) => (
+                          <article className="storm-reel-comment-item" key={comment.id}>
+                            <strong>
+                              {comment.author?.display_name ||
+                                comment.author?.username ||
+                                "عضو العاصفة"}
+                            </strong>
+                            <p>{comment.content}</p>
+                            <time dateTime={comment.created_at}>
+                              {formatDate(comment.created_at)}
+                            </time>
+                          </article>
+                        ))
+                      )}
+                    </div>
 
-                <form
-                  className="storm-reel-comment"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    addComment(post.id);
-                  }}
-                >
+                    <form
+                      className="storm-reel-comment"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        addComment(post.id);
+                      }}
+                    >
                   <input
                     id={`reel-comment-${post.id}`}
                     type="text"
@@ -1471,8 +1493,9 @@ function App() {
                   >
                     {busyPosts.includes(post.id) ? "جارٍ الإرسال..." : "إرسال"}
                   </button>
-                </form>
-            )}
+                    </form>
+                  </div>
+                )}
               </article>
             );
           })
