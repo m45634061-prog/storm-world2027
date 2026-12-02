@@ -50,6 +50,14 @@ function App() {
   const [activeTab, setActiveTab] = useState("home");
   const [reelsMuted, setReelsMuted] = useState(true);
   const [busyPosts, setBusyPosts] = useState([]);
+  const [tubeMode, setTubeMode] = useState("videos");
+  const [storyItems, setStoryItems] = useState([]);
+  const [isStoryCreateOpen, setIsStoryCreateOpen] = useState(false);
+  const [storyFile, setStoryFile] = useState(null);
+  const [storyCaption, setStoryCaption] = useState("");
+  const [storyPublishing, setStoryPublishing] = useState(false);
+  const [activeStory, setActiveStory] = useState(null);
+  const [postVideoKind, setPostVideoKind] = useState("long");
 
   const [chatMessages, setChatMessages] = useState([]);
   const [chatDraft, setChatDraft] = useState("");
@@ -173,11 +181,18 @@ function App() {
   useEffect(() => {
     if (user) {
       loadPosts();
+      loadStories();
     } else {
       setPosts([]);
       setChatMessages([]);
+      setStoryItems([]);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (!user || activeTab !== "reels") return;
+    loadStories();
+  }, [user, activeTab]);
 
   useEffect(() => {
     if (activeTab !== "reels") return;
@@ -560,6 +575,101 @@ function App() {
     }
   }
 
+  async function loadStories() {
+    const { data, error } = await supabase
+      .from("stories")
+      .select("id, user_id, media_url, media_type, caption, created_at, expires_at")
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Stories loading error:", error.message);
+      return;
+    }
+
+    const storyUserIds = [...new Set((data || []).map((story) => story.user_id))];
+    let authors = {};
+    if (storyUserIds.length) {
+      const { data: people, error: peopleError } = await supabase
+        .from("profiles")
+        .select("id, username, display_name")
+        .in("id", storyUserIds);
+
+      if (!peopleError) {
+        (people || []).forEach((person) => {
+          authors[person.id] = person;
+        });
+      }
+    }
+
+    setStoryItems((data || []).map((story) => ({
+      ...story,
+      author: authors[story.user_id] || null,
+    })));
+  }
+
+  async function publishStory(event) {
+    event.preventDefault();
+    if (!storyFile || !user || storyPublishing) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm"];
+    if (!allowedTypes.includes(storyFile.type)) {
+      setMessage("نوع ملف القصة غير مدعوم.");
+      return;
+    }
+    if (storyFile.size > 50 * 1024 * 1024) {
+      setMessage("حجم القصة يجب ألا يتجاوز 50 ميغابايت.");
+      return;
+    }
+
+    setStoryPublishing(true);
+    setMessage("");
+    try {
+      const mediaType = storyFile.type.startsWith("image/") ? "image" : "video";
+      const extension = storyFile.name.split(".").pop();
+      const filePath = `${user.id}/${Date.now()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("storm-stories")
+        .upload(filePath, storyFile, { contentType: storyFile.type });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = supabase.storage
+        .from("storm-stories")
+        .getPublicUrl(filePath);
+
+      const { error: insertError } = await supabase.from("stories").insert({
+        user_id: user.id,
+        media_url: publicData.publicUrl,
+        media_type: mediaType,
+        caption: storyCaption.trim(),
+      });
+
+      if (insertError) throw insertError;
+
+      setStoryFile(null);
+      setStoryCaption("");
+      setIsStoryCreateOpen(false);
+      const input = document.getElementById("storm-story-file");
+      if (input) input.value = "";
+      await loadStories();
+      setMessage("تم نشر قصتك. ستختفي بعد 24 ساعة.");
+    } catch (error) {
+      setMessage("تعذّر نشر القصة: " + error.message);
+    } finally {
+      setStoryPublishing(false);
+    }
+  }
+
+  function openStory(story) {
+    setActiveStory(story);
+  }
+
+  function closeStory() {
+    setActiveStory(null);
+  }
+
   function usernameEmail(value) {
     return `${value.trim().toLowerCase()}@users.stormworld.invalid`;
   }
@@ -738,6 +848,7 @@ function App() {
         content: postContent.trim(),
         media_url: mediaUrl,
         media_type: mediaType,
+        video_kind: mediaType === "video" ? postVideoKind : null,
         category: postCategory,
       });
 
@@ -746,6 +857,7 @@ function App() {
       setPostContent("");
       setPostFile(null);
       setPostCategory("عام");
+      setPostVideoKind("long");
 
       const fileInput = document.getElementById("post-file");
       if (fileInput) fileInput.value = "";
@@ -996,7 +1108,7 @@ function App() {
           <nav className="social-nav">
             {[
               ["home", "🏠 الرئيسية"],
-              ["reels", "🎬 STORM REELS"],
+              ["reels", "▶️ STORM TUBE"],
               ["community", "🌐 المجتمع"],
               ["messages", "✉️ الرسائل"],
               ["science", "🔬 العلوم"],
@@ -1205,92 +1317,212 @@ function App() {
                   </div>
                 </>
               ) : activeTab === "reels" ? (
-                <section className="storm-reels-page">
-                  <div className="feed-heading">
-                    <h1>🎬 STORM REELS</h1>
-                    <p>فيديوهات قصيرة من مجتمع العاصفة</p>
+                <section className="storm-tube-page">
+                  <div className="feed-heading storm-tube-heading">
+                    <div>
+                      <h1>▶️ STORM TUBE</h1>
+                      <p>فيديوهات ومقاطع من مجتمع عالم العاصفة</p>
+                    </div>
+                    <button type="button" onClick={() => setIsPublishOpen(true)}>
+                      ＋ أضف فيديو
+                    </button>
                   </div>
 
-                  <div className="storm-reels-list">
-                    {posts.filter(
-                      (post) => post.media_type === "video" && post.media_url
-                    ).length === 0 ? (
-                      <div className="empty-posts">
-                        <h3>🎬 لا توجد فيديوهات بعد</h3>
-                        <p>كن أول من يشارك فيديو في عالم العاصفة!</p>
-                        <button onClick={() => setIsPublishOpen(true)}>
-                          أضف أول فيديو
-                        </button>
+                  <section className="storm-stories-section">
+                    <div className="storm-stories-heading">
+                      <div>
+                        <h2>القصص</h2>
+                        <p>تختفي القصص تلقائياً بعد 24 ساعة</p>
                       </div>
-                    ) : (
-                      posts
-                        .filter(
-                          (post) => post.media_type === "video" && post.media_url
-                        )
-                        .map((post) => {
-                          const liked = post.likes.some(
-                            (like) => like.user_id === user.id
-                          );
+                    </div>
+                    <div className="storm-stories-row">
+                      <button
+                        type="button"
+                        className="storm-story-add"
+                        onClick={() => {
+                          setStoryFile(null);
+                          setStoryCaption("");
+                          setIsStoryCreateOpen(true);
+                        }}
+                      >
+                        <span className="storm-story-add-icon">＋</span>
+                        <small>قصتك</small>
+                      </button>
+                      {storyItems.map((story) => {
+                        const storyName =
+                          story.author?.display_name ||
+                          story.author?.username ||
+                          "عضو العاصفة";
+                        return (
+                          <button
+                            type="button"
+                            className="storm-story-item"
+                            key={story.id}
+                            onClick={() => openStory(story)}
+                          >
+                            <span className="storm-story-ring">
+                              <span className="storm-story-avatar">
+                                {storyName.charAt(0).toUpperCase()}
+                              </span>
+                            </span>
+                            <small>{storyName}</small>
+                          </button>
+                        );
+                      })}
+                      {storyItems.length === 0 && (
+                        <p className="storm-stories-empty">لا توجد قصص حالياً. أضف أول قصة!</p>
+                      )}
+                    </div>
+                  </section>
 
-                          return (
-                            <article className="storm-reel-card" key={post.id}>
+                  <div className="storm-tube-switch" role="tablist" aria-label="نوع الفيديو">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tubeMode === "videos"}
+                      className={tubeMode === "videos" ? "active" : ""}
+                      onClick={() => setTubeMode("videos")}
+                    >
+                      الفيديوهات
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tubeMode === "shorts"}
+                      className={tubeMode === "shorts" ? "active" : ""}
+                      onClick={() => setTubeMode("shorts")}
+                    >
+                      ⚡ المقاطع القصيرة
+                    </button>
+                  </div>
+
+                  {message && <p className="feed-message">{message}</p>}
+
+                  {tubeMode === "videos" ? (
+                    <div className="storm-video-grid">
+                      {posts.filter(
+                        (post) =>
+                          post.media_type === "video" &&
+                          post.media_url &&
+                          post.video_kind !== "short"
+                      ).length === 0 ? (
+                        <div className="empty-posts storm-tube-empty">
+                          <h3>▶️ لا توجد فيديوهات طويلة بعد</h3>
+                          <p>شارك أول فيديو في STORM TUBE.</p>
+                          <button onClick={() => setIsPublishOpen(true)}>أضف فيديو</button>
+                        </div>
+                      ) : (
+                        posts
+                          .filter(
+                            (post) =>
+                              post.media_type === "video" &&
+                              post.media_url &&
+                              post.video_kind !== "short"
+                          )
+                          .map((post) => (
+                            <article className="storm-video-card" key={post.id}>
                               <video
-                                className="storm-reel-video"
+                                className="storm-video-thumbnail"
                                 src={post.media_url}
-                                muted={reelsMuted}
-                                loop
-                                playsInline
+                                controls
                                 preload="metadata"
+                                playsInline
                               />
-
-                              <div className="storm-reel-overlay">
-                                <div className="storm-reel-details">
-                                  <strong>
-                                    @{post.author?.username || "member"}
-                                  </strong>
-
-                                  {post.content && <p>{post.content}</p>}
-
-                                  <small>{post.category || "عام"}</small>
+                              <div className="storm-video-info">
+                                <span className="storm-video-avatar">
+                                  {(post.author?.username || "S").charAt(0).toUpperCase()}
+                                </span>
+                                <div>
+                                  <strong>{post.content || "فيديو من مجتمع Storm World"}</strong>
+                                  <small>
+                                    @{post.author?.username || "member"} · {formatDate(post.created_at)}
+                                  </small>
+                                  <small>{post.category || "عام"} · {post.likes.length} إعجاب</small>
                                 </div>
-
-                                <div className="storm-reel-actions">
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleLike(post)}
-                                    disabled={busyPosts.includes(post.id)}
-                                  >
-                                    <span>{liked ? "💚" : "🤍"}</span>
-                                    <small>{post.likes.length}</small>
-                                    <small>إعجاب</small>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => sharePost(post)}
-                                  >
-                                    <span>↗</span>
-                                    <small>مشاركة</small>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setReelsMuted((previous) => !previous)
-                                    }
-                                  >
-                                    <span>{reelsMuted ? "🔇" : "🔊"}</span>
-                                    <small>
-                                      {reelsMuted ? "الصوت مغلق" : "الصوت مفتوح"}
-                                    </small>
-                                  </button>
-                                </div>
+                                <button type="button" onClick={() => sharePost(post)} aria-label="مشاركة الفيديو">↗</button>
+                              </div>
+                              <div className="storm-video-actions">
+                                <button
+                                  type="button"
+                                  disabled={busyPosts.includes(post.id)}
+                                  onClick={() => toggleLike(post)}
+                                >
+                                  {post.likes.some((like) => like.user_id === user.id) ? "💚 أعجبني" : "🤍 إعجاب"}
+                                </button>
+                                <button type="button" onClick={() => sharePost(post)}>مشاركة</button>
                               </div>
                             </article>
-                          );
-                        })
-                    )}
-                  </div>
+                          ))
+                      )}
+                    </div>
+                  ) : (
+                    <div className="storm-reels-list">
+                      {posts.filter(
+                        (post) =>
+                          post.media_type === "video" &&
+                          post.media_url &&
+                          post.video_kind === "short"
+                      ).length === 0 ? (
+                        <div className="empty-posts">
+                          <h3>⚡ لا توجد مقاطع قصيرة بعد</h3>
+                          <p>كن أول من ينشر مقطعاً قصيراً في عالم العاصفة.</p>
+                          <button onClick={() => setIsPublishOpen(true)}>أضف مقطعاً قصيراً</button>
+                        </div>
+                      ) : (
+                        posts
+                          .filter(
+                            (post) =>
+                              post.media_type === "video" &&
+                              post.media_url &&
+                              post.video_kind === "short"
+                          )
+                          .map((post) => {
+                            const liked = post.likes.some((like) => like.user_id === user.id);
+                            return (
+                              <article className="storm-reel-card" key={post.id}>
+                                <video
+                                  className="storm-reel-video"
+                                  src={post.media_url}
+                                  muted={reelsMuted}
+                                  loop
+                                  playsInline
+                                  preload="metadata"
+                                  controls
+                                />
+                                <div className="storm-reel-overlay">
+                                  <div className="storm-reel-details">
+                                    <strong>@{post.author?.username || "member"}</strong>
+                                    {post.content && <p>{post.content}</p>}
+                                    <small>{post.category || "عام"}</small>
+                                  </div>
+                                  <div className="storm-reel-actions">
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleLike(post)}
+                                      disabled={busyPosts.includes(post.id)}
+                                    >
+                                      <span>{liked ? "💚" : "🤍"}</span>
+                                      <small>{post.likes.length}</small>
+                                      <small>إعجاب</small>
+                                    </button>
+                                    <button type="button" onClick={() => sharePost(post)}>
+                                      <span>↗</span><small>مشاركة</small>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setReelsMuted((previous) => !previous)}
+                                    >
+                                      <span>{reelsMuted ? "🔇" : "🔊"}</span>
+                                      <small>{reelsMuted ? "الصوت مغلق" : "الصوت مفتوح"}</small>
+                                    </button>
+                                  </div>
+                                </div>
+                              </article>
+                            );
+                          })
+                      )}
+                    </div>
+                  )}
                 </section>
               ) : activeTab === "community" ? (
                 <section className="community-chat-page">
@@ -1542,6 +1774,9 @@ function App() {
           <nav className="mobile-social-nav">
             <button onClick={() => setActiveTab("home")}>
               🏠<span>الرئيسية</span>
+            </button>
+            <button onClick={() => setActiveTab("reels")}>
+              ▶️<span>Tube</span>
             </button>
             <button onClick={() => setActiveTab("community")}>
               🌐<span>المجتمع</span>
@@ -1816,6 +2051,20 @@ function App() {
                     </p>
                   )}
 
+                  {postFile?.type.startsWith("video/") && (
+                    <div className="storm-video-kind-field">
+                      <label htmlFor="post-video-kind">نوع الفيديو</label>
+                      <select
+                        id="post-video-kind"
+                        value={postVideoKind}
+                        onChange={(event) => setPostVideoKind(event.target.value)}
+                      >
+                        <option value="long">فيديو طويل — يظهر في شبكة الفيديوهات</option>
+                        <option value="short">مقطع قصير — يظهر في المقاطع القصيرة</option>
+                      </select>
+                    </div>
+                  )}
+
                   {message && <p className="feed-message">{message}</p>}
 
                   <button type="submit" disabled={publishing}>
@@ -1825,6 +2074,63 @@ function App() {
               </section>
             </div>
           )}
+        </div>
+      )}
+
+      {isStoryCreateOpen && user && (
+        <div className="storm-story-modal-backdrop" onClick={() => setIsStoryCreateOpen(false)}>
+          <section className="storm-story-modal" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              className="storm-story-modal-close"
+              onClick={() => setIsStoryCreateOpen(false)}
+              aria-label="إغلاق"
+            >
+              ×
+            </button>
+            <h2>إضافة قصة جديدة</h2>
+            <p>ستبقى قصتك ظاهرة لمدة 24 ساعة فقط.</p>
+            <form onSubmit={publishStory}>
+              <label htmlFor="storm-story-file">اختر صورة أو فيديو</label>
+              <input
+                id="storm-story-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                required
+                onChange={(event) => setStoryFile(event.target.files?.[0] || null)}
+              />
+              <textarea
+                value={storyCaption}
+                onChange={(event) => setStoryCaption(event.target.value)}
+                placeholder="أضف وصفاً قصيراً (اختياري)"
+                maxLength={300}
+                rows={3}
+              />
+              <button type="submit" disabled={!storyFile || storyPublishing}>
+                {storyPublishing ? "جارٍ نشر القصة..." : "نشر القصة"}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {activeStory && (
+        <div className="storm-story-viewer" onClick={closeStory}>
+          <section className="storm-story-viewer-card" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="storm-story-viewer-close" onClick={closeStory} aria-label="إغلاق">×</button>
+            <div className="storm-story-progress"><span /></div>
+            <div className="storm-story-viewer-author">
+              <span>{(activeStory.author?.username || "S").charAt(0).toUpperCase()}</span>
+              <strong>{activeStory.author?.display_name || activeStory.author?.username || "عضو العاصفة"}</strong>
+              <small>{formatDate(activeStory.created_at)}</small>
+            </div>
+            {activeStory.media_type === "video" ? (
+              <video src={activeStory.media_url} controls autoPlay playsInline className="storm-story-viewer-media" />
+            ) : (
+              <img src={activeStory.media_url} alt="قصة من Storm World" className="storm-story-viewer-media" />
+            )}
+            {activeStory.caption && <p className="storm-story-viewer-caption">{activeStory.caption}</p>}
+          </section>
         </div>
       )}
 
