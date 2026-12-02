@@ -1312,7 +1312,7 @@ function App() {
                     )}
                   </div>
                 </>
-          ) : activeTab === "reels" ? (
+) : activeTab === "reels" ? (
   <section className="storm-reels-page">
     <div className="feed-heading">
       <h1>🎬 STORM REELS</h1>
@@ -1332,7 +1332,9 @@ function App() {
         </div>
       ) : (
         posts
-          .filter((post) => post.media_type === "video" && post.media_url)
+          .filter(
+            (post) => post.media_type === "video" && post.media_url
+          )
           .map((post) => {
             const liked = post.likes.some(
               (like) => like.user_id === user.id
@@ -1343,8 +1345,6 @@ function App() {
                 <video
                   className="storm-reel-video"
                   src={post.media_url}
-                  controls
-                  autoPlay
                   muted={reelsMuted}
                   loop
                   playsInline
@@ -1356,33 +1356,54 @@ function App() {
                     <strong>
                       @{post.author?.username || "member"}
                     </strong>
+
                     {post.content && <p>{post.content}</p>}
+
                     <small>{post.category || "عام"}</small>
                   </div>
 
                   <div className="storm-reel-actions">
                     <button
+                      type="button"
                       onClick={() => toggleLike(post)}
                       disabled={busyPosts.includes(post.id)}
                     >
-                      {liked ? "💚" : "🤍"}
-                      <span>{post.likes.length}</span>
+                      <span>{liked ? "💚" : "🤍"}</span>
+                      <small>{post.likes.length}</small>
+                      <small>إعجاب</small>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() =>
                         document
                           .getElementById(`reel-comment-${post.id}`)
                           ?.focus()
                       }
                     >
-                      💬
-                      <span>{post.comments.length}</span>
+                      <span>💬</span>
+                      <small>{post.comments.length}</small>
+                      <small>تعليق</small>
                     </button>
 
-                    <button onClick={() => sharePost(post)}>
-                      ↗
-                      <span>مشاركة</span>
+                    <button
+                      type="button"
+                      onClick={() => sharePost(post)}
+                    >
+                      <span>↗</span>
+                      <small>مشاركة</small>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReelsMuted((previous) => !previous)
+                      }
+                    >
+                      <span>{reelsMuted ? "🔇" : "🔊"}</span>
+                      <small>
+                        {reelsMuted ? "الصوت مغلق" : "الصوت مفتوح"}
+                      </small>
                     </button>
                   </div>
                 </div>
@@ -1405,6 +1426,7 @@ function App() {
                     }
                     placeholder="اكتب تعليقًا..."
                   />
+
                   <button type="submit">إرسال</button>
                 </form>
               </article>
