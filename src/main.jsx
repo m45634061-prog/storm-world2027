@@ -187,7 +187,36 @@ function App() {
       setChatMessages([]);
     }
   }, [user]);
+  // STORM REELS: تشغيل الفيديو الظاهر وإيقاف البقية
+  useEffect(() => {
+    if (activeTab !== "reels") return;
 
+    const videos = document.querySelectorAll(".storm-reel-video");
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const video = entry.target;
+
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        });
+      },
+      {
+        threshold: [0, 0.65, 1],
+      }
+    );
+
+    videos.forEach((video) => observer.observe(video));
+
+    return () => {
+      observer.disconnect();
+      videos.forEach((video) => video.pause());
+    };
+  }, [activeTab, posts]);
   // تحميل رسائل المجتمع والاشتراك في الرسائل الجديدة فورياً
   useEffect(() => {
     if (!user || activeTab !== "community") {
