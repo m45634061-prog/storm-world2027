@@ -1461,6 +1461,7 @@ function App() {
 
                   <button type="submit">إرسال</button>
                 </form>
+            )}
               </article>
             );
           })
