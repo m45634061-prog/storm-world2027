@@ -1277,11 +1277,12 @@ function App() {
                               <button
                                 type="button"
                                 className="post-action-btn comment-btn"
-                                onClick={() =>
-                                  document
-                                    .getElementById(`comment-${post.id}`)
-                                    ?.focus()
-                                }
+                            onClick={() =>
+  setOpenReelComments((previous) => ({
+    ...previous,
+    [post.id]: !previous[post.id],
+  }))
+}
                               >
                                 <span>💬</span>
                                 <span>تعليق</span>
