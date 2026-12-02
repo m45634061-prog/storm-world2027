@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { supabase } from "./supabase";
@@ -48,13 +47,10 @@ function App() {
   const [postCategory, setPostCategory] = useState("عام");
   const [activeCategory, setActiveCategory] = useState("الكل");
   const [publishing, setPublishing] = useState(false);
-  const [commentDrafts, setCommentDrafts] = useState({});
   const [activeTab, setActiveTab] = useState("home");
   const [reelsMuted, setReelsMuted] = useState(true);
-  const [openReelComments, setOpenReelComments] = useState({});
   const [busyPosts, setBusyPosts] = useState([]);
 
-  // دردشة المجتمع
   const [chatMessages, setChatMessages] = useState([]);
   const [chatDraft, setChatDraft] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
@@ -62,7 +58,6 @@ function App() {
   const [chatConnected, setChatConnected] = useState(false);
   const [chatError, setChatError] = useState("");
 
-  // الرسائل الخاصة بين الأعضاء
   const [directPeople, setDirectPeople] = useState([]);
   const [directPeopleLoading, setDirectPeopleLoading] = useState(false);
   const [selectedChatUser, setSelectedChatUser] = useState(null);
@@ -72,7 +67,6 @@ function App() {
   const [directSending, setDirectSending] = useState(false);
   const [directError, setDirectError] = useState("");
 
-  // حفظ المظهر وتطبيقه على كامل الصفحة
   useEffect(() => {
     try {
       localStorage.setItem("storm-theme", theme);
@@ -86,7 +80,6 @@ function App() {
     document.body.classList.toggle("theme-light", theme === "light");
   }, [theme]);
 
-  // منع تمرير الصفحة خلف النوافذ المفتوحة
   useEffect(() => {
     const hasOpenModal =
       isLoginOpen || isSignupOpen || isPublishOpen || isSettingsOpen;
@@ -100,7 +93,6 @@ function App() {
     };
   }, [isLoginOpen, isSignupOpen, isPublishOpen, isSettingsOpen]);
 
-  // إغلاق النافذة المفتوحة بزر Escape
   useEffect(() => {
     function handleEscape(event) {
       if (event.key !== "Escape") return;
@@ -116,7 +108,6 @@ function App() {
     return () => window.removeEventListener("keydown", handleEscape);
   }, [isLoginOpen, isSignupOpen, isPublishOpen, isSettingsOpen]);
 
-  // تحميل الحساب والمعلومات الشخصية
   useEffect(() => {
     let active = true;
 
@@ -179,7 +170,6 @@ function App() {
     };
   }, []);
 
-  // تحميل المنشورات بعد تسجيل الدخول
   useEffect(() => {
     if (user) {
       loadPosts();
@@ -188,7 +178,7 @@ function App() {
       setChatMessages([]);
     }
   }, [user]);
-  // STORM REELS: تشغيل الفيديو الظاهر وإيقاف البقية
+
   useEffect(() => {
     if (activeTab !== "reels") return;
 
@@ -218,7 +208,7 @@ function App() {
       videos.forEach((video) => video.pause());
     };
   }, [activeTab, posts]);
-  // تحميل رسائل المجتمع والاشتراك في الرسائل الجديدة فورياً
+
   useEffect(() => {
     if (!user || activeTab !== "community") {
       setChatConnected(false);
@@ -273,14 +263,12 @@ function App() {
     };
   }, [user, activeTab]);
 
-  // إبقاء أحدث الرسائل ظاهرة عند وصول رسالة جديدة
   useEffect(() => {
     if (activeTab !== "community") return;
     const messageList = document.getElementById("community-chat-scroll");
     if (messageList) messageList.scrollTop = messageList.scrollHeight;
   }, [chatMessages, activeTab]);
 
-  // تحميل قائمة الأعضاء والاشتراك في الرسائل الخاصة الجديدة
   useEffect(() => {
     if (!user || activeTab !== "messages") return undefined;
 
@@ -319,7 +307,6 @@ function App() {
     };
   }, [user, activeTab, selectedChatUser?.id]);
 
-  // تمرير محادثة الرسائل الخاصة إلى أحدث رسالة
   useEffect(() => {
     if (activeTab !== "messages") return;
     const messageList = document.getElementById("direct-chat-scroll");
@@ -531,32 +518,23 @@ function App() {
       const postIds = postData.map((post) => post.id);
       const userIds = [...new Set(postData.map((post) => post.user_id))];
 
-      const [profilesResult, likesResult, commentsResult] =
-        await Promise.all([
-          supabase
-            .from("profiles")
-            .select("id, username, display_name")
-            .in("id", userIds),
+      const [profilesResult, likesResult] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, username, display_name")
+          .in("id", userIds),
 
-          supabase
-            .from("post_likes")
-            .select("post_id, user_id")
-            .in("post_id", postIds),
-
-          supabase
-            .from("post_comments")
-            .select("id, post_id, user_id, content, created_at")
-            .in("post_id", postIds)
-            .order("created_at", { ascending: true }),
-        ]);
+        supabase
+          .from("post_likes")
+          .select("post_id, user_id")
+          .in("post_id", postIds),
+      ]);
 
       if (profilesResult.error) throw profilesResult.error;
       if (likesResult.error) throw likesResult.error;
-      if (commentsResult.error) throw commentsResult.error;
 
       const profileMap = {};
       const likesMap = {};
-      const commentsMap = {};
 
       (profilesResult.data || []).forEach((item) => {
         profileMap[item.id] = item;
@@ -567,41 +545,11 @@ function App() {
         likesMap[like.post_id].push(like);
       });
 
-      (commentsResult.data || []).forEach((comment) => {
-        if (!commentsMap[comment.post_id]) {
-          commentsMap[comment.post_id] = [];
-        }
-        commentsMap[comment.post_id].push(comment);
-      });
-
-      const commentUserIds = [
-        ...new Set((commentsResult.data || []).map((c) => c.user_id)),
-      ];
-
-      const commentProfiles = {};
-
-      if (commentUserIds.length) {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("id, username, display_name")
-          .in("id", commentUserIds);
-
-        if (error) throw error;
-
-        (data || []).forEach((item) => {
-          commentProfiles[item.id] = item;
-        });
-      }
-
       setPosts(
         postData.map((post) => ({
           ...post,
           author: profileMap[post.user_id],
           likes: likesMap[post.id] || [],
-          comments: (commentsMap[post.id] || []).map((comment) => ({
-            ...comment,
-            author: commentProfiles[comment.user_id],
-          })),
         }))
       );
     } catch (error) {
@@ -849,36 +797,6 @@ function App() {
     }
   }
 
-  async function addComment(postId) {
-    const content = (commentDrafts[postId] || "").trim();
-    if (!content || busyPosts.includes(postId)) return;
-
-    setBusyPosts((previous) => [...previous, postId]);
-
-    try {
-      const { error } = await supabase.from("post_comments").insert({
-        post_id: postId,
-        user_id: user.id,
-        content,
-      });
-
-      if (error) throw error;
-
-      setCommentDrafts((previous) => ({
-        ...previous,
-        [postId]: "",
-      }));
-
-      await loadPosts();
-    } catch (error) {
-      setMessage("تعذّر إضافة التعليق: " + error.message);
-    } finally {
-      setBusyPosts((previous) =>
-        previous.filter((id) => id !== postId)
-      );
-    }
-  }
-
   async function sharePost(post) {
     const shareData = {
       title: "منشور من Storm World",
@@ -991,7 +909,6 @@ function App() {
             />
             <p className="tag">مرحباً بك في عالم العاصفة</p>
 
-            {/* الشعار الإنجليزي الجديد */}
             <h1 className="storm-slogan" dir="ltr">
               We don’t follow the future,
               <br />
@@ -1078,16 +995,15 @@ function App() {
 
           <nav className="social-nav">
             {[
-            
-  ["home", "🏠 الرئيسية"],
-  ["reels", "🎬 STORM REELS"],
-  ["community", "🌐 المجتمع"],
-  ["messages", "✉️ الرسائل"],
-  ["science", "🔬 العلوم"],
-  ["innovation", "🚀 الابتكار"],
-  ["profile", "👤 حسابي"],
-].map(([tab, label]) => (
-  <button
+              ["home", "🏠 الرئيسية"],
+              ["reels", "🎬 STORM REELS"],
+              ["community", "🌐 المجتمع"],
+              ["messages", "✉️ الرسائل"],
+              ["science", "🔬 العلوم"],
+              ["innovation", "🚀 الابتكار"],
+              ["profile", "👤 حسابي"],
+            ].map(([tab, label]) => (
+              <button
                 type="button"
                 key={tab}
                 className={activeTab === tab ? "active" : ""}
@@ -1256,223 +1172,126 @@ function App() {
                               />
                             )}
 
-                           <div className="post-stats">
-  <span>{post.likes.length} إعجاب</span>
-</div>
+                            <div className="post-stats">
+                              <span>{post.likes.length} إعجاب</span>
+                            </div>
 
-<div className="post-actions">
-  <button
-    type="button"
-    disabled={busyPosts.includes(post.id)}
-    className={`post-action-btn like-btn ${
-      liked ? "liked" : ""
-    }`}
-    onClick={() => toggleLike(post)}
-  >
-    <span>👍</span>
-    <span>{liked ? "أعجبني" : "إعجاب"}</span>
-  </button>
-
-  <button
-    type="button"
-    className="post-action-btn share-btn"
-    onClick={() => sharePost(post)}
-  >
-    <span>↗</span>
-    <span>مشاركة</span>
-  </button>
-</div>
-                              className="comment-form"
-                              onSubmit={(event) => {
-                                event.preventDefault();
-                                addComment(post.id);
-                              }}
-                            >
-                              <input
-                                id={`comment-${post.id}`}
-                                type="text"
-                                placeholder="اكتب تعليقاً..."
-                                value={commentDrafts[post.id] || ""}
-                                onChange={(event) =>
-                                  setCommentDrafts((previous) => ({
-                                    ...previous,
-                                    [post.id]: event.target.value,
-                                  }))
-                                }
-                              />
+                            <div className="post-actions">
                               <button
-                                type="submit"
+                                type="button"
                                 disabled={busyPosts.includes(post.id)}
+                                className={`post-action-btn like-btn ${
+                                  liked ? "liked" : ""
+                                }`}
+                                onClick={() => toggleLike(post)}
                               >
-                                إرسال
+                                <span>👍</span>
+                                <span>{liked ? "أعجبني" : "إعجاب"}</span>
                               </button>
-                            </form>
+
+                              <button
+                                type="button"
+                                className="post-action-btn share-btn"
+                                onClick={() => sharePost(post)}
+                              >
+                                <span>↗</span>
+                                <span>مشاركة</span>
+                              </button>
+                            </div>
                           </article>
                         );
                       })
                     )}
                   </div>
                 </>
-) : activeTab === "reels" ? (
-  <section className="storm-reels-page">
-    <div className="feed-heading">
-      <h1>🎬 STORM REELS</h1>
-      <p>فيديوهات قصيرة من مجتمع العاصفة</p>
-    </div>
-
-    <div className="storm-reels-list">
-      {posts.filter(
-        (post) => post.media_type === "video" && post.media_url
-      ).length === 0 ? (
-        <div className="empty-posts">
-          <h3>🎬 لا توجد فيديوهات بعد</h3>
-          <p>كن أول من يشارك فيديو في عالم العاصفة!</p>
-          <button onClick={() => setIsPublishOpen(true)}>
-            أضف أول فيديو
-          </button>
-        </div>
-      ) : (
-        posts
-          .filter(
-            (post) => post.media_type === "video" && post.media_url
-          )
-          .map((post) => {
-            const liked = post.likes.some(
-              (like) => like.user_id === user.id
-            );
-
-            return (
-              <article className="storm-reel-card" key={post.id}>
-                <video
-                  className="storm-reel-video"
-                  src={post.media_url}
-                  muted={reelsMuted}
-                  loop
-                  playsInline
-                  preload="metadata"
-                />
-
-                <div className="storm-reel-overlay">
-                  <div className="storm-reel-details">
-                    <strong>
-                      @{post.author?.username || "member"}
-                    </strong>
-
-                    {post.content && <p>{post.content}</p>}
-
-                    <small>{post.category || "عام"}</small>
+              ) : activeTab === "reels" ? (
+                <section className="storm-reels-page">
+                  <div className="feed-heading">
+                    <h1>🎬 STORM REELS</h1>
+                    <p>فيديوهات قصيرة من مجتمع العاصفة</p>
                   </div>
 
-                  <div className="storm-reel-actions">
-                    <button
-                      type="button"
-                      onClick={() => toggleLike(post)}
-                      disabled={busyPosts.includes(post.id)}
-                    >
-                      <span>{liked ? "💚" : "🤍"}</span>
-                      <small>{post.likes.length}</small>
-                      <small>إعجاب</small>
-                    </button>
+                  <div className="storm-reels-list">
+                    {posts.filter(
+                      (post) => post.media_type === "video" && post.media_url
+                    ).length === 0 ? (
+                      <div className="empty-posts">
+                        <h3>🎬 لا توجد فيديوهات بعد</h3>
+                        <p>كن أول من يشارك فيديو في عالم العاصفة!</p>
+                        <button onClick={() => setIsPublishOpen(true)}>
+                          أضف أول فيديو
+                        </button>
+                      </div>
+                    ) : (
+                      posts
+                        .filter(
+                          (post) => post.media_type === "video" && post.media_url
+                        )
+                        .map((post) => {
+                          const liked = post.likes.some(
+                            (like) => like.user_id === user.id
+                          );
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenReelComments((previous) => ({
-                          ...previous,
-                          [post.id]: !previous[post.id],
-                        }))
-                      }
-                    >
-                      <span>💬</span>
-                      <small>{post.comments.length}</small>
-                      <small>تعليق</small>
-                    </button>
+                          return (
+                            <article className="storm-reel-card" key={post.id}>
+                              <video
+                                className="storm-reel-video"
+                                src={post.media_url}
+                                muted={reelsMuted}
+                                loop
+                                playsInline
+                                preload="metadata"
+                              />
 
-                    <button
-                      type="button"
-                      onClick={() => sharePost(post)}
-                    >
-                      <span>↗</span>
-                      <small>مشاركة</small>
-                    </button>
+                              <div className="storm-reel-overlay">
+                                <div className="storm-reel-details">
+                                  <strong>
+                                    @{post.author?.username || "member"}
+                                  </strong>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setReelsMuted((previous) => !previous)
-                      }
-                    >
-                      <span>{reelsMuted ? "🔇" : "🔊"}</span>
-                      <small>
-                        {reelsMuted ? "الصوت مغلق" : "الصوت مفتوح"}
-                      </small>
-                    </button>
+                                  {post.content && <p>{post.content}</p>}
+
+                                  <small>{post.category || "عام"}</small>
+                                </div>
+
+                                <div className="storm-reel-actions">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleLike(post)}
+                                    disabled={busyPosts.includes(post.id)}
+                                  >
+                                    <span>{liked ? "💚" : "🤍"}</span>
+                                    <small>{post.likes.length}</small>
+                                    <small>إعجاب</small>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => sharePost(post)}
+                                  >
+                                    <span>↗</span>
+                                    <small>مشاركة</small>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setReelsMuted((previous) => !previous)
+                                    }
+                                  >
+                                    <span>{reelsMuted ? "🔇" : "🔊"}</span>
+                                    <small>
+                                      {reelsMuted ? "الصوت مغلق" : "الصوت مفتوح"}
+                                    </small>
+                                  </button>
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })
+                    )}
                   </div>
-                </div>
-                {openReelComments[post.id] && (
-                  <div className="storm-reel-comments-panel">
-                    <div className="storm-reel-comments-list">
-                      {post.comments.length === 0 ? (
-                        <p className="storm-reel-no-comments">
-                          لا توجد تعليقات بعد. كن أول من يعلّق!
-                        </p>
-                      ) : (
-                        post.comments.map((comment) => (
-                          <article className="storm-reel-comment-item" key={comment.id}>
-                            <strong>
-                              {comment.author?.display_name ||
-                                comment.author?.username ||
-                                "عضو العاصفة"}
-                            </strong>
-                            <p>{comment.content}</p>
-                            <time dateTime={comment.created_at}>
-                              {formatDate(comment.created_at)}
-                            </time>
-                          </article>
-                        ))
-                      )}
-                    </div>
-
-                    <form
-                      className="storm-reel-comment"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        addComment(post.id);
-                      }}
-                    >
-                  <input
-                    id={`reel-comment-${post.id}`}
-                    type="text"
-                    autoFocus
-                    maxLength={2000}
-                    value={commentDrafts[post.id] || ""}
-                    onChange={(event) =>
-                      setCommentDrafts((previous) => ({
-                        ...previous,
-                        [post.id]: event.target.value,
-                      }))
-                    }
-                    placeholder="اكتب تعليقًا..."
-                  />
-
-                  <button
-                    type="submit"
-                    disabled={
-                      !commentDrafts[post.id]?.trim() ||
-                      busyPosts.includes(post.id)
-                    }
-                  >
-                    {busyPosts.includes(post.id) ? "جارٍ الإرسال..." : "إرسال"}
-                  </button>
-                    </form>
-                  </div>
-                )}
-              </article>
-            );
-          })
-      )}
-    </div>
-  </section>
+                </section>
               ) : activeTab === "community" ? (
                 <section className="community-chat-page">
                   <div className="community-chat-heading">
@@ -1741,7 +1560,6 @@ function App() {
             </button>
           </nav>
 
-          {/* نافذة الإعدادات العامة */}
           {isSettingsOpen && (
             <div
               className="settings-backdrop"
@@ -1933,7 +1751,6 @@ function App() {
             </div>
           )}
 
-          {/* نافذة إنشاء المنشور */}
           {isPublishOpen && (
             <div
               className="publish-modal-backdrop"
