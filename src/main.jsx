@@ -61,6 +61,15 @@ function App() {
   const [postVideoKind, setPostVideoKind] = useState("long");
   const [selectedContentType, setSelectedContentType] = useState("video");
   const [selectedTubePost, setSelectedTubePost] = useState(null);
+  const [libraryItems, setLibraryItems] = useState([]);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryTitle, setLibraryTitle] = useState("");
+  const [libraryDescription, setLibraryDescription] = useState("");
+  const [libraryCategory, setLibraryCategory] = useState("كتب ومراجع");
+  const [libraryFile, setLibraryFile] = useState(null);
+  const [libraryUploading, setLibraryUploading] = useState(false);
+  const [showLibraryUpload, setShowLibraryUpload] = useState(false);
+  const [librarySearch, setLibrarySearch] = useState("");
 
   const [chatMessages, setChatMessages] = useState([]);
   const [chatDraft, setChatDraft] = useState("");
@@ -197,6 +206,10 @@ function App() {
   useEffect(() => {
     if (!user || activeTab !== "reels") return;
     loadStories();
+  }, [user, activeTab]);
+
+  useEffect(() => {
+    if (user && activeTab === "stormbooks") loadLibraryItems();
   }, [user, activeTab]);
 
   useEffect(() => {
@@ -793,6 +806,96 @@ function App() {
     }
   }
 
+  async function loadLibraryItems() {
+    setLibraryLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("storm_books")
+        .select("id, user_id, title, description, category, file_name, file_url, file_type, file_size, created_at")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      const ids = [...new Set((data || []).map((item) => item.user_id))];
+      let profileMap = {};
+      if (ids.length) {
+        const { data: profiles, error: profileError } = await supabase
+          .from("profiles")
+          .select("id, username, display_name")
+          .in("id", ids);
+        if (profileError) throw profileError;
+        (profiles || []).forEach((profile) => { profileMap[profile.id] = profile; });
+      }
+      setLibraryItems((data || []).map((item) => ({ ...item, author: profileMap[item.user_id] || null })));
+    } catch (error) {
+      setMessage("تعذّر تحميل StormBooks: " + error.message);
+    } finally {
+      setLibraryLoading(false);
+    }
+  }
+
+  async function handleLibraryUpload(event) {
+    event.preventDefault();
+    if (!libraryTitle.trim() || !libraryFile) {
+      setMessage("أضف عنواناً واختر ملفاً للمكتبة.");
+      return;
+    }
+    if (libraryFile.size > 50 * 1024 * 1024) {
+      setMessage("حجم الملف يجب ألا يتجاوز 50 ميغابايت حسب حد التخزين الحالي.");
+      return;
+    }
+    setLibraryUploading(true);
+    setMessage("");
+    try {
+      const safeName = libraryFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const filePath = `${user.id}/${Date.now()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from("storm-books")
+        .upload(filePath, libraryFile, { contentType: libraryFile.type || "application/octet-stream", upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: publicData } = supabase.storage.from("storm-books").getPublicUrl(filePath);
+      const { error: insertError } = await supabase.from("storm_books").insert({
+        user_id: user.id,
+        title: libraryTitle.trim(),
+        description: libraryDescription.trim(),
+        category: libraryCategory,
+        file_name: libraryFile.name,
+        file_url: publicData.publicUrl,
+        file_type: libraryFile.type || "application/octet-stream",
+        file_size: libraryFile.size,
+        storage_path: filePath,
+      });
+      if (insertError) throw insertError;
+      setLibraryTitle("");
+      setLibraryDescription("");
+      setLibraryCategory("كتب ومراجع");
+      setLibraryFile(null);
+      setShowLibraryUpload(false);
+      const input = document.getElementById("stormbooks-file");
+      if (input) input.value = "";
+      await loadLibraryItems();
+      setMessage("تمت إضافة الملف إلى StormBooks بنجاح.");
+    } catch (error) {
+      setMessage("تعذّرت إضافة الملف: " + error.message);
+    } finally {
+      setLibraryUploading(false);
+    }
+  }
+
+  function formatFileSize(bytes) {
+    if (!bytes) return "حجم غير معروف";
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function libraryFileIcon(type = "") {
+    if (type.startsWith("audio/")) return "🎧";
+    if (type.startsWith("video/")) return "🎬";
+    if (type.startsWith("image/")) return "🖼️";
+    if (type.includes("pdf")) return "📕";
+    if (type.includes("word") || type.includes("document")) return "📝";
+    if (type.includes("zip") || type.includes("compressed")) return "🗜️";
+    return "📁";
+  }
+
   async function handlePublish(event) {
     event.preventDefault();
 
@@ -1099,6 +1202,7 @@ function App() {
                 ["reels", "🏠 الرئيسية"],
                 ["community", "🌐 المجتمع"],
                 ["messages", "✉️ الرسائل"],
+                ["stormbooks", "📚 StormBooks"],
                 ["science", "🔬 العلوم"],
                 ["innovation", "🚀 الابتكار"],
               ].map(([tab, label]) => (
@@ -1392,6 +1496,69 @@ function App() {
                         </div>
                       </section>
                     </>
+                  )}
+                </section>
+              ) : activeTab === "stormbooks" ? (
+                <section className="stormbooks-page">
+                  <div className="stormbooks-hero">
+                    <div>
+                      <span className="stormbooks-eyebrow">STORM WORLD DIGITAL LIBRARY</span>
+                      <h1>📚 StormBooks</h1>
+                      <p>مكتبة مجتمع العاصفة — شارك الكتب والوثائق والصوتيات والوسائط والملفات التعليمية.</p>
+                    </div>
+                    <button type="button" className="stormbooks-add-button" onClick={() => setShowLibraryUpload((value) => !value)}>
+                      ＋ إضافة إلى المكتبة
+                    </button>
+                  </div>
+
+                  {message && <p className="feed-message">{message}</p>}
+
+                  {showLibraryUpload && (
+                    <form className="stormbooks-upload-form" onSubmit={handleLibraryUpload}>
+                      <h2>إضافة مادة جديدة</h2>
+                      <label>عنوان الكتاب أو الملف</label>
+                      <input value={libraryTitle} onChange={(event) => setLibraryTitle(event.target.value)} maxLength={140} placeholder="مثلاً: مقدمة في الفيزياء" required />
+                      <label>وصف مختصر</label>
+                      <textarea value={libraryDescription} onChange={(event) => setLibraryDescription(event.target.value)} rows={3} maxLength={1200} placeholder="اكتب نبذة عن المحتوى..." />
+                      <label>التصنيف</label>
+                      <select value={libraryCategory} onChange={(event) => setLibraryCategory(event.target.value)}>
+                        {["كتب ومراجع", "دراسة وملخصات", "علوم", "صوتيات", "محاضرات", "صور وتصاميم", "فيديو تعليمي", "برامج وملفات", "أخرى"].map((category) => <option key={category} value={category}>{category}</option>)}
+                      </select>
+                      <label>اختر الملف (أي نوع ملف، حتى الصوتيات)</label>
+                      <input id="stormbooks-file" type="file" onChange={(event) => setLibraryFile(event.target.files?.[0] || null)} required />
+                      {libraryFile && <small className="stormbooks-selected-file">{libraryFile.name} · {formatFileSize(libraryFile.size)}</small>}
+                      <small>الحد الحالي لحجم الملف: 50 MB لكل ملف.</small>
+                      <div className="stormbooks-form-actions">
+                        <button type="submit" disabled={libraryUploading}>{libraryUploading ? "جارٍ الرفع..." : "نشر في StormBooks"}</button>
+                        <button type="button" onClick={() => setShowLibraryUpload(false)}>إلغاء</button>
+                      </div>
+                    </form>
+                  )}
+
+                  <div className="stormbooks-toolbar">
+                    <input value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="ابحث في المكتبة..." />
+                    <span>{libraryItems.length} مادة</span>
+                  </div>
+
+                  {libraryLoading ? <p className="stormbooks-empty">جارٍ تحميل المكتبة...</p> : (
+                    <div className="stormbooks-grid">
+                      {libraryItems.filter((item) => `${item.title} ${item.description || ""} ${item.category || ""} ${item.file_name || ""}`.toLowerCase().includes(librarySearch.toLowerCase())).map((item) => (
+                        <article className="stormbooks-card" key={item.id}>
+                          <div className="stormbooks-card-icon">{libraryFileIcon(item.file_type)}</div>
+                          <div className="stormbooks-card-content">
+                            <span className="stormbooks-category">{item.category || "أخرى"}</span>
+                            <h3>{item.title}</h3>
+                            {item.description && <p>{item.description}</p>}
+                            <small>@{item.author?.username || "member"} · {formatFileSize(item.file_size)}</small>
+                            {item.file_type?.startsWith("audio/") && <audio className="stormbooks-audio" controls preload="none" src={item.file_url} />}
+                            {item.file_type?.startsWith("image/") && <a className="stormbooks-open-link" href={item.file_url} target="_blank" rel="noreferrer">معاينة الصورة ↗</a>}
+                            {item.file_type?.startsWith("video/") && <a className="stormbooks-open-link" href={item.file_url} target="_blank" rel="noreferrer">مشاهدة الفيديو ↗</a>}
+                            <a className="stormbooks-download" href={item.file_url} target="_blank" rel="noreferrer" download={item.file_name}>فتح / تنزيل الملف ↗</a>
+                          </div>
+                        </article>
+                      ))}
+                      {!libraryLoading && libraryItems.length === 0 && <p className="stormbooks-empty">المكتبة فارغة حالياً. أضف أول كتاب أو ملف!</p>}
+                    </div>
                   )}
                 </section>
               ) : activeTab === "community" ? (
