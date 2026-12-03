@@ -388,15 +388,19 @@ function App() {
         },
         (payload) => {
           const incoming = payload.new;
-          const belongsToUser =
-            incoming.sender_id === user.id || incoming.receiver_id === user.id;
-          const belongsToOpenChat =
-            selectedChatUser &&
-            (incoming.sender_id === selectedChatUser.id ||
-              incoming.receiver_id === selectedChatUser.id);
-
-          if (active && belongsToUser && belongsToOpenChat) {
-            loadDirectMessages(selectedChatUser.id);
+          // أضف الرسائل الواردة مباشرة دون إعادة تحميل المحادثة كاملة.
+          // الرسائل التي أرسلها المستخدم تُضاف بالفعل من sendDirectMessage.
+          if (
+            active &&
+            incoming.sender_id === selectedChatUser?.id &&
+            incoming.receiver_id === user.id
+          ) {
+            setDirectMessages((previous) => {
+              if (previous.some((item) => item.id === incoming.id)) return previous;
+              return [...previous, incoming].sort(
+                (a, b) => new Date(a.created_at) - new Date(b.created_at)
+              );
+            });
           }
         }
       )
