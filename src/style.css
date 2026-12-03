@@ -4471,3 +4471,156 @@ body.theme-light::after {
   .storm-tube-heading > button { padding:8px 11px; font-size:12px; white-space:nowrap; }
   .storm-stories-section { padding:14px 11px; }
 }
+
+/* =========================================
+   STORM WORLD — Unified single navigation bar
+   Brand, sections, theme, settings and logout
+========================================= */
+.social-header {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 76px;
+  padding: 10px clamp(12px, 2.5vw, 36px);
+  background: rgba(8, 26, 19, 0.97);
+  border-bottom: 1px solid #1b4935;
+}
+
+.header-brand-box {
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+
+.social-header .social-nav {
+  position: static;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 3px;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+}
+
+.social-header .social-nav button {
+  flex: 0 0 auto;
+  padding: 9px 10px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.social-header .social-nav .nav-publish-button {
+  margin-inline-start: 4px;
+}
+
+.header-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.social-header-user {
+  white-space: nowrap;
+}
+
+/* The unified header is also the only navigation on mobile. */
+.mobile-social-nav {
+  display: none !important;
+}
+
+@media (max-width: 1050px) {
+  .social-header {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .header-brand-box small {
+    display: none;
+  }
+
+  .social-header .social-nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .social-header .social-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .social-header .social-nav button {
+    padding: 8px 7px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .social-header {
+    min-height: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .header-brand-box {
+    order: 1;
+  }
+
+  .header-controls {
+    order: 2;
+    gap: 5px;
+  }
+
+  .social-header .social-nav {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 2px 0 0;
+  }
+
+  .social-header .social-nav button {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+
+  .social-header-user {
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  .social-header-user button {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 390px) {
+  .header-brand-box strong {
+    font-size: 11px;
+  }
+
+  .header-controls {
+    gap: 3px;
+  }
+
+  .social-header-user span {
+    display: none;
+  }
+
+  .social-header .social-nav button {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+}
