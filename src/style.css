@@ -4785,3 +4785,44 @@ body.theme-light::after {
     padding: 24px 16px 18px;
   }
 }
+
+
+/* STORM TUBE — YouTube-like mixed content home */
+.storm-tube-top-actions { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; }
+.storm-tube-top-actions h1 { margin:0; color:#eaf7f0; font-size:25px; }
+.storm-content-row { margin:26px 0 32px; }
+.storm-content-row-heading { display:flex; align-items:baseline; gap:12px; margin-bottom:13px; }
+.storm-content-row-heading h2 { margin:0; color:#eaf7f0; font-size:19px; }
+.storm-content-row-heading span { color:#8fa99b; font-size:12px; }
+.storm-shorts-row { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(145px, 190px); gap:13px; overflow-x:auto; padding:2px 2px 12px; }
+.storm-short-tile { min-width:0; padding:8px; background:#0d251c; border:1px solid #245b46; border-radius:12px; }
+.storm-short-tile video { width:100%; aspect-ratio:9/14; object-fit:cover; background:#020806; border-radius:8px; }
+.storm-short-tile strong,.storm-short-tile small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:6px; }
+.storm-short-tile strong { color:#edf7f1; font-size:12px; }
+.storm-short-tile small { color:#8fa99b; font-size:10px; }
+.storm-short-tile div,.storm-image-card div,.storm-text-post div { display:flex; gap:7px; margin-top:8px; }
+.storm-short-tile button,.storm-image-card button,.storm-text-post button { color:#cce2d6; background:#102c20; border:1px solid #245b46; border-radius:7px; padding:5px 9px; font-size:11px; }
+.storm-video-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:17px; }
+.storm-video-card-button { display:block; width:100%; padding:0; text-align:right; cursor:pointer; }
+.storm-video-card-button .storm-video-thumbnail { pointer-events:none; aspect-ratio:16/9; object-fit:cover; }
+.storm-video-card-button .storm-video-info { padding:10px; }
+.storm-video-card-button > strong { display:block; padding:9px; color:#edf7f1; }
+.storm-image-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.storm-image-card { min-width:0; padding:8px; background:#0d251c; border:1px solid #245b46; border-radius:11px; }
+.storm-image-card img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:7px; }
+.storm-image-card strong,.storm-image-card small { display:block; margin-top:7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.storm-image-card strong { color:#edf7f1; font-size:12px; }
+.storm-image-card small { color:#8fa99b; font-size:10px; }
+.storm-text-posts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.storm-text-post { padding:14px; background:#0d251c; border:1px solid #245b46; border-radius:11px; }
+.storm-text-post > strong { display:block; color:#edf7f1; white-space:pre-wrap; overflow-wrap:anywhere; }
+.storm-text-post > small { display:block; margin-top:8px; color:#8fa99b; }
+.storm-row-empty { grid-column:1/-1; color:#8fa99b; padding:12px 0; }
+.storm-watch-page { max-width:1000px; margin:0 auto; }
+.storm-watch-back { margin:8px 0 14px; padding:8px 13px; color:#d9eee3; background:#102c20; border:1px solid #245b46; border-radius:8px; }
+.storm-watch-player { display:block; width:100%; max-height:68vh; aspect-ratio:16/9; background:#000; border-radius:12px; }
+.storm-watch-page h2 { color:#edf7f1; font-size:21px; }
+.storm-watch-page p { color:#8fa99b; }
+.storm-watch-page h3 { margin-top:28px; color:#edf7f1; }
+@media(max-width:900px) { .storm-video-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .storm-image-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) { .storm-video-grid { grid-template-columns:1fr; } .storm-image-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .storm-text-posts { grid-template-columns:1fr; } .storm-shorts-row { grid-auto-columns:145px; } }
