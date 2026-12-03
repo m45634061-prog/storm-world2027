@@ -70,6 +70,7 @@ function App() {
   const [libraryUploading, setLibraryUploading] = useState(false);
   const [showLibraryUpload, setShowLibraryUpload] = useState(false);
   const [librarySearch, setLibrarySearch] = useState("");
+  const [selectedLibraryItem, setSelectedLibraryItem] = useState(null);
 
   const [chatMessages, setChatMessages] = useState([]);
   const [chatDraft, setChatDraft] = useState("");
@@ -1550,10 +1551,10 @@ function App() {
                             <h3>{item.title}</h3>
                             {item.description && <p>{item.description}</p>}
                             <small>@{item.author?.username || "member"} · {formatFileSize(item.file_size)}</small>
-                            {item.file_type?.startsWith("audio/") && <audio className="stormbooks-audio" controls preload="none" src={item.file_url} />}
-                            {item.file_type?.startsWith("image/") && <a className="stormbooks-open-link" href={item.file_url} target="_blank" rel="noreferrer">معاينة الصورة ↗</a>}
-                            {item.file_type?.startsWith("video/") && <a className="stormbooks-open-link" href={item.file_url} target="_blank" rel="noreferrer">مشاهدة الفيديو ↗</a>}
-                            <a className="stormbooks-download" href={item.file_url} target="_blank" rel="noreferrer" download={item.file_name}>فتح / تنزيل الملف ↗</a>
+                            <div className="stormbooks-card-actions">
+                              <button type="button" className="stormbooks-read-button" onClick={() => setSelectedLibraryItem(item)}>📖 اقرأ / افتح الآن</button>
+                              <a className="stormbooks-download" href={item.file_url} download={item.file_name} target="_blank" rel="noreferrer">⬇️ احفظ / حمّل الآن</a>
+                            </div>
                           </div>
                         </article>
                       ))}
@@ -2289,6 +2290,36 @@ function App() {
                 ? "ليس لديك حساب؟ أنشئ حساباً"
                 : "لديك حساب؟ سجّل الدخول"}
             </button>
+          </section>
+        </div>
+      )}
+
+      {selectedLibraryItem && (
+        <div className="stormbooks-reader-overlay" onClick={() => setSelectedLibraryItem(null)}>
+          <section className="stormbooks-reader" role="dialog" aria-modal="true" aria-label="عارض StormBooks" onClick={(event) => event.stopPropagation()}>
+            <header className="stormbooks-reader-header">
+              <div><span>STORMBOOKS READER</span><h2>{selectedLibraryItem.title}</h2></div>
+              <button type="button" onClick={() => setSelectedLibraryItem(null)} aria-label="إغلاق">✕</button>
+            </header>
+            <div className="stormbooks-reader-content">
+              {selectedLibraryItem.file_type?.startsWith("application/pdf") || selectedLibraryItem.file_name?.toLowerCase().endsWith(".pdf") ? (
+                <iframe title={selectedLibraryItem.title} src={`${selectedLibraryItem.file_url}#toolbar=1&navpanes=0`} />
+              ) : selectedLibraryItem.file_type?.startsWith("image/") ? (
+                <img src={selectedLibraryItem.file_url} alt={selectedLibraryItem.title} />
+              ) : selectedLibraryItem.file_type?.startsWith("video/") ? (
+                <video src={selectedLibraryItem.file_url} controls playsInline />
+              ) : selectedLibraryItem.file_type?.startsWith("audio/") ? (
+                <div className="stormbooks-audio-reader"><span>🎧</span><h3>{selectedLibraryItem.title}</h3><audio src={selectedLibraryItem.file_url} controls autoPlay /></div>
+              ) : selectedLibraryItem.file_type?.startsWith("text/") ? (
+                <iframe title={selectedLibraryItem.title} src={selectedLibraryItem.file_url} />
+              ) : (
+                <div className="stormbooks-reader-unsupported"><span>📄</span><h3>هذا النوع لا يدعم المعاينة المباشرة في المتصفح</h3><p>يمكنك حفظ الملف وفتحه بالتطبيق المناسب على جهازك.</p><a href={selectedLibraryItem.file_url} download={selectedLibraryItem.file_name} target="_blank" rel="noreferrer">⬇️ تحميل الملف</a></div>
+              )}
+            </div>
+            <footer className="stormbooks-reader-footer">
+              <a href={selectedLibraryItem.file_url} download={selectedLibraryItem.file_name} target="_blank" rel="noreferrer">⬇️ احفظ / حمّل الملف</a>
+              <button type="button" onClick={() => setSelectedLibraryItem(null)}>إغلاق القراءة</button>
+            </footer>
           </section>
         </div>
       )}
