@@ -1077,6 +1077,36 @@ function App() {
               </div>
             </div>
 
+            <nav className="social-nav">
+              {[
+                ["reels", "🏠 الرئيسية"],
+                ["community", "🌐 المجتمع"],
+                ["messages", "✉️ الرسائل"],
+                ["science", "🔬 العلوم"],
+                ["innovation", "🚀 الابتكار"],
+              ].map(([tab, label]) => (
+                <button
+                  type="button"
+                  key={tab}
+                  className={activeTab === tab ? "active" : ""}
+                  onClick={() => setActiveTab(tab)}
+                >
+                  {label}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="nav-publish-button"
+                onClick={() => {
+                  setMessage("");
+                  setIsPublishOpen(true);
+                }}
+              >
+                ✏️ افتح منشوراً
+              </button>
+            </nav>
+
             <div className="header-controls">
               <button
                 type="button"
@@ -1106,37 +1136,6 @@ function App() {
               </div>
             </div>
           </header>
-
-          <nav className="social-nav">
-            {[
-              ["reels", "🏠 الرئيسية"],
-              ["community", "🌐 المجتمع"],
-              ["messages", "✉️ الرسائل"],
-              ["science", "🔬 العلوم"],
-              ["innovation", "🚀 الابتكار"],
-              ["profile", "👤 حسابي"],
-            ].map(([tab, label]) => (
-              <button
-                type="button"
-                key={tab}
-                className={activeTab === tab ? "active" : ""}
-                onClick={() => setActiveTab(tab)}
-              >
-                {label}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              className="nav-publish-button"
-              onClick={() => {
-                setMessage("");
-                setIsPublishOpen(true);
-              }}
-            >
-              ✏️ افتح منشوراً
-            </button>
-          </nav>
 
           <div className={`social-layout ${activeTab === "reels" ? "storm-tube-layout" : ""}`}>
             <aside className="social-sidebar">
@@ -1771,27 +1770,6 @@ function App() {
               )}
             </section>
           </div>
-
-          <nav className="mobile-social-nav">
-            <button onClick={() => setActiveTab("reels")}>
-              🏠<span>الرئيسية</span>
-            </button>
-            <button onClick={() => setActiveTab("community")}>
-              🌐<span>المجتمع</span>
-            </button>
-            <button onClick={() => setActiveTab("messages")}>
-              ✉️<span>الرسائل</span>
-            </button>
-            <button onClick={() => setIsPublishOpen(true)}>
-              ✏️<span>نشر</span>
-            </button>
-            <button onClick={() => setActiveTab("science")}>
-              🔬<span>العلوم</span>
-            </button>
-            <button onClick={() => setActiveTab("profile")}>
-              👤<span>حسابي</span>
-            </button>
-          </nav>
 
           {isSettingsOpen && (
             <div
