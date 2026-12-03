@@ -1095,16 +1095,6 @@ function App() {
                 </button>
               ))}
 
-              <button
-                type="button"
-                className="nav-publish-button"
-                onClick={() => {
-                  setMessage("");
-                  setIsPublishOpen(true);
-                }}
-              >
-                ✏️ افتح منشوراً
-              </button>
             </nav>
 
             <div className="header-controls">
@@ -1318,13 +1308,18 @@ function App() {
                 </>
               ) : activeTab === "reels" ? (
                 <section className="storm-tube-page">
-                  <div className="feed-heading storm-tube-heading">
-                    <div>
-                      <h1>▶️ STORM TUBE</h1>
-                      <p>فيديوهات ومقاطع من مجتمع عالم العاصفة</p>
-                    </div>
-                    <button type="button" onClick={() => setIsPublishOpen(true)}>
-                      ＋ أضف فيديو
+                  <div className="storm-tube-top-actions">
+                    <button
+                      type="button"
+                      className="storm-tube-add-video"
+                      title="إضافة فيديو"
+                      aria-label="إضافة فيديو"
+                      onClick={() => {
+                        setMessage("");
+                        setIsPublishOpen(true);
+                      }}
+                    >
+                      ＋
                     </button>
                   </div>
 
@@ -1336,18 +1331,6 @@ function App() {
                       </div>
                     </div>
                     <div className="storm-stories-row">
-                      <button
-                        type="button"
-                        className="storm-story-add"
-                        onClick={() => {
-                          setStoryFile(null);
-                          setStoryCaption("");
-                          setIsStoryCreateOpen(true);
-                        }}
-                      >
-                        <span className="storm-story-add-icon">＋</span>
-                        <small>قصتك</small>
-                      </button>
                       {storyItems.map((story) => {
                         const storyName =
                           story.author?.display_name ||
