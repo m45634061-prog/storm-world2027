@@ -277,7 +277,7 @@ function App() {
   }, [user, activeTab]);
 
   useEffect(() => {
-    if (user && activeTab === "stormbooks") loadLibraryItems();
+    if (user && (activeTab === "stormbooks" || activeTab === "reels")) loadLibraryItems();
   }, [user, activeTab]);
 
   useEffect(() => {
@@ -1531,71 +1531,116 @@ function App() {
                   </div>
                 </>
               ) : activeTab === "reels" ? (
-                <section className="storm-tube-page">
+                <section className="storm-tube-page storm-tube-home-feed">
                   <div className="storm-tube-top-actions">
-                    <h1>STORM TUBE</h1>
+                    <h1>STORM WORLD</h1>
                     <button type="button" className="storm-tube-add-video" title="إنشاء محتوى" onClick={openContentTypeChooser}>＋</button>
                   </div>
 
                   <section className="storm-stories-section">
-                    <div className="storm-stories-heading"><div><h2>القصص</h2><p>تختفي القصص تلقائياً بعد 24 ساعة</p></div></div>
+                    <div className="storm-stories-heading">
+                      <div><h2>القصص</h2><p>لحظات مجتمع العاصفة — تختفي بعد 24 ساعة</p></div>
+                    </div>
                     <div className="storm-stories-row">
-                      <button type="button" className="storm-story-add" onClick={() => setIsStoryCreateOpen(true)}><span className="storm-story-add-icon">＋</span><small>قصتي</small></button>
+                      <button type="button" className="storm-story-add" onClick={() => setIsStoryCreateOpen(true)}>
+                        <span className="storm-story-add-icon">＋</span><small>قصتك</small>
+                      </button>
                       {storyItems.map((story) => {
                         const storyName = story.author?.display_name || story.author?.username || "عضو العاصفة";
-                        return <button type="button" className="storm-story-item" key={story.id} onClick={() => openStory(story)}><span className="storm-story-ring"><span className="storm-story-avatar">{storyName.charAt(0).toUpperCase()}</span></span><small>{storyName}</small></button>;
+                        return (
+                          <button type="button" className="storm-story-item" key={story.id} onClick={() => openStory(story)}>
+                            <span className="storm-story-ring"><span className="storm-story-avatar">{storyName.charAt(0).toUpperCase()}</span></span>
+                            <small>{storyName}</small>
+                          </button>
+                        );
                       })}
-                      {storyItems.length === 0 && <p className="storm-stories-empty">لا توجد قصص حالياً. أضف أول قصة!</p>}
+                      {storyItems.length === 0 && <p className="storm-stories-empty">لا توجد قصص بعد. أضف أول قصة!</p>}
                     </div>
                   </section>
 
+                  <button className="quick-publish storm-home-publish" onClick={openContentTypeChooser}>
+                    <span className="quick-publish-avatar">{displayedUsername.charAt(0).toUpperCase()}</span>
+                    <span>شارك صورة أو فيديو أو فكرة...</span>
+                    <strong>＋</strong>
+                  </button>
+
                   {message && <p className="feed-message">{message}</p>}
-                  <section className="storm-instagram-reels" aria-label="ريلز مجتمع العاصفة">
-                    {postsLoading && posts.length === 0 ? (
-                      <div className="storm-reels-loading"><span /><span /><span /></div>
-                    ) : posts.filter((post) => post.media_type === "video" && post.media_url).length === 0 ? (
-                      <div className="storm-reels-empty">
-                        <span>🎬</span>
-                        <h2>السماء صافية هنا!</h2>
-                        <p>كن أول من ينشر ريلز ويطلق عاصفة من المعرفة.</p>
-                        <button type="button" onClick={() => chooseContentType("short")}>＋ أنشئ أول ريلز</button>
+
+                  <div className="storm-home-section-heading">
+                    <h2>منشورات المجتمع</h2>
+                    <span>كل ما يشاركه أعضاء Storm World</span>
+                  </div>
+
+                  <div className="posts-list storm-home-posts-list">
+                    {postsLoading ? (
+                      <p className="empty-posts">جارٍ تحميل المنشورات...</p>
+                    ) : filteredPosts.length === 0 ? (
+                      <div className="empty-posts">
+                        <h3>🌩️ السماء صافية هنا!</h3>
+                        <p>كن أول من يشارك صورة أو فيديو أو فكرة مع المجتمع.</p>
+                        <button onClick={openContentTypeChooser}>＋ أنشئ أول منشور</button>
                       </div>
                     ) : (
-                      posts.filter((post) => post.media_type === "video" && post.media_url).map((post) => (
-                        <article className="storm-instagram-reel" key={post.id}>
-                          <video
-                            className="storm-reel-video"
-                            src={post.media_url}
-                            muted={reelsMuted}
-                            playsInline
-                            loop
-                            preload="metadata"
-                            onClick={(event) => {
-                              const video = event.currentTarget;
-                              if (video.paused) video.play().catch(() => {});
-                              else video.pause();
-                            }}
-                          />
-                          <div className="storm-instagram-reel-shade" />
-                          <div className="storm-instagram-reel-details">
-                            <div className="storm-instagram-reel-author">
-                              <span className="storm-instagram-reel-avatar">{(post.author?.username || "S").charAt(0).toUpperCase()}</span>
-                              <strong>@{post.author?.username || "member"}</strong>
-                              <small>{post.category || "عام"}</small>
+                      filteredPosts.map((post) => {
+                        const authorName = post.author?.display_name || post.author?.username || "عضو العاصفة";
+                        const liked = post.likes.some((like) => like.user_id === user.id);
+                        const linkPreview = getPostLinkPreview(post.content || "");
+                        return (
+                          <article className="post-card" key={post.id}>
+                            <div className="post-author">
+                              <div className="post-avatar">🌩️</div>
+                              <div><strong>{authorName}</strong><small>@{post.author?.username || "member"} · {formatDate(post.created_at)}</small></div>
+                              <span className="post-category-label">{post.category || "عام"}</span>
                             </div>
-                            {post.content && <p>{post.content}</p>}
-                            <small className="storm-instagram-reel-date">{formatDate(post.created_at)}</small>
-                          </div>
-                          <div className="storm-instagram-reel-actions">
-                            <button type="button" disabled={busyPosts.includes(post.id)} onClick={() => toggleLike(post)} aria-label="إعجاب">
-                              <span>{post.likes.some((like) => like.user_id === user.id) ? "❤️" : "🤍"}</span>
-                              <small>{post.likes.length}</small>
-                            </button>
-                            <button type="button" onClick={() => sharePost(post)} aria-label="مشاركة"><span>↗</span><small>مشاركة</small></button>
-                            <button type="button" onClick={() => setReelsMuted((value) => !value)} aria-label="الصوت"><span>{reelsMuted ? "🔇" : "🔊"}</span><small>الصوت</small></button>
-                          </div>
-                        </article>
-                      ))
+                            {post.content && <p className="post-text">{post.content}</p>}
+                            {linkPreview && (
+                              <a className="storm-link-preview" href={linkPreview.href} target="_blank" rel="noopener noreferrer">
+                                <span className="storm-link-preview-icon">↗</span>
+                                <span><strong>رابط خارجي</strong><small>{linkPreview.host}</small><em>اضغط لفتح المقال أو الفيديو</em></span>
+                              </a>
+                            )}
+                            {post.media_url && post.media_type === "image" && <img className="post-media" src={post.media_url} alt="صورة المنشور" />}
+                            {post.media_url && post.media_type === "video" && <video className="post-media" src={post.media_url} controls playsInline />}
+                            <div className="post-stats"><span>{post.likes.length} إعجاب</span></div>
+                            <div className="post-actions">
+                              <button type="button" disabled={busyPosts.includes(post.id)} className={`post-action-btn like-btn ${liked ? "liked" : ""}`} onClick={() => toggleLike(post)}>
+                                <span>👍</span><span>{liked ? "أعجبني" : "إعجاب"}</span>
+                              </button>
+                              <button type="button" className="post-action-btn share-btn" onClick={() => sharePost(post)}><span>↗</span><span>مشاركة</span></button>
+                            </div>
+                          </article>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <section className="storm-home-library">
+                    <div className="storm-home-section-heading">
+                      <div><h2>📚 من StormBooks</h2><span>كتب وملفات ومواد تعليمية من المكتبة</span></div>
+                      <button type="button" onClick={() => setActiveTab("stormbooks")}>فتح المكتبة</button>
+                    </div>
+                    {libraryLoading && libraryItems.length === 0 ? (
+                      <p className="stormbooks-empty">جارٍ تحميل مواد المكتبة...</p>
+                    ) : libraryItems.length === 0 ? (
+                      <p className="stormbooks-empty">لا توجد مواد في المكتبة بعد.</p>
+                    ) : (
+                      <div className="stormbooks-grid">
+                        {libraryItems.map((item) => (
+                          <article className="stormbooks-card" key={item.id}>
+                            <div className="stormbooks-card-icon">{libraryFileIcon(item.file_type)}</div>
+                            <div className="stormbooks-card-content">
+                              <span className="stormbooks-category">{item.category || "أخرى"}</span>
+                              <h3>{item.title}</h3>
+                              {item.description && <p>{item.description}</p>}
+                              <small>@{item.author?.username || "member"} · {formatFileSize(item.file_size)}</small>
+                              <div className="stormbooks-card-actions">
+                                <button type="button" className="stormbooks-read-button" onClick={() => setSelectedLibraryItem(item)}>📖 افتح الآن</button>
+                                <a className="stormbooks-download" href={item.file_url} download={item.file_name} target="_blank" rel="noreferrer">⬇️ تحميل</a>
+                              </div>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
                     )}
                   </section>
                 </section>
