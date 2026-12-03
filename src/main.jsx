@@ -15,6 +15,17 @@ const categories = [
   "الرياضيات",
 ];
 
+function getPostLinkPreview(content = "") {
+  const match = content.match(/https?:\/\/[^\s<>()]+/i);
+  if (!match) return null;
+  try {
+    const url = new URL(match[0].replace(/[.,!?؛،]+$/, ""));
+    return { href: url.href, host: url.hostname.replace(/^www\./, "") };
+  } catch {
+    return null;
+  }
+}
+
 function App() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -22,6 +33,8 @@ function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [message, setMessage] = useState("");
+  const [toast, setToast] = useState(null);
+  const [onlineUserIds, setOnlineUserIds] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -87,6 +100,60 @@ function App() {
   const [directLoading, setDirectLoading] = useState(false);
   const [directSending, setDirectSending] = useState(false);
   const [directError, setDirectError] = useState("");
+
+  function showToast(text, type = "success") {
+    if (!text) return;
+    setToast({ text, type, id: Date.now() });
+  }
+
+  useEffect(() => {
+    if (!message) return;
+    showToast(message, /تعذّر|خطأ|غير صالح|يجب|لا يمكن/i.test(message) ? "error" : "success");
+  }, [message]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!user) {
+      setOnlineUserIds([]);
+      return;
+    }
+
+    const presenceChannel = supabase.channel("storm-world-presence", {
+      config: { presence: { key: user.id } },
+    });
+
+    const syncOnlineMembers = () => {
+      const state = presenceChannel.presenceState();
+      const ids = Object.values(state)
+        .flat()
+        .map((entry) => entry?.user_id)
+        .filter(Boolean);
+      setOnlineUserIds([...new Set(ids)]);
+    };
+
+    presenceChannel
+      .on("presence", { event: "sync" }, syncOnlineMembers)
+      .on("presence", { event: "join" }, syncOnlineMembers)
+      .on("presence", { event: "leave" }, syncOnlineMembers)
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await presenceChannel.track({
+            user_id: user.id,
+            online_at: new Date().toISOString(),
+          });
+          syncOnlineMembers();
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(presenceChannel);
+    };
+  }, [user]);
 
   useEffect(() => {
     try {
@@ -727,6 +794,7 @@ function App() {
       setPassword("");
       setIsLoginOpen(false);
       setMessage("");
+      showToast("مرحباً بعودتك إلى عالم العاصفة");
     } catch (error) {
       setMessage(
         error.message === "Invalid login credentials"
@@ -1236,6 +1304,16 @@ function App() {
 
             </nav>
 
+            <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
+              <button type="button" className={activeTab === "reels" ? "active" : ""} onClick={() => setActiveTab("reels")}><span>⌂</span><small>الرئيسية</small></button>
+              <button type="button" className={activeTab === "community" ? "active" : ""} onClick={() => setActiveTab("community")}><span>◎</span><small>المجتمع</small></button>
+              <button type="button" className="mobile-nav-add" onClick={openContentTypeChooser} aria-label="إضافة منشور"><span>＋</span><small>إضافة</small></button>
+              <button type="button" className={activeTab === "science" ? "active" : ""} onClick={() => setActiveTab("science")}><span>⚛</span><small>العلوم</small></button>
+              <button type="button" className={activeTab === "messages" ? "active" : ""} onClick={() => setActiveTab("messages")}><span>✉</span><small>الرسائل</small></button>
+              <button type="button" className={activeTab === "stormbooks" ? "active" : ""} onClick={() => setActiveTab("stormbooks")}><span>▤</span><small>المكتبة</small></button>
+              <button type="button" className={activeTab === "innovation" ? "active" : ""} onClick={() => setActiveTab("innovation")}><span>🚀</span><small>الابتكار</small></button>
+            </nav>
+
             <div className="header-controls">
               <button
                 type="button"
@@ -1376,6 +1454,7 @@ function App() {
                         const liked = post.likes.some(
                           (like) => like.user_id === user.id
                         );
+                        const linkPreview = getPostLinkPreview(post.content || "");
 
                         return (
                           <article className="post-card" key={post.id}>
@@ -1395,6 +1474,12 @@ function App() {
 
                             {post.content && (
                               <p className="post-text">{post.content}</p>
+                            )}
+                            {linkPreview && (
+                              <a className="storm-link-preview" href={linkPreview.href} target="_blank" rel="noopener noreferrer">
+                                <span className="storm-link-preview-icon">↗</span>
+                                <span><strong>رابط خارجي</strong><small>{linkPreview.host}</small><em>اضغط لفتح المقال أو الفيديو</em></span>
+                              </a>
                             )}
 
                             {post.media_url && post.media_type === "image" && (
@@ -1455,6 +1540,7 @@ function App() {
                   <section className="storm-stories-section">
                     <div className="storm-stories-heading"><div><h2>القصص</h2><p>تختفي القصص تلقائياً بعد 24 ساعة</p></div></div>
                     <div className="storm-stories-row">
+                      <button type="button" className="storm-story-add" onClick={() => setIsStoryCreateOpen(true)}><span className="storm-story-add-icon">＋</span><small>قصتي</small></button>
                       {storyItems.map((story) => {
                         const storyName = story.author?.display_name || story.author?.username || "عضو العاصفة";
                         return <button type="button" className="storm-story-item" key={story.id} onClick={() => openStory(story)}><span className="storm-story-ring"><span className="storm-story-avatar">{storyName.charAt(0).toUpperCase()}</span></span><small>{storyName}</small></button>;
@@ -1464,6 +1550,13 @@ function App() {
                   </section>
 
                   {message && <p className="feed-message">{message}</p>}
+                  {postsLoading && posts.length === 0 && (
+                    <div className="storm-video-skeletons" aria-label="جارٍ تحميل المحتوى">
+                      <div className="storm-skeleton-card"><span /><i /><i /></div>
+                      <div className="storm-skeleton-card"><span /><i /><i /></div>
+                      <div className="storm-skeleton-card"><span /><i /><i /></div>
+                    </div>
+                  )}
 
                   {selectedTubePost ? (
                     <section className="storm-watch-page">
@@ -1484,17 +1577,27 @@ function App() {
                     <>
                       <section className="storm-content-row">
                         <div className="storm-content-row-heading"><h2>⚡ الريلز</h2><span>مقاطع قصيرة</span></div>
-                        <div className="storm-shorts-row">
-                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind === "short").slice(0, 8).map((post) => <article className="storm-short-tile" key={post.id}><video src={post.media_url} controls muted playsInline preload="metadata"/><strong>{post.content || "ريلز من مجتمع العاصفة"}</strong><small>@{post.author?.username || "member"}</small><div><button type="button" onClick={() => toggleLike(post)}>💚 {post.likes.length}</button><button type="button" onClick={() => sharePost(post)}>↗</button></div></article>)}
-                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind === "short").length === 0 && <p className="storm-row-empty">لا توجد ريلز بعد.</p>}
+                        <div className="storm-shorts-feed">
+                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind === "short").map((post) => <article className="storm-short-viewer-card" key={post.id}>
+                            <video className="storm-reel-video" src={post.media_url} controls muted={reelsMuted} playsInline preload="metadata" />
+                            <div className="storm-short-viewer-overlay">
+                              <div className="storm-short-viewer-info"><strong>{post.content || "ريلز من مجتمع العاصفة"}</strong><small>@{post.author?.username || "member"} · {post.category || "عام"}</small></div>
+                              <div className="storm-short-viewer-actions">
+                                <button type="button" disabled={busyPosts.includes(post.id)} onClick={() => toggleLike(post)}>💚 <small>{post.likes.length}</small></button>
+                                <button type="button" onClick={() => sharePost(post)}>↗ <small>مشاركة</small></button>
+                                <button type="button" onClick={() => setSelectedTubePost(post)}>⛶ <small>مشاهدة</small></button>
+                              </div>
+                            </div>
+                          </article>)}
+                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind === "short").length === 0 && <div className="storm-smart-empty"><span>🎬</span><strong>السماء صافية هنا!</strong><p>كن أول من يطلق عاصفة من المعرفة بمقطع قصير.</p><button type="button" onClick={openContentTypeChooser}>＋ أضف أول ريلز</button></div>}
                         </div>
                       </section>
 
                       <section className="storm-content-row">
                         <div className="storm-content-row-heading"><h2>🎬 الفيديوهات</h2><span>اكتشف فيديوهات المجتمع</span></div>
                         <div className="storm-video-grid">
-                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind !== "short").slice(0, 12).map((post) => <button type="button" className="storm-video-card storm-video-card-button" key={post.id} onClick={() => setSelectedTubePost(post)}><video className="storm-video-thumbnail" src={post.media_url} preload="metadata" muted playsInline/><div className="storm-video-info"><span className="storm-video-avatar">{(post.author?.username || "S").charAt(0).toUpperCase()}</span><div><strong>{post.content || "فيديو من مجتمع العاصفة"}</strong><small>@{post.author?.username || "member"} · {formatDate(post.created_at)}</small><small>{post.category || "عام"} · {post.likes.length} إعجاب</small></div></div></button>)}
-                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind !== "short").length === 0 && <p className="storm-row-empty">لا توجد فيديوهات طويلة بعد.</p>}
+                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind !== "short").map((post) => <button type="button" className="storm-video-card storm-video-card-button" key={post.id} onClick={() => setSelectedTubePost(post)}><video className="storm-video-thumbnail" src={post.media_url} preload="metadata" muted playsInline/><div className="storm-video-info"><span className="storm-video-avatar">{(post.author?.username || "S").charAt(0).toUpperCase()}</span><div><strong>{post.content || "فيديو من مجتمع العاصفة"}</strong><small>@{post.author?.username || "member"} · {formatDate(post.created_at)}</small><small>{post.category || "عام"} · {post.likes.length} إعجاب</small></div></div></button>)}
+                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind !== "short").length === 0 && <div className="storm-smart-empty"><span>📺</span><strong>لا توجد فيديوهات طويلة بعد</strong><p>شارك شرحاً أو تجربة علمية ليستفيد منها الجميع.</p><button type="button" onClick={openContentTypeChooser}>＋ انشر فيديو</button></div>}
                         </div>
                       </section>
 
@@ -1502,7 +1605,7 @@ function App() {
                         <div className="storm-content-row-heading"><h2>📸 الصور</h2><span>صور من أعضاء العاصفة</span></div>
                         <div className="storm-image-grid">
                           {posts.filter((post) => post.media_type === "image" && post.media_url).slice(0, 8).map((post) => <article className="storm-image-card" key={post.id}><img src={post.media_url} alt={post.content || "صورة من المجتمع"}/><strong>{post.content}</strong><small>@{post.author?.username || "member"}</small><div><button type="button" onClick={() => toggleLike(post)}>💚 {post.likes.length}</button><button type="button" onClick={() => sharePost(post)}>↗ مشاركة</button></div></article>)}
-                          {posts.filter((post) => post.media_type === "image" && post.media_url).length === 0 && <p className="storm-row-empty">لا توجد صور بعد.</p>}
+                          {posts.filter((post) => post.media_type === "image" && post.media_url).length === 0 && <div className="storm-smart-empty"><span>🖼️</span><strong>لا توجد صور بعد</strong><p>شارك صورة علمية أو مشروعاً من إبداعك.</p><button type="button" onClick={openContentTypeChooser}>＋ أضف صورة</button></div>}
                         </div>
                       </section>
 
@@ -1510,7 +1613,7 @@ function App() {
                         <div className="storm-content-row-heading"><h2>📝 منشورات المجتمع</h2><span>أفكار ومعلومات مكتوبة</span></div>
                         <div className="storm-text-posts">
                           {posts.filter((post) => !post.media_url && !post.media_type).slice(0, 10).map((post) => <article className="storm-text-post" key={post.id}><strong>{post.content}</strong><small>@{post.author?.username || "member"} · {formatDate(post.created_at)}</small><div><button type="button" onClick={() => toggleLike(post)}>💚 إعجاب · {post.likes.length}</button><button type="button" onClick={() => sharePost(post)}>↗ مشاركة</button></div></article>)}
-                          {posts.filter((post) => !post.media_url && !post.media_type).length === 0 && <p className="storm-row-empty">لا توجد منشورات نصية بعد.</p>}
+                          {posts.filter((post) => !post.media_url && !post.media_type).length === 0 && <div className="storm-smart-empty"><span>✍️</span><strong>ابدأ أول نقاش</strong><p>اكتب فكرة أو سؤالاً علمياً ليفتح باب المعرفة.</p><button type="button" onClick={() => { setSelectedContentType("text"); setIsPublishOpen(true); }}>＋ اكتب منشوراً</button></div>}
                         </div>
                       </section>
                     </>
@@ -1636,7 +1739,7 @@ function App() {
                               className={`chat-message-row ${ownMessage ? "own-message" : ""}`}
                               key={chatMessage.id}
                             >
-                              <div className="chat-message-avatar">
+                              <div className={`chat-message-avatar ${onlineUserIds.includes(chatMessage.user_id) ? "is-online" : ""}`}>
                                 {authorName.charAt(0).toUpperCase()}
                               </div>
                               <div className="chat-message-content">
@@ -1715,7 +1818,7 @@ function App() {
                                 className={`direct-person ${selectedChatUser?.id === person.id ? "selected" : ""}`}
                                 onClick={() => openDirectConversation(person)}
                               >
-                                <span className="direct-person-avatar">{personName.charAt(0).toUpperCase()}</span>
+                                <span className={`direct-person-avatar ${onlineUserIds.includes(person.id) ? "is-online" : ""}`}>{personName.charAt(0).toUpperCase()}</span>
                                 <span className="direct-person-details">
                                   <strong>{personName}</strong>
                                   <small>@{person.username || "member"}</small>
@@ -1738,7 +1841,7 @@ function App() {
                       ) : (
                         <>
                           <div className="direct-conversation-header">
-                            <span className="direct-person-avatar">
+                            <span className={`direct-person-avatar ${onlineUserIds.includes(selectedChatUser.id) ? "is-online" : ""}`}>
                               {(selectedChatUser.display_name || selectedChatUser.username || "ع").charAt(0).toUpperCase()}
                             </span>
                             <div>
@@ -2308,6 +2411,13 @@ function App() {
                 : "لديك حساب؟ سجّل الدخول"}
             </button>
           </section>
+        </div>
+      )}
+
+      {toast && (
+        <div className={`storm-toast ${toast.type === "error" ? "is-error" : "is-success"}`} role="status" aria-live="polite">
+          <span>{toast.type === "error" ? "!" : "✓"}</span><p>{toast.text}</p>
+          <button type="button" onClick={() => setToast(null)} aria-label="إغلاق الإشعار">×</button>
         </div>
       )}
 
