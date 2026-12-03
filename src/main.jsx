@@ -27,6 +27,7 @@ function App() {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isSignupOpen, setIsSignupOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
+  const [isContentTypeOpen, setIsContentTypeOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState("appearance");
 
@@ -90,7 +91,7 @@ function App() {
 
   useEffect(() => {
     const hasOpenModal =
-      isLoginOpen || isSignupOpen || isPublishOpen || isSettingsOpen;
+      isLoginOpen || isSignupOpen || isPublishOpen || isContentTypeOpen || isSettingsOpen;
 
     document.body.classList.toggle("modal-open", hasOpenModal);
     document.body.style.overflow = hasOpenModal ? "hidden" : "";
@@ -99,7 +100,7 @@ function App() {
       document.body.classList.remove("modal-open");
       document.body.style.overflow = "";
     };
-  }, [isLoginOpen, isSignupOpen, isPublishOpen, isSettingsOpen]);
+  }, [isLoginOpen, isSignupOpen, isPublishOpen, isContentTypeOpen, isSettingsOpen]);
 
   useEffect(() => {
     function handleEscape(event) {
@@ -107,14 +108,14 @@ function App() {
 
       if (isSettingsOpen) {
         closeSettings();
-      } else if (isLoginOpen || isSignupOpen || isPublishOpen) {
+      } else if (isLoginOpen || isSignupOpen || isPublishOpen || isContentTypeOpen) {
         closeModals();
       }
     }
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, [isLoginOpen, isSignupOpen, isPublishOpen, isSettingsOpen]);
+  }, [isLoginOpen, isSignupOpen, isPublishOpen, isContentTypeOpen, isSettingsOpen]);
 
   useEffect(() => {
     let active = true;
@@ -793,8 +794,13 @@ function App() {
   async function handlePublish(event) {
     event.preventDefault();
 
-    if (!postContent.trim() && !postFile) {
-      setMessage("اكتب شيئاً أو اختر صورة أو فيديو.");
+    if (!postContent.trim()) {
+      setMessage("اكتب عنوان الفيديو أولاً.");
+      return;
+    }
+
+    if (!postFile || !postFile.type.startsWith("video/")) {
+      setMessage("اختر ملف فيديو قبل النشر.");
       return;
     }
 
@@ -940,6 +946,7 @@ function App() {
     setIsLoginOpen(false);
     setIsSignupOpen(false);
     setIsPublishOpen(false);
+    setIsContentTypeOpen(false);
     setMessage("");
     setPassword("");
     setConfirmPassword("");
@@ -958,6 +965,28 @@ function App() {
   function openSignup() {
     closeModals();
     setIsSignupOpen(true);
+  }
+
+  function openContentTypeChooser() {
+    setMessage("");
+    setPostContent("");
+    setPostFile(null);
+    setIsContentTypeOpen(true);
+  }
+
+  function chooseContentType(type) {
+    setIsContentTypeOpen(false);
+    setMessage("");
+    if (type === "story") {
+      setStoryFile(null);
+      setStoryCaption("");
+      setIsStoryCreateOpen(true);
+      return;
+    }
+    setPostVideoKind(type === "short" ? "short" : "long");
+    setPostContent("");
+    setPostFile(null);
+    setIsPublishOpen(true);
   }
 
   function openSettings(section = "appearance") {
@@ -1312,12 +1341,9 @@ function App() {
                     <button
                       type="button"
                       className="storm-tube-add-video"
-                      title="إضافة فيديو"
-                      aria-label="إضافة فيديو"
-                      onClick={() => {
-                        setMessage("");
-                        setIsPublishOpen(true);
-                      }}
+                      title="إنشاء محتوى"
+                      aria-label="إنشاء محتوى"
+                      onClick={openContentTypeChooser}
                     >
                       ＋
                     </button>
@@ -1945,6 +1971,50 @@ function App() {
             </div>
           )}
 
+          {isContentTypeOpen && (
+            <div
+              className="storm-content-type-backdrop"
+              onClick={() => setIsContentTypeOpen(false)}
+            >
+              <section
+                className="storm-content-type-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="storm-content-type-title"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className="storm-content-type-close"
+                  onClick={() => setIsContentTypeOpen(false)}
+                  aria-label="إغلاق"
+                >
+                  ×
+                </button>
+                <h2 id="storm-content-type-title">ماذا تريد أن تنشر؟</h2>
+                <p>اختر نوع المحتوى الذي تريد مشاركته في STORM TUBE.</p>
+
+                <div className="storm-content-type-options">
+                  <button type="button" onClick={() => chooseContentType("long")}>
+                    <span>🎬</span>
+                    <strong>فيديو</strong>
+                    <small>فيديو عادي يظهر في قسم الفيديوهات</small>
+                  </button>
+                  <button type="button" onClick={() => chooseContentType("short")}>
+                    <span>⚡</span>
+                    <strong>ريلز</strong>
+                    <small>مقطع قصير عمودي يظهر في المقاطع القصيرة</small>
+                  </button>
+                  <button type="button" onClick={() => chooseContentType("story")}>
+                    <span>⏳</span>
+                    <strong>ستوري</strong>
+                    <small>قصة تظهر لمدة 24 ساعة</small>
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
+
           {isPublishOpen && (
             <div
               className="publish-modal-backdrop"
@@ -1963,11 +2033,26 @@ function App() {
                   ×
                 </button>
 
-                <h2>إنشاء منشور جديد</h2>
-                <p>شارك فكرة أو اكتشافاً مع مجتمع العاصفة.</p>
+                <h2>{postVideoKind === "short" ? "إنشاء ريلز جديد" : "إضافة فيديو جديد"}</h2>
+                <p>
+                  {postVideoKind === "short"
+                    ? "أضف مقطعك القصير إلى STORM TUBE."
+                    : "شارك فيديوك مع مجتمع العاصفة."}
+                </p>
 
                 <form onSubmit={handlePublish}>
-                  <label htmlFor="post-category">المجال العلمي</label>
+                  <label htmlFor="post-content">اكتب عنوان فيديوك</label>
+                  <textarea
+                    id="post-content"
+                    value={postContent}
+                    onChange={(event) => setPostContent(event.target.value)}
+                    placeholder="اكتب عنواناً واضحاً لفيديوك..."
+                    rows={2}
+                    maxLength={120}
+                    required
+                  />
+
+                  <label htmlFor="post-category">اختر المجال</label>
                   <select
                     id="post-category"
                     value={postCategory}
@@ -1983,25 +2068,17 @@ function App() {
                       ))}
                   </select>
 
-                  <label htmlFor="post-content">ماذا تريد أن تشارك؟</label>
-                  <textarea
-                    id="post-content"
-                    value={postContent}
-                    onChange={(event) => setPostContent(event.target.value)}
-                    placeholder="اكتب فكرتك أو سؤالك العلمي هنا..."
-                    rows={5}
-                  />
-
                   <label htmlFor="post-file" className="file-label">
-                    📷 إضافة صورة أو فيديو
+                    🎥 اختر ملف الفيديو
                   </label>
                   <input
                     id="post-file"
                     type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                    accept="video/mp4,video/webm"
                     onChange={(event) =>
                       setPostFile(event.target.files?.[0] || null)
                     }
+                    required
                   />
 
                   {postFile && (
@@ -2010,24 +2087,14 @@ function App() {
                     </p>
                   )}
 
-                  {postFile?.type.startsWith("video/") && (
-                    <div className="storm-video-kind-field">
-                      <label htmlFor="post-video-kind">نوع الفيديو</label>
-                      <select
-                        id="post-video-kind"
-                        value={postVideoKind}
-                        onChange={(event) => setPostVideoKind(event.target.value)}
-                      >
-                        <option value="long">فيديو طويل — يظهر في شبكة الفيديوهات</option>
-                        <option value="short">مقطع قصير — يظهر في المقاطع القصيرة</option>
-                      </select>
-                    </div>
-                  )}
-
                   {message && <p className="feed-message">{message}</p>}
 
                   <button type="submit" disabled={publishing}>
-                    {publishing ? "جارٍ النشر..." : "نشر المنشور"}
+                    {publishing
+                      ? "جارٍ النشر..."
+                      : postVideoKind === "short"
+                      ? "نشر الريلز"
+                      : "نشر الفيديو"}
                   </button>
                 </form>
               </section>
