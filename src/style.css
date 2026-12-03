@@ -4826,3 +4826,39 @@ body.theme-light::after {
 .storm-watch-page h3 { margin-top:28px; color:#edf7f1; }
 @media(max-width:900px) { .storm-video-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .storm-image-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:600px) { .storm-video-grid { grid-template-columns:1fr; } .storm-image-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .storm-text-posts { grid-template-columns:1fr; } .storm-shorts-row { grid-auto-columns:145px; } }
+
+
+/* STORMBOOKS DIGITAL LIBRARY */
+.stormbooks-page { width: 100%; max-width: 1120px; margin: 0 auto; padding: 10px 0 45px; }
+.stormbooks-hero { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:26px; margin-bottom:22px; border:1px solid #245b46; border-radius:18px; background:linear-gradient(135deg,rgba(0,191,98,.16),rgba(8,25,19,.92)); }
+.stormbooks-eyebrow { color:#20d99a; font-size:11px; letter-spacing:1.4px; font-weight:900; }
+.stormbooks-hero h1 { margin:7px 0; font-size:30px; }
+.stormbooks-hero p { margin:0; color:var(--muted,#a9c9ba); line-height:1.8; }
+.stormbooks-add-button,.stormbooks-form-actions button:first-child { border:0; border-radius:10px; padding:12px 18px; background:#20d99a; color:#041b13; font-weight:900; cursor:pointer; white-space:nowrap; }
+.stormbooks-upload-form { display:grid; gap:10px; padding:22px; margin-bottom:22px; border:1px solid #245b46; border-radius:16px; background:rgba(8,29,21,.94); }
+.stormbooks-upload-form h2 { margin:0 0 5px; }
+.stormbooks-upload-form label { color:#b9d8c9; font-size:13px; font-weight:800; }
+.stormbooks-upload-form input,.stormbooks-upload-form textarea,.stormbooks-upload-form select,.stormbooks-toolbar input { width:100%; box-sizing:border-box; padding:11px 13px; color:inherit; background:rgba(3,15,11,.8); border:1px solid #285640; border-radius:9px; font:inherit; }
+.stormbooks-upload-form input[type=file] { cursor:pointer; }
+.stormbooks-upload-form small,.stormbooks-selected-file { color:#9cbcac; }
+.stormbooks-form-actions { display:flex; gap:10px; margin-top:8px; }
+.stormbooks-form-actions button:last-child { padding:10px 17px; border:1px solid #38654f; border-radius:9px; color:inherit; background:transparent; cursor:pointer; }
+.stormbooks-toolbar { display:flex; align-items:center; gap:14px; margin:20px 0; }
+.stormbooks-toolbar input { max-width:420px; }
+.stormbooks-toolbar span { color:#9cbcac; white-space:nowrap; }
+.stormbooks-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.stormbooks-card { display:flex; gap:14px; min-width:0; padding:18px; border:1px solid #204b38; border-radius:15px; background:rgba(9,31,23,.92); }
+.stormbooks-card-icon { display:grid; place-items:center; flex:0 0 52px; width:52px; height:58px; border-radius:12px; background:rgba(0,191,98,.13); font-size:27px; }
+.stormbooks-card-content { min-width:0; flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:7px; }
+.stormbooks-category { color:#20d99a; font-size:11px; font-weight:900; }
+.stormbooks-card h3 { margin:0; font-size:16px; overflow-wrap:anywhere; }
+.stormbooks-card p { margin:0; color:#b1c9bd; line-height:1.7; font-size:13px; overflow-wrap:anywhere; }
+.stormbooks-card small { color:#8da99a; font-size:11px; }
+.stormbooks-audio { width:100%; max-width:360px; margin-top:4px; }
+.stormbooks-open-link,.stormbooks-download { color:#20d99a; text-decoration:none; font-size:13px; font-weight:800; }
+.stormbooks-download { margin-top:3px; padding:8px 11px; border:1px solid #286147; border-radius:8px; }
+.stormbooks-empty { grid-column:1/-1; padding:25px; text-align:center; color:#9cbcac; border:1px dashed #35664d; border-radius:14px; }
+@media(max-width:700px) { .stormbooks-hero { align-items:flex-start; flex-direction:column; padding:19px; } .stormbooks-hero h1 { font-size:25px; } .stormbooks-grid { grid-template-columns:1fr; } .stormbooks-toolbar { align-items:stretch; flex-direction:column; } .stormbooks-toolbar input { max-width:none; } .stormbooks-card { padding:14px; } }
+.theme-light .stormbooks-card,.theme-light .stormbooks-upload-form { background:#fff; border-color:#c8ded1; color:#173528; }
+.theme-light .stormbooks-card p,.theme-light .stormbooks-card small,.theme-light .stormbooks-hero p { color:#526b5d; }
+.theme-light .stormbooks-upload-form input,.theme-light .stormbooks-upload-form textarea,.theme-light .stormbooks-upload-form select,.theme-light .stormbooks-toolbar input { background:#f5faf7; color:#173528; border-color:#c8ded1; }
