@@ -47,7 +47,7 @@ function App() {
   const [postCategory, setPostCategory] = useState("عام");
   const [activeCategory, setActiveCategory] = useState("الكل");
   const [publishing, setPublishing] = useState(false);
-  const [activeTab, setActiveTab] = useState("home");
+  const [activeTab, setActiveTab] = useState("reels");
   const [reelsMuted, setReelsMuted] = useState(true);
   const [busyPosts, setBusyPosts] = useState([]);
   const [tubeMode, setTubeMode] = useState("videos");
@@ -151,6 +151,7 @@ function App() {
 
       const currentUser = data.session?.user ?? null;
       setUser(currentUser);
+      if (currentUser) setActiveTab("reels");
       loadProfile(currentUser);
     });
 
@@ -165,6 +166,7 @@ function App() {
       loadProfile(currentUser);
 
       if (currentUser) {
+        setActiveTab("reels");
         setIsLoginOpen(false);
         setIsSignupOpen(false);
       } else {
@@ -784,7 +786,7 @@ function App() {
       setPosts([]);
       setIsSettingsOpen(false);
       setMessage("");
-      setActiveTab("home");
+      setActiveTab("reels");
     }
   }
 
@@ -1107,8 +1109,7 @@ function App() {
 
           <nav className="social-nav">
             {[
-              ["home", "🏠 الرئيسية"],
-              ["reels", "▶️ STORM TUBE"],
+              ["reels", "🏠 الرئيسية"],
               ["community", "🌐 المجتمع"],
               ["messages", "✉️ الرسائل"],
               ["science", "🔬 العلوم"],
@@ -1137,7 +1138,7 @@ function App() {
             </button>
           </nav>
 
-          <div className="social-layout">
+          <div className={`social-layout ${activeTab === "reels" ? "storm-tube-layout" : ""}`}>
             <aside className="social-sidebar">
               <section className="sidebar-card">
                 <h3>✨ تعرّف على أعضاء المجتمع</h3>
@@ -1763,7 +1764,7 @@ function App() {
                   <p>
                     هذا القسم قيد التجهيز. سنضيف وظائفه في المرحلة القادمة.
                   </p>
-                  <button onClick={() => setActiveTab("home")}>
+                  <button onClick={() => setActiveTab("reels")}>
                     العودة إلى الرئيسية
                   </button>
                 </section>
@@ -1772,11 +1773,8 @@ function App() {
           </div>
 
           <nav className="mobile-social-nav">
-            <button onClick={() => setActiveTab("home")}>
-              🏠<span>الرئيسية</span>
-            </button>
             <button onClick={() => setActiveTab("reels")}>
-              ▶️<span>Tube</span>
+              🏠<span>الرئيسية</span>
             </button>
             <button onClick={() => setActiveTab("community")}>
               🌐<span>المجتمع</span>
