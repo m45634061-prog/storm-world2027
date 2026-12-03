@@ -1,2265 +1,4787 @@
-import React, { useEffect, useState } from "react";
-import { createRoot } from "react-dom/client";
-import { supabase } from "./supabase";
-import "./style.css";
 
-const categories = [
-  "الكل",
-  "الفيزياء",
-  "الفلك",
-  "الأحياء",
-  "الكيمياء",
-  "التقنية",
-  "الروبوتات",
-  "الهندسة",
-  "الرياضيات",
-];
-
-function App() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [isSignupOpen, setIsSignupOpen] = useState(false);
-  const [isPublishOpen, setIsPublishOpen] = useState(false);
-  const [isContentTypeOpen, setIsContentTypeOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [settingsSection, setSettingsSection] = useState("appearance");
-
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem("storm-theme") === "light"
-        ? "light"
-        : "dark";
-    } catch {
-      return "dark";
-    }
-  });
-
-  const [posts, setPosts] = useState([]);
-  const [postsLoading, setPostsLoading] = useState(false);
-  const [postContent, setPostContent] = useState("");
-  const [postFile, setPostFile] = useState(null);
-  const [postCategory, setPostCategory] = useState("عام");
-  const [activeCategory, setActiveCategory] = useState("الكل");
-  const [publishing, setPublishing] = useState(false);
-  const [activeTab, setActiveTab] = useState("reels");
-  const [reelsMuted, setReelsMuted] = useState(true);
-  const [busyPosts, setBusyPosts] = useState([]);
-  const [tubeMode, setTubeMode] = useState("videos");
-  const [storyItems, setStoryItems] = useState([]);
-  const [isStoryCreateOpen, setIsStoryCreateOpen] = useState(false);
-  const [storyFile, setStoryFile] = useState(null);
-  const [storyCaption, setStoryCaption] = useState("");
-  const [storyPublishing, setStoryPublishing] = useState(false);
-  const [activeStory, setActiveStory] = useState(null);
-  const [postVideoKind, setPostVideoKind] = useState("long");
-
-  const [chatMessages, setChatMessages] = useState([]);
-  const [chatDraft, setChatDraft] = useState("");
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatSending, setChatSending] = useState(false);
-  const [chatConnected, setChatConnected] = useState(false);
-  const [chatError, setChatError] = useState("");
-
-  const [directPeople, setDirectPeople] = useState([]);
-  const [directPeopleLoading, setDirectPeopleLoading] = useState(false);
-  const [selectedChatUser, setSelectedChatUser] = useState(null);
-  const [directMessages, setDirectMessages] = useState([]);
-  const [directDraft, setDirectDraft] = useState("");
-  const [directLoading, setDirectLoading] = useState(false);
-  const [directSending, setDirectSending] = useState(false);
-  const [directError, setDirectError] = useState("");
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("storm-theme", theme);
-    } catch (error) {
-      console.error("Theme saving error:", error);
-    }
-
-    document.documentElement.setAttribute("data-theme", theme);
-    document.body.setAttribute("data-theme", theme);
-    document.documentElement.classList.toggle("theme-light", theme === "light");
-    document.body.classList.toggle("theme-light", theme === "light");
-  }, [theme]);
-
-  useEffect(() => {
-    const hasOpenModal =
-      isLoginOpen || isSignupOpen || isPublishOpen || isContentTypeOpen || isSettingsOpen;
-
-    document.body.classList.toggle("modal-open", hasOpenModal);
-    document.body.style.overflow = hasOpenModal ? "hidden" : "";
-
-    return () => {
-      document.body.classList.remove("modal-open");
-      document.body.style.overflow = "";
-    };
-  }, [isLoginOpen, isSignupOpen, isPublishOpen, isContentTypeOpen, isSettingsOpen]);
-
-  useEffect(() => {
-    function handleEscape(event) {
-      if (event.key !== "Escape") return;
-
-      if (isSettingsOpen) {
-        closeSettings();
-      } else if (isLoginOpen || isSignupOpen || isPublishOpen || isContentTypeOpen) {
-        closeModals();
-      }
-    }
-
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [isLoginOpen, isSignupOpen, isPublishOpen, isContentTypeOpen, isSettingsOpen]);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadProfile(currentUser) {
-      if (!currentUser) {
-        if (active) setProfile(null);
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", currentUser.id)
-        .single();
-
-      if (!active) return;
-
-      if (error) {
-        console.error("Profile loading error:", error.message);
-        setProfile(null);
-      } else {
-        setProfile(data);
-      }
-    }
-
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) {
-        console.error(error.message);
-        return;
-      }
-
-      if (!active) return;
-
-      const currentUser = data.session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) setActiveTab("reels");
-      loadProfile(currentUser);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      const currentUser = session?.user ?? null;
-
-      if (!active) return;
-
-      setUser(currentUser);
-      loadProfile(currentUser);
-
-      if (currentUser) {
-        setActiveTab("reels");
-        setIsLoginOpen(false);
-        setIsSignupOpen(false);
-      } else {
-        setIsSettingsOpen(false);
-      }
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (user) {
-      loadPosts();
-      loadStories();
-    } else {
-      setPosts([]);
-      setChatMessages([]);
-      setStoryItems([]);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (!user || activeTab !== "reels") return;
-    loadStories();
-  }, [user, activeTab]);
-
-  useEffect(() => {
-    if (activeTab !== "reels") return;
-
-    const videos = document.querySelectorAll(".storm-reel-video");
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const video = entry.target;
-
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-            video.play().catch(() => {});
-          } else {
-            video.pause();
-          }
-        });
-      },
-      {
-        threshold: [0, 0.65, 1],
-      }
-    );
-
-    videos.forEach((video) => observer.observe(video));
-
-    return () => {
-      observer.disconnect();
-      videos.forEach((video) => video.pause());
-    };
-  }, [activeTab, posts]);
-
-  useEffect(() => {
-    if (!user || activeTab !== "community") {
-      setChatConnected(false);
-      return undefined;
-    }
-
-    let active = true;
-    loadCommunityMessages();
-
-    const channel = supabase
-      .channel("storm-community-chat")
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "community_messages",
-        },
-        async (payload) => {
-          const newMessage = payload.new;
-          const { data: author } = await supabase
-            .from("profiles")
-            .select("id, username, display_name")
-            .eq("id", newMessage.user_id)
-            .maybeSingle();
-
-          if (!active) return;
-
-          const messageWithAuthor = { ...newMessage, author: author || null };
-          setChatMessages((previous) => {
-            if (previous.some((item) => item.id === messageWithAuthor.id)) {
-              return previous;
-            }
-            return [...previous, messageWithAuthor].sort(
-              (a, b) => new Date(a.created_at) - new Date(b.created_at)
-            );
-          });
-        }
-      )
-      .subscribe((status) => {
-        if (!active) return;
-        setChatConnected(status === "SUBSCRIBED");
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          setChatError("تعذّر الاتصال الفوري. يمكنك المحاولة بعد قليل.");
-        }
-      });
-
-    return () => {
-      active = false;
-      setChatConnected(false);
-      supabase.removeChannel(channel);
-    };
-  }, [user, activeTab]);
-
-  useEffect(() => {
-    if (activeTab !== "community") return;
-    const messageList = document.getElementById("community-chat-scroll");
-    if (messageList) messageList.scrollTop = messageList.scrollHeight;
-  }, [chatMessages, activeTab]);
-
-  useEffect(() => {
-    if (!user || activeTab !== "messages") return undefined;
-
-    let active = true;
-    loadDirectPeople();
-    if (selectedChatUser?.id) loadDirectMessages(selectedChatUser.id);
-
-    const channel = supabase
-      .channel(`storm-direct-messages-${user.id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "direct_messages",
-        },
-        (payload) => {
-          const incoming = payload.new;
-          const belongsToUser =
-            incoming.sender_id === user.id || incoming.receiver_id === user.id;
-          const belongsToOpenChat =
-            selectedChatUser &&
-            (incoming.sender_id === selectedChatUser.id ||
-              incoming.receiver_id === selectedChatUser.id);
-
-          if (active && belongsToUser && belongsToOpenChat) {
-            loadDirectMessages(selectedChatUser.id);
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      active = false;
-      supabase.removeChannel(channel);
-    };
-  }, [user, activeTab, selectedChatUser?.id]);
-
-  useEffect(() => {
-    if (activeTab !== "messages") return;
-    const messageList = document.getElementById("direct-chat-scroll");
-    if (messageList) messageList.scrollTop = messageList.scrollHeight;
-  }, [directMessages, activeTab, selectedChatUser?.id]);
-
-  async function loadDirectPeople() {
-    if (!user) return;
-    setDirectPeopleLoading(true);
-    setDirectError("");
-
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, username, display_name")
-        .neq("id", user.id)
-        .order("username", { ascending: true })
-        .limit(100);
-
-      if (error) throw error;
-      setDirectPeople(data || []);
-    } catch (error) {
-      console.error("Direct message people loading error:", error.message);
-      setDirectError("تعذّر تحميل قائمة الأعضاء: " + error.message);
-    } finally {
-      setDirectPeopleLoading(false);
-    }
-  }
-
-  async function loadDirectMessages(otherUserId) {
-    if (!user || !otherUserId) return;
-    setDirectLoading(true);
-    setDirectError("");
-
-    try {
-      const filter =
-        `and(sender_id.eq.${user.id},receiver_id.eq.${otherUserId}),` +
-        `and(sender_id.eq.${otherUserId},receiver_id.eq.${user.id})`;
-
-      const { data, error } = await supabase
-        .from("direct_messages")
-        .select("id, sender_id, receiver_id, content, created_at")
-        .or(filter)
-        .order("created_at", { ascending: true })
-        .limit(200);
-
-      if (error) throw error;
-      setDirectMessages(data || []);
-    } catch (error) {
-      console.error("Direct messages loading error:", error.message);
-      setDirectError("تعذّر تحميل المحادثة: " + error.message);
-    } finally {
-      setDirectLoading(false);
-    }
-  }
-
-  function openDirectConversation(person) {
-    setSelectedChatUser(person);
-    setDirectMessages([]);
-    setDirectDraft("");
-    setDirectError("");
-  }
-
-  async function sendDirectMessage(event) {
-    event.preventDefault();
-    const content = directDraft.trim();
-    if (!content || !user || !selectedChatUser || directSending) return;
-
-    if (content.length > 2000) {
-      setDirectError("الرسالة طويلة جداً. الحد الأقصى 2000 حرف.");
-      return;
-    }
-
-    setDirectSending(true);
-    setDirectError("");
-
-    try {
-      const { data, error } = await supabase
-        .from("direct_messages")
-        .insert({
-          sender_id: user.id,
-          receiver_id: selectedChatUser.id,
-          content,
-        })
-        .select("id, sender_id, receiver_id, content, created_at")
-        .single();
-
-      if (error) throw error;
-      setDirectMessages((previous) => {
-        if (previous.some((item) => item.id === data.id)) return previous;
-        return [...previous, data];
-      });
-      setDirectDraft("");
-    } catch (error) {
-      console.error("Direct message sending error:", error.message);
-      setDirectError("تعذّر إرسال الرسالة: " + error.message);
-    } finally {
-      setDirectSending(false);
-    }
-  }
-
-  async function loadCommunityMessages() {
-    setChatLoading(true);
-    setChatError("");
-
-    try {
-      const { data: messagesData, error: messagesError } = await supabase
-        .from("community_messages")
-        .select("id, user_id, content, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      if (messagesError) throw messagesError;
-
-      const userIds = [...new Set((messagesData || []).map((item) => item.user_id))];
-      let profileMap = {};
-
-      if (userIds.length) {
-        const { data: profilesData, error: profilesError } = await supabase
-          .from("profiles")
-          .select("id, username, display_name")
-          .in("id", userIds);
-
-        if (profilesError) throw profilesError;
-        (profilesData || []).forEach((item) => {
-          profileMap[item.id] = item;
-        });
-      }
-
-      setChatMessages(
-        (messagesData || [])
-          .map((item) => ({ ...item, author: profileMap[item.user_id] || null }))
-          .reverse()
-      );
-    } catch (error) {
-      console.error("Community chat loading error:", error.message);
-      setChatError(
-        error.message.includes("community_messages")
-          ? "جدول الدردشة لم يُجهّز بعد. نفّذ ملف SQL المرفق أولاً."
-          : "تعذّر تحميل رسائل الدردشة: " + error.message
-      );
-    } finally {
-      setChatLoading(false);
-    }
-  }
-
-  async function sendCommunityMessage(event) {
-    event.preventDefault();
-    const content = chatDraft.trim();
-    if (!content || !user || chatSending) return;
-
-    if (content.length > 2000) {
-      setChatError("الرسالة طويلة جداً. الحد الأقصى 2000 حرف.");
-      return;
-    }
-
-    setChatSending(true);
-    setChatError("");
-
-    try {
-      const { data: insertedMessage, error } = await supabase
-        .from("community_messages")
-        .insert({ user_id: user.id, content })
-        .select("id, user_id, content, created_at")
-        .single();
-
-      if (error) throw error;
-
-      const { data: author } = await supabase
-        .from("profiles")
-        .select("id, username, display_name")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      const messageWithAuthor = { ...insertedMessage, author: author || profile };
-      setChatMessages((previous) => {
-        if (previous.some((item) => item.id === messageWithAuthor.id)) {
-          return previous;
-        }
-        return [...previous, messageWithAuthor].sort(
-          (a, b) => new Date(a.created_at) - new Date(b.created_at)
-        );
-      });
-      setChatDraft("");
-    } catch (error) {
-      console.error("Community chat send error:", error.message);
-      setChatError("تعذّر إرسال الرسالة: " + error.message);
-    } finally {
-      setChatSending(false);
-    }
-  }
-
-  async function loadPosts() {
-    setPostsLoading(true);
-
-    try {
-      const { data: postData, error: postError } = await supabase
-        .from("posts")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (postError) throw postError;
-
-      if (!postData?.length) {
-        setPosts([]);
-        return;
-      }
-
-      const postIds = postData.map((post) => post.id);
-      const userIds = [...new Set(postData.map((post) => post.user_id))];
-
-      const [profilesResult, likesResult] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, username, display_name")
-          .in("id", userIds),
-
-        supabase
-          .from("post_likes")
-          .select("post_id, user_id")
-          .in("post_id", postIds),
-      ]);
-
-      if (profilesResult.error) throw profilesResult.error;
-      if (likesResult.error) throw likesResult.error;
-
-      const profileMap = {};
-      const likesMap = {};
-
-      (profilesResult.data || []).forEach((item) => {
-        profileMap[item.id] = item;
-      });
-
-      (likesResult.data || []).forEach((like) => {
-        if (!likesMap[like.post_id]) likesMap[like.post_id] = [];
-        likesMap[like.post_id].push(like);
-      });
-
-      setPosts(
-        postData.map((post) => ({
-          ...post,
-          author: profileMap[post.user_id],
-          likes: likesMap[post.id] || [],
-        }))
-      );
-    } catch (error) {
-      console.error("Posts loading error:", error.message);
-      setMessage("تعذّر تحميل المنشورات: " + error.message);
-    } finally {
-      setPostsLoading(false);
-    }
-  }
-
-  async function loadStories() {
-    const { data, error } = await supabase
-      .from("stories")
-      .select("id, user_id, media_url, media_type, caption, created_at, expires_at")
-      .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Stories loading error:", error.message);
-      return;
-    }
-
-    const storyUserIds = [...new Set((data || []).map((story) => story.user_id))];
-    let authors = {};
-    if (storyUserIds.length) {
-      const { data: people, error: peopleError } = await supabase
-        .from("profiles")
-        .select("id, username, display_name")
-        .in("id", storyUserIds);
-
-      if (!peopleError) {
-        (people || []).forEach((person) => {
-          authors[person.id] = person;
-        });
-      }
-    }
-
-    setStoryItems((data || []).map((story) => ({
-      ...story,
-      author: authors[story.user_id] || null,
-    })));
-  }
-
-  async function publishStory(event) {
-    event.preventDefault();
-    if (!storyFile || !user || storyPublishing) return;
-
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm"];
-    if (!allowedTypes.includes(storyFile.type)) {
-      setMessage("نوع ملف القصة غير مدعوم.");
-      return;
-    }
-    if (storyFile.size > 50 * 1024 * 1024) {
-      setMessage("حجم القصة يجب ألا يتجاوز 50 ميغابايت.");
-      return;
-    }
-
-    setStoryPublishing(true);
-    setMessage("");
-    try {
-      const mediaType = storyFile.type.startsWith("image/") ? "image" : "video";
-      const extension = storyFile.name.split(".").pop();
-      const filePath = `${user.id}/${Date.now()}.${extension}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("storm-stories")
-        .upload(filePath, storyFile, { contentType: storyFile.type });
-
-      if (uploadError) throw uploadError;
-
-      const { data: publicData } = supabase.storage
-        .from("storm-stories")
-        .getPublicUrl(filePath);
-
-      const { error: insertError } = await supabase.from("stories").insert({
-        user_id: user.id,
-        media_url: publicData.publicUrl,
-        media_type: mediaType,
-        caption: storyCaption.trim(),
-      });
-
-      if (insertError) throw insertError;
-
-      setStoryFile(null);
-      setStoryCaption("");
-      setIsStoryCreateOpen(false);
-      const input = document.getElementById("storm-story-file");
-      if (input) input.value = "";
-      await loadStories();
-      setMessage("تم نشر قصتك. ستختفي بعد 24 ساعة.");
-    } catch (error) {
-      setMessage("تعذّر نشر القصة: " + error.message);
-    } finally {
-      setStoryPublishing(false);
-    }
-  }
-
-  function openStory(story) {
-    setActiveStory(story);
-  }
-
-  function closeStory() {
-    setActiveStory(null);
-  }
-
-  function usernameEmail(value) {
-    return `${value.trim().toLowerCase()}@users.stormworld.invalid`;
-  }
-
-  function validateUsername(value) {
-    return /^[a-zA-Z0-9_]{3,20}$/.test(value);
-  }
-
-  async function handleLogin(event) {
-    event.preventDefault();
-    setMessage("");
-
-    const cleanUsername = username.trim().toLowerCase();
-
-    if (!validateUsername(cleanUsername)) {
-      setMessage("اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _");
-      return;
-    }
-
-    if (password.length < 8) {
-      setMessage("كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: usernameEmail(cleanUsername),
-        password,
-      });
-
-      if (error) throw error;
-
-      setUsername("");
-      setPassword("");
-      setIsLoginOpen(false);
-      setMessage("");
-    } catch (error) {
-      setMessage(
-        error.message === "Invalid login credentials"
-          ? "اسم المستخدم أو كلمة المرور غير صحيحة."
-          : error.message
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleSignup(event) {
-    event.preventDefault();
-    setMessage("");
-
-    const cleanUsername = username.trim().toLowerCase();
-
-    if (!validateUsername(cleanUsername)) {
-      setMessage("اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً أو رقماً أو _");
-      return;
-    }
-
-    if (password.length < 8) {
-      setMessage("كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setMessage("كلمتا المرور غير متطابقتين.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email: usernameEmail(cleanUsername),
-        password,
-        options: {
-          data: { username: cleanUsername },
-        },
-      });
-
-      if (error) throw error;
-
-      if (data.session) {
-        setIsSignupOpen(false);
-        setUsername("");
-        setPassword("");
-        setConfirmPassword("");
-        setMessage("");
-      } else {
-        setMessage("تم إنشاء الحساب. لم يتم تسجيل الدخول تلقائياً.");
-      }
-    } catch (error) {
-      setMessage(
-        error.message.toLowerCase().includes("already")
-          ? "اسم المستخدم مستخدم بالفعل."
-          : error.message
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleLogout() {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      setMessage(error.message);
-    } else {
-      setUser(null);
-      setProfile(null);
-      setPosts([]);
-      setIsSettingsOpen(false);
-      setMessage("");
-      setActiveTab("reels");
-    }
-  }
-
-  async function handlePublish(event) {
-    event.preventDefault();
-
-    if (!postContent.trim()) {
-      setMessage("اكتب عنوان الفيديو أولاً.");
-      return;
-    }
-
-    if (!postFile || !postFile.type.startsWith("video/")) {
-      setMessage("اختر ملف فيديو قبل النشر.");
-      return;
-    }
-
-    setPublishing(true);
-    setMessage("");
-
-    try {
-      let mediaUrl = null;
-      let mediaType = null;
-
-      if (postFile) {
-        const allowedTypes = [
-          "image/jpeg",
-          "image/png",
-          "image/webp",
-          "image/gif",
-          "video/mp4",
-          "video/webm",
-        ];
-
-        if (!allowedTypes.includes(postFile.type)) {
-          throw new Error("نوع الملف غير مدعوم.");
-        }
-
-        if (postFile.size > 100 * 1024 * 1024) {
-          throw new Error("حجم الملف يجب ألا يتجاوز 100 ميغابايت.");
-        }
-
-        mediaType = postFile.type.startsWith("image/")
-          ? "image"
-          : "video";
-
-        const extension = postFile.name.split(".").pop();
-        const filePath = `${user.id}/${Date.now()}.${extension}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from("post-media")
-          .upload(filePath, postFile, {
-            contentType: postFile.type,
-          });
-
-        if (uploadError) throw uploadError;
-
-        const { data } = supabase.storage
-          .from("post-media")
-          .getPublicUrl(filePath);
-
-        mediaUrl = data.publicUrl;
-      }
-
-      const { error } = await supabase.from("posts").insert({
-        user_id: user.id,
-        content: postContent.trim(),
-        media_url: mediaUrl,
-        media_type: mediaType,
-        video_kind: mediaType === "video" ? postVideoKind : null,
-        category: postCategory,
-      });
-
-      if (error) throw error;
-
-      setPostContent("");
-      setPostFile(null);
-      setPostCategory("عام");
-      setPostVideoKind("long");
-
-      const fileInput = document.getElementById("post-file");
-      if (fileInput) fileInput.value = "";
-
-      setIsPublishOpen(false);
-      await loadPosts();
-      setMessage("تم نشر منشورك بنجاح.");
-    } catch (error) {
-      setMessage("تعذّر نشر المنشور: " + error.message);
-    } finally {
-      setPublishing(false);
-    }
-  }
-
-  async function toggleLike(post) {
-    if (busyPosts.includes(post.id)) return;
-
-    setBusyPosts((previous) => [...previous, post.id]);
-
-    const alreadyLiked = post.likes.some(
-      (like) => like.user_id === user.id
-    );
-
-    try {
-      if (alreadyLiked) {
-        const { error } = await supabase
-          .from("post_likes")
-          .delete()
-          .eq("post_id", post.id)
-          .eq("user_id", user.id);
-
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("post_likes").insert({
-          post_id: post.id,
-          user_id: user.id,
-        });
-
-        if (error) throw error;
-      }
-
-      await loadPosts();
-    } catch (error) {
-      setMessage("تعذّر تحديث الإعجاب: " + error.message);
-    } finally {
-      setBusyPosts((previous) =>
-        previous.filter((id) => id !== post.id)
-      );
-    }
-  }
-
-  async function sharePost(post) {
-    const shareData = {
-      title: "منشور من Storm World",
-      text: post.content,
-      url: window.location.href,
-    };
-
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(
-          `${post.content}\n${window.location.href}`
-        );
-        setMessage("تم نسخ نص المنشور والرابط.");
-      } else {
-        setMessage("المشاركة غير مدعومة في هذا المتصفح.");
-      }
-    } catch (error) {
-      if (error.name !== "AbortError") {
-        setMessage("تعذّرت مشاركة المنشور.");
-      }
-    }
-  }
-
-  function closeModals() {
-    setIsLoginOpen(false);
-    setIsSignupOpen(false);
-    setIsPublishOpen(false);
-    setIsContentTypeOpen(false);
-    setMessage("");
-    setPassword("");
-    setConfirmPassword("");
-  }
-
-  function closeSettings() {
-    setIsSettingsOpen(false);
-    setSettingsSection("appearance");
-  }
-
-  function openLogin() {
-    closeModals();
-    setIsLoginOpen(true);
-  }
-
-  function openSignup() {
-    closeModals();
-    setIsSignupOpen(true);
-  }
-
-  function openContentTypeChooser() {
-    setMessage("");
-    setPostContent("");
-    setPostFile(null);
-    setIsContentTypeOpen(true);
-  }
-
-  function chooseContentType(type) {
-    setIsContentTypeOpen(false);
-    setMessage("");
-    if (type === "story") {
-      setStoryFile(null);
-      setStoryCaption("");
-      setIsStoryCreateOpen(true);
-      return;
-    }
-    setPostVideoKind(type === "short" ? "short" : "long");
-    setPostContent("");
-    setPostFile(null);
-    setIsPublishOpen(true);
-  }
-
-  function openSettings(section = "appearance") {
-    setSettingsSection(section);
-    setIsSettingsOpen(true);
-  }
-
-  function toggleTheme() {
-    setTheme((previous) =>
-      previous === "dark" ? "light" : "dark"
-    );
-  }
-
-  const displayedUsername =
-    profile?.username ||
-    user?.user_metadata?.username ||
-    "عضو العاصفة";
-
-  function formatDate(date) {
-    return new Date(date).toLocaleString("ar-DZ", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
-  }
-
-  const filteredPosts =
-    activeCategory === "الكل"
-      ? posts
-      : posts.filter((post) => post.category === activeCategory);
-
-  return (
-    <main>
-      {!user ? (
-        <>
-          <nav className="navbar">
-            <h2 className="brand">
-              <img src="/storm-logo.jpg" alt="Storm World" className="logo" />
-              STORM WORLD
-            </h2>
-
-            <div className="nav-links">
-              <a href="/">الرئيسية</a>
-              <a href="#community">المجتمع</a>
-              <a href="#science">العلوم</a>
-              <a href="#innovation">الابتكار</a>
-            </div>
-
-            <div className="nav-actions">
-              <button type="button" className="login-link" onClick={openLogin}>
-                تسجيل الدخول
-              </button>
-              <button type="button" className="signup-link" onClick={openSignup}>
-                إنشاء حساب
-              </button>
-            </div>
-          </nav>
-
-          <section className="hero">
-            <img
-              src="/storm-logo.jpg"
-              alt="شعار شبكة عالم العاصفة"
-              className="hero-logo"
-            />
-            <p className="tag">مرحباً بك في عالم العاصفة</p>
-
-            <h1 className="storm-slogan" dir="ltr">
-              We don’t follow the future,
-              <br />
-              We create the storm.
-            </h1>
-
-            <p className="description">
-              منصة اجتماعية وعلمية تفاعلية تجمع محبي العلوم
-              والتكنولوجيا والإبداع في عالم رقمي واحد.
-            </p>
-            <button className="start" onClick={openSignup}>
-              انضم إلى عالمنا
-            </button>
-          </section>
-
-          <section id="vision" className="vision">
-            <h2>رؤيتنا</h2>
-            <p>
-              بناء مجتمع رقمي يتشارك فيه الأعضاء المعرفة،
-              ويكتشفون العلوم، ويتعاونون لصناعة أفكار المستقبل.
-            </p>
-          </section>
-
-          <section className="features">
-            <article>
-              <span>🔬</span>
-              <h3>العالم العلمي</h3>
-              <p>اكتشف الفيزياء والعلوم والتكنولوجيا.</p>
-            </article>
-            <article>
-              <span>🌐</span>
-              <h3>المجتمع</h3>
-              <p>تواصل وتبادل الأفكار مع محبي المعرفة.</p>
-            </article>
-            <article>
-              <span>🚀</span>
-              <h3>الابتكار</h3>
-              <p>نحوّل الأفكار إلى مشاريع وإبداعات.</p>
-            </article>
-          </section>
-
-          <footer>© 2027 Storm World — شبكة عالم العاصفة</footer>
-        </>
-      ) : (
-        <div className={`social-app ${theme === "light" ? "theme-light" : ""}`}>
-          <header className="social-header">
-            <div className="header-brand-box">
-              <img src="/storm-logo.jpg" alt="Storm World" className="logo" />
-              <div>
-                <strong>STORM WORLD</strong>
-                <small>شبكة عالم العاصفة</small>
-              </div>
-            </div>
-
-            <nav className="social-nav">
-              {[
-                ["reels", "🏠 الرئيسية"],
-                ["community", "🌐 المجتمع"],
-                ["messages", "✉️ الرسائل"],
-                ["science", "🔬 العلوم"],
-                ["innovation", "🚀 الابتكار"],
-              ].map(([tab, label]) => (
-                <button
-                  type="button"
-                  key={tab}
-                  className={activeTab === tab ? "active" : ""}
-                  onClick={() => setActiveTab(tab)}
-                >
-                  {label}
-                </button>
-              ))}
-
-            </nav>
-
-            <div className="header-controls">
-              <button
-                type="button"
-                className="header-icon-button"
-                title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
-                aria-label="تغيير المظهر"
-                aria-pressed={theme === "light"}
-                onClick={toggleTheme}
-              >
-                {theme === "dark" ? "☀️" : "🌙"}
-              </button>
-
-              <button
-                type="button"
-                className="header-icon-button settings-trigger"
-                title="الإعدادات العامة"
-                aria-label="الإعدادات العامة"
-                aria-expanded={isSettingsOpen}
-                onClick={() => openSettings()}
-              >
-                ⚙️
-              </button>
-
-              <div className="social-header-user">
-                <span>مرحباً، {displayedUsername}</span>
-                <button type="button" onClick={handleLogout}>خروج</button>
-              </div>
-            </div>
-          </header>
-
-          <div className={`social-layout ${activeTab === "reels" ? "storm-tube-layout" : ""}`}>
-            <aside className="social-sidebar">
-              <section className="sidebar-card">
-                <h3>✨ تعرّف على أعضاء المجتمع</h3>
-                <p>اكتشف الأعضاء وشاركهم اهتماماتك العلمية.</p>
-                <button onClick={() => setActiveTab("community")}>
-                  اكتشف المجتمع
-                </button>
-              </section>
-
-              <section className="sidebar-card">
-                <h3>💬 دردشة المجتمع</h3>
-                <p>مساحة واحدة تجمع أعضاء Storm World.</p>
-                <button onClick={() => setActiveTab("community")}>
-                  ادخل الدردشة
-                </button>
-              </section>
-
-              <section className="sidebar-card sidebar-rules">
-                <h3>🛡️ هنا نحترم بعضنا</h3>
-                <p>
-                  كل سؤال مهم، وكل مستوى مرحب به. نحافظ على مكان آمن للجميع.
-                </p>
-                <span>اقرأ قواعد المجتمع</span>
-              </section>
-            </aside>
-
-            <section className="social-main">
-              {activeTab === "home" ? (
-                <>
-                  <div className="feed-heading">
-                    <h1>الصفحة الرئيسية</h1>
-                    <p>أهلاً بك في مجتمع Storm World</p>
-                  </div>
-
-                  <button
-                    className="quick-publish"
-                    onClick={() => {
-                      setMessage("");
-                      setIsPublishOpen(true);
-                    }}
-                  >
-                    <span className="quick-publish-avatar">
-                      {displayedUsername.charAt(0).toUpperCase()}
-                    </span>
-                    <span>ما الذي يدور في عقلك العلمي اليوم؟</span>
-                    <strong>✏️</strong>
-                  </button>
-
-                  <section className="storm-feature-card">
-                    <div className="storm-feature-top">
-                      <span className="storm-tag">♨ مجتمع Storm World</span>
-                      <span className="storm-tag">قراءة</span>
-                    </div>
-                    <h2>مستعد لاختبار ذكائك؟</h2>
-                    <p>
-                      شارك أفكارك العلمية، وتعرّف على اكتشافات الآخرين
-                      في الفيزياء والرياضيات والعلوم.
-                    </p>
-                    <div className="storm-feature-empty">
-                      <strong>🌱 لا يوجد تحدٍ منشور حالياً</strong>
-                      <p>ستظهر التحديات والأنشطة هنا عند إضافتها.</p>
-                    </div>
-                    <div className="storm-feature-footer">
-                      ✨ نقاط XP ومستويات
-                      <span>🔥 سلسلة تفاعل مرنة</span>
-                    </div>
-                  </section>
-
-                  <div className="science-categories">
-                    {categories.map((category) => (
-                      <button
-                        type="button"
-                        key={category}
-                        className={
-                          activeCategory === category ? "selected" : ""
-                        }
-                        onClick={() => setActiveCategory(category)}
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </div>
-
-                  {message && <p className="feed-message">{message}</p>}
-
-                  <div className="posts-list">
-                    {postsLoading ? (
-                      <p className="empty-posts">جارٍ تحميل المنشورات...</p>
-                    ) : filteredPosts.length === 0 ? (
-                      <div className="empty-posts">
-                        <h3>🌩️ بداية عالم العاصفة</h3>
-                        <p>
-                          لا توجد منشورات في هذا المجال بعد. كن أول من يشارك
-                          فكرة مع المجتمع!
-                        </p>
-                        <button onClick={() => setIsPublishOpen(true)}>
-                          اكتب أول منشور
-                        </button>
-                      </div>
-                    ) : (
-                      filteredPosts.map((post) => {
-                        const authorName =
-                          post.author?.display_name ||
-                          post.author?.username ||
-                          "عضو العاصفة";
-
-                        const liked = post.likes.some(
-                          (like) => like.user_id === user.id
-                        );
-
-                        return (
-                          <article className="post-card" key={post.id}>
-                            <div className="post-author">
-                              <div className="post-avatar">🌩️</div>
-                              <div>
-                                <strong>{authorName}</strong>
-                                <small>
-                                  @{post.author?.username || "member"} ·{" "}
-                                  {formatDate(post.created_at)}
-                                </small>
-                              </div>
-                              <span className="post-category-label">
-                                {post.category || "عام"}
-                              </span>
-                            </div>
-
-                            {post.content && (
-                              <p className="post-text">{post.content}</p>
-                            )}
-
-                            {post.media_url && post.media_type === "image" && (
-                              <img
-                                className="post-media"
-                                src={post.media_url}
-                                alt="صورة المنشور"
-                              />
-                            )}
-
-                            {post.media_url && post.media_type === "video" && (
-                              <video
-                                className="post-media"
-                                src={post.media_url}
-                                controls
-                              />
-                            )}
-
-                            <div className="post-stats">
-                              <span>{post.likes.length} إعجاب</span>
-                            </div>
-
-                            <div className="post-actions">
-                              <button
-                                type="button"
-                                disabled={busyPosts.includes(post.id)}
-                                className={`post-action-btn like-btn ${
-                                  liked ? "liked" : ""
-                                }`}
-                                onClick={() => toggleLike(post)}
-                              >
-                                <span>👍</span>
-                                <span>{liked ? "أعجبني" : "إعجاب"}</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                className="post-action-btn share-btn"
-                                onClick={() => sharePost(post)}
-                              >
-                                <span>↗</span>
-                                <span>مشاركة</span>
-                              </button>
-                            </div>
-                          </article>
-                        );
-                      })
-                    )}
-                  </div>
-                </>
-              ) : activeTab === "reels" ? (
-                <section className="storm-tube-page">
-                  <div className="storm-tube-top-actions">
-                    <button
-                      type="button"
-                      className="storm-tube-add-video"
-                      title="إنشاء محتوى"
-                      aria-label="إنشاء محتوى"
-                      onClick={openContentTypeChooser}
-                    >
-                      ＋
-                    </button>
-                  </div>
-
-                  <section className="storm-stories-section">
-                    <div className="storm-stories-heading">
-                      <div>
-                        <h2>القصص</h2>
-                        <p>تختفي القصص تلقائياً بعد 24 ساعة</p>
-                      </div>
-                    </div>
-                    <div className="storm-stories-row">
-                      {storyItems.map((story) => {
-                        const storyName =
-                          story.author?.display_name ||
-                          story.author?.username ||
-                          "عضو العاصفة";
-                        return (
-                          <button
-                            type="button"
-                            className="storm-story-item"
-                            key={story.id}
-                            onClick={() => openStory(story)}
-                          >
-                            <span className="storm-story-ring">
-                              <span className="storm-story-avatar">
-                                {storyName.charAt(0).toUpperCase()}
-                              </span>
-                            </span>
-                            <small>{storyName}</small>
-                          </button>
-                        );
-                      })}
-                      {storyItems.length === 0 && (
-                        <p className="storm-stories-empty">لا توجد قصص حالياً. أضف أول قصة!</p>
-                      )}
-                    </div>
-                  </section>
-
-                  <div className="storm-tube-switch" role="tablist" aria-label="نوع الفيديو">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tubeMode === "videos"}
-                      className={tubeMode === "videos" ? "active" : ""}
-                      onClick={() => setTubeMode("videos")}
-                    >
-                      الفيديوهات
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tubeMode === "shorts"}
-                      className={tubeMode === "shorts" ? "active" : ""}
-                      onClick={() => setTubeMode("shorts")}
-                    >
-                      ⚡ المقاطع القصيرة
-                    </button>
-                  </div>
-
-                  {message && <p className="feed-message">{message}</p>}
-
-                  {tubeMode === "videos" ? (
-                    <div className="storm-video-grid">
-                      {posts.filter(
-                        (post) =>
-                          post.media_type === "video" &&
-                          post.media_url &&
-                          post.video_kind !== "short"
-                      ).length === 0 ? (
-                        <div className="empty-posts storm-tube-empty">
-                          <h3>▶️ لا توجد فيديوهات طويلة بعد</h3>
-                          <p>شارك أول فيديو في STORM TUBE.</p>
-                          <button onClick={() => setIsPublishOpen(true)}>أضف فيديو</button>
-                        </div>
-                      ) : (
-                        posts
-                          .filter(
-                            (post) =>
-                              post.media_type === "video" &&
-                              post.media_url &&
-                              post.video_kind !== "short"
-                          )
-                          .map((post) => (
-                            <article className="storm-video-card" key={post.id}>
-                              <video
-                                className="storm-video-thumbnail"
-                                src={post.media_url}
-                                controls
-                                preload="metadata"
-                                playsInline
-                              />
-                              <div className="storm-video-info">
-                                <span className="storm-video-avatar">
-                                  {(post.author?.username || "S").charAt(0).toUpperCase()}
-                                </span>
-                                <div>
-                                  <strong>{post.content || "فيديو من مجتمع Storm World"}</strong>
-                                  <small>
-                                    @{post.author?.username || "member"} · {formatDate(post.created_at)}
-                                  </small>
-                                  <small>{post.category || "عام"} · {post.likes.length} إعجاب</small>
-                                </div>
-                                <button type="button" onClick={() => sharePost(post)} aria-label="مشاركة الفيديو">↗</button>
-                              </div>
-                              <div className="storm-video-actions">
-                                <button
-                                  type="button"
-                                  disabled={busyPosts.includes(post.id)}
-                                  onClick={() => toggleLike(post)}
-                                >
-                                  {post.likes.some((like) => like.user_id === user.id) ? "💚 أعجبني" : "🤍 إعجاب"}
-                                </button>
-                                <button type="button" onClick={() => sharePost(post)}>مشاركة</button>
-                              </div>
-                            </article>
-                          ))
-                      )}
-                    </div>
-                  ) : (
-                    <div className="storm-reels-list">
-                      {posts.filter(
-                        (post) =>
-                          post.media_type === "video" &&
-                          post.media_url &&
-                          post.video_kind === "short"
-                      ).length === 0 ? (
-                        <div className="empty-posts">
-                          <h3>⚡ لا توجد مقاطع قصيرة بعد</h3>
-                          <p>كن أول من ينشر مقطعاً قصيراً في عالم العاصفة.</p>
-                          <button onClick={() => setIsPublishOpen(true)}>أضف مقطعاً قصيراً</button>
-                        </div>
-                      ) : (
-                        posts
-                          .filter(
-                            (post) =>
-                              post.media_type === "video" &&
-                              post.media_url &&
-                              post.video_kind === "short"
-                          )
-                          .map((post) => {
-                            const liked = post.likes.some((like) => like.user_id === user.id);
-                            return (
-                              <article className="storm-reel-card" key={post.id}>
-                                <video
-                                  className="storm-reel-video"
-                                  src={post.media_url}
-                                  muted={reelsMuted}
-                                  loop
-                                  playsInline
-                                  preload="metadata"
-                                  controls
-                                />
-                                <div className="storm-reel-overlay">
-                                  <div className="storm-reel-details">
-                                    <strong>@{post.author?.username || "member"}</strong>
-                                    {post.content && <p>{post.content}</p>}
-                                    <small>{post.category || "عام"}</small>
-                                  </div>
-                                  <div className="storm-reel-actions">
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleLike(post)}
-                                      disabled={busyPosts.includes(post.id)}
-                                    >
-                                      <span>{liked ? "💚" : "🤍"}</span>
-                                      <small>{post.likes.length}</small>
-                                      <small>إعجاب</small>
-                                    </button>
-                                    <button type="button" onClick={() => sharePost(post)}>
-                                      <span>↗</span><small>مشاركة</small>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setReelsMuted((previous) => !previous)}
-                                    >
-                                      <span>{reelsMuted ? "🔇" : "🔊"}</span>
-                                      <small>{reelsMuted ? "الصوت مغلق" : "الصوت مفتوح"}</small>
-                                    </button>
-                                  </div>
-                                </div>
-                              </article>
-                            );
-                          })
-                      )}
-                    </div>
-                  )}
-                </section>
-              ) : activeTab === "community" ? (
-                <section className="community-chat-page">
-                  <div className="community-chat-heading">
-                    <div className="community-chat-title-wrap">
-                      <div className="community-chat-heading-icon">💬</div>
-                      <div>
-                        <span className="community-chat-eyebrow">STORM WORLD COMMUNITY</span>
-                        <h1>دردشة المجتمع</h1>
-                        <p>مساحة تجمع أعضاء العاصفة في محادثة واحدة.</p>
-                      </div>
-                    </div>
-                    <div className={`chat-connection ${chatConnected ? "is-connected" : ""}`}>
-                      <span className="chat-connection-dot" />
-                      {chatConnected ? "متصل" : "جارٍ الاتصال"}
-                    </div>
-                  </div>
-
-                  <div className="community-chat-card">
-                    <div className="community-chat-roombar">
-                      <div className="community-room-avatar">🌩️</div>
-                      <div>
-                        <strong>غرفة Storm العامة</strong>
-                        <span>تحدث، اسأل، وشارك أفكارك باحترام.</span>
-                      </div>
-                      <span className="community-room-lock">مجتمع الأعضاء</span>
-                    </div>
-
-                    <div
-                      id="community-chat-scroll"
-                      className="community-chat-messages"
-                      aria-live="polite"
-                      aria-label="رسائل دردشة المجتمع"
-                    >
-                      {chatLoading ? (
-                        <div className="chat-empty-state">
-                          <span>⌛</span>
-                          <strong>جارٍ تحميل المحادثة...</strong>
-                        </div>
-                      ) : chatMessages.length === 0 ? (
-                        <div className="chat-empty-state">
-                          <span>🌱</span>
-                          <strong>ابدأ أول محادثة في Storm World</strong>
-                          <p>اكتب تحية أو شارك سؤالاً علمياً لبدء الحوار.</p>
-                        </div>
-                      ) : (
-                        chatMessages.map((chatMessage) => {
-                          const ownMessage = chatMessage.user_id === user.id;
-                          const authorName =
-                            chatMessage.author?.display_name ||
-                            chatMessage.author?.username ||
-                            "عضو العاصفة";
-
-                          return (
-                            <article
-                              className={`chat-message-row ${ownMessage ? "own-message" : ""}`}
-                              key={chatMessage.id}
-                            >
-                              <div className="chat-message-avatar">
-                                {authorName.charAt(0).toUpperCase()}
-                              </div>
-                              <div className="chat-message-content">
-                                <div className="chat-message-meta">
-                                  <strong>{ownMessage ? "أنت" : authorName}</strong>
-                                  <time dateTime={chatMessage.created_at}>
-                                    {new Date(chatMessage.created_at).toLocaleTimeString("ar-DZ", {
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })}
-                                  </time>
-                                </div>
-                                <p>{chatMessage.content}</p>
-                              </div>
-                            </article>
-                          );
-                        })
-                      )}
-                    </div>
-
-                    {chatError && <p className="chat-error-message">{chatError}</p>}
-
-                    <form className="community-chat-form" onSubmit={sendCommunityMessage}>
-                      <input
-                        type="text"
-                        value={chatDraft}
-                        onChange={(event) => setChatDraft(event.target.value)}
-                        placeholder="اكتب رسالتك إلى أعضاء المجتمع..."
-                        maxLength={2000}
-                        aria-label="رسالتك"
-                        disabled={chatSending}
-                      />
-                      <button type="submit" disabled={!chatDraft.trim() || chatSending}>
-                        {chatSending ? "جارٍ الإرسال..." : "إرسال"}
-                        <span>➤</span>
-                      </button>
-                    </form>
-                    <p className="community-chat-guideline">
-                      تذكّر: الاحترام أساس مجتمع Storm World. الحد الأقصى للرسالة 2000 حرف.
-                    </p>
-                  </div>
-                </section>
-              ) : activeTab === "messages" ? (
-                <section className="direct-messages-page">
-                  <div className="direct-messages-heading">
-                    <div className="direct-messages-heading-icon">✉️</div>
-                    <div>
-                      <span>STORM WORLD • PRIVATE</span>
-                      <h1>الرسائل الخاصة</h1>
-                      <p>محادثات خاصة بينك وبين أعضاء المجتمع فقط.</p>
-                    </div>
-                  </div>
-
-                  <div className="direct-messages-layout">
-                    <aside className="direct-people-panel">
-                      <div className="direct-panel-heading">
-                        <strong>الأعضاء</strong>
-                        <button type="button" onClick={loadDirectPeople} title="تحديث القائمة">↻</button>
-                      </div>
-                      {directPeopleLoading ? (
-                        <div className="direct-list-empty">جارٍ تحميل الأعضاء...</div>
-                      ) : directPeople.length === 0 ? (
-                        <div className="direct-list-empty">
-                          <span>🌱</span>
-                          <strong>لا يوجد أعضاء آخرون بعد</strong>
-                          <p>عندما ينضم أعضاء جدد سيظهرون هنا.</p>
-                        </div>
-                      ) : (
-                        <div className="direct-people-list">
-                          {directPeople.map((person) => {
-                            const personName = person.display_name || person.username || "عضو العاصفة";
-                            return (
-                              <button
-                                type="button"
-                                key={person.id}
-                                className={`direct-person ${selectedChatUser?.id === person.id ? "selected" : ""}`}
-                                onClick={() => openDirectConversation(person)}
-                              >
-                                <span className="direct-person-avatar">{personName.charAt(0).toUpperCase()}</span>
-                                <span className="direct-person-details">
-                                  <strong>{personName}</strong>
-                                  <small>@{person.username || "member"}</small>
-                                </span>
-                                <span className="direct-person-arrow">‹</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </aside>
-
-                    <div className="direct-conversation-panel">
-                      {!selectedChatUser ? (
-                        <div className="direct-welcome-state">
-                          <span>💬</span>
-                          <h2>اختر عضواً لبدء محادثة</h2>
-                          <p>اختر اسماً من قائمة الأعضاء لفتح محادثة خاصة.</p>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="direct-conversation-header">
-                            <span className="direct-person-avatar">
-                              {(selectedChatUser.display_name || selectedChatUser.username || "ع").charAt(0).toUpperCase()}
-                            </span>
-                            <div>
-                              <strong>{selectedChatUser.display_name || selectedChatUser.username || "عضو العاصفة"}</strong>
-                              <small>@{selectedChatUser.username || "member"}</small>
-                            </div>
-                            <span className="direct-private-label">🔒 محادثة خاصة</span>
-                          </div>
-
-                          <div id="direct-chat-scroll" className="direct-chat-messages" aria-live="polite">
-                            {directLoading ? (
-                              <div className="direct-welcome-state compact">جارٍ تحميل الرسائل...</div>
-                            ) : directMessages.length === 0 ? (
-                              <div className="direct-welcome-state compact">
-                                <span>🌱</span>
-                                <strong>ابدأ المحادثة</strong>
-                                <p>أرسل أول رسالة إلى {selectedChatUser.display_name || selectedChatUser.username}.</p>
-                              </div>
-                            ) : (
-                              directMessages.map((directMessage) => {
-                                const ownMessage = directMessage.sender_id === user.id;
-                                return (
-                                  <article className={`direct-message-row ${ownMessage ? "own" : ""}`} key={directMessage.id}>
-                                    <div className="direct-message-bubble">
-                                      <p>{directMessage.content}</p>
-                                      <time dateTime={directMessage.created_at}>
-                                        {new Date(directMessage.created_at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}
-                                      </time>
-                                    </div>
-                                  </article>
-                                );
-                              })
-                            )}
-                          </div>
-
-                          {directError && <p className="direct-error">{directError}</p>}
-                          <form className="direct-message-form" onSubmit={sendDirectMessage}>
-                            <input
-                              type="text"
-                              value={directDraft}
-                              onChange={(event) => setDirectDraft(event.target.value)}
-                              placeholder="اكتب رسالة خاصة..."
-                              maxLength={2000}
-                              aria-label="رسالة خاصة"
-                              disabled={directSending}
-                            />
-                            <button type="submit" disabled={!directDraft.trim() || directSending}>
-                              {directSending ? "جارٍ الإرسال..." : "إرسال"} <span>➤</span>
-                            </button>
-                          </form>
-                          <p className="direct-privacy-note">🔒 هذه المحادثة لا تظهر إلا لطرفيها.</p>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  {directError && !selectedChatUser && <p className="direct-error">{directError}</p>}
-                </section>
-              ) : activeTab === "profile" ? (
-                <section className="profile-card">
-                  <div className="post-avatar large">🌩️</div>
-                  <h2>{profile?.display_name || displayedUsername}</h2>
-                  <p>@{displayedUsername}</p>
-                  <p>{profile?.bio || "لم تضف نبذة تعريفية بعد."}</p>
-                  <button onClick={() => openSettings("profile")}>
-                    ⚙️ إعدادات الملف الشخصي
-                  </button>
-                </section>
-              ) : (
-                <section className="coming-soon">
-                  <h2>
-                    {activeTab === "community"
-                      ? "🌐 المجتمع"
-                      : activeTab === "science"
-                      ? "🔬 العلوم"
-                      : "🚀 الابتكار"}
-                  </h2>
-                  <p>
-                    هذا القسم قيد التجهيز. سنضيف وظائفه في المرحلة القادمة.
-                  </p>
-                  <button onClick={() => setActiveTab("reels")}>
-                    العودة إلى الرئيسية
-                  </button>
-                </section>
-              )}
-            </section>
-          </div>
-
-          {isSettingsOpen && (
-            <div
-              className="settings-backdrop"
-              onClick={closeSettings}
-            >
-              <section
-                className="settings-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="settings-title"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  className="settings-close"
-                  onClick={closeSettings}
-                  aria-label="إغلاق"
-                >
-                  ×
-                </button>
-
-                <div className="settings-heading">
-                  <span>⚙️</span>
-                  <div>
-                    <h2 id="settings-title">إعدادات Storm World</h2>
-                    <p>تحكم في تجربتك داخل عالم العاصفة</p>
-                  </div>
-                </div>
-
-                <div className="settings-body">
-                  <nav className="settings-menu">
-                    {[
-                      ["appearance", "🎨 المظهر"],
-                      ["profile", "👤 الملف الشخصي"],
-                      ["account", "🔐 الحساب"],
-                      ["privacy", "🛡️ الخصوصية"],
-                      ["notifications", "🔔 الإشعارات"],
-                      ["about", "🌩️ حول Storm World"],
-                    ].map(([section, label]) => (
-                      <button
-                        type="button"
-                        key={section}
-                        className={
-                          settingsSection === section ? "selected" : ""
-                        }
-                        onClick={() => setSettingsSection(section)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </nav>
-
-                  <div className="settings-content">
-                    {settingsSection === "appearance" && (
-                      <div>
-                        <h3>🎨 المظهر</h3>
-                        <p>اختر المظهر الذي يناسبك.</p>
-
-                        <div className="theme-options">
-                          <button
-                            type="button"
-                            className={
-                              theme === "dark" ? "theme-selected" : ""
-                            }
-                            onClick={() => setTheme("dark")}
-                          >
-                            🌙
-                            <strong>الوضع الليلي</strong>
-                            <small>مظهر داكن ومريح</small>
-                          </button>
-
-                          <button
-                            type="button"
-                            className={
-                              theme === "light" ? "theme-selected" : ""
-                            }
-                            onClick={() => setTheme("light")}
-                          >
-                            ☀️
-                            <strong>الوضع النهاري</strong>
-                            <small>مظهر فاتح ومشرق</small>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {settingsSection === "profile" && (
-                      <div>
-                        <h3>👤 الملف الشخصي</h3>
-                        <p>معلومات حسابك الحالية.</p>
-
-                        <div className="settings-info">
-                          <span>اسم المستخدم</span>
-                          <strong>@{displayedUsername}</strong>
-                        </div>
-
-                        <div className="settings-info">
-                          <span>الاسم الظاهر</span>
-                          <strong>
-                            {profile?.display_name || displayedUsername}
-                          </strong>
-                        </div>
-
-                        <div className="settings-info">
-                          <span>النبذة التعريفية</span>
-                          <strong>
-                            {profile?.bio || "لم تضف نبذة بعد."}
-                          </strong>
-                        </div>
-
-                        <p className="settings-note">
-                          تعديل الاسم والصورة والنبذة يحتاج تجهيز حقول
-                          وصلاحيات قاعدة البيانات أولاً.
-                        </p>
-                      </div>
-                    )}
-
-                    {settingsSection === "account" && (
-                      <div>
-                        <h3>🔐 الحساب</h3>
-                        <p>إدارة حسابك في Storm World.</p>
-
-                        <div className="settings-info">
-                          <span>الحساب الحالي</span>
-                          <strong>@{displayedUsername}</strong>
-                        </div>
-
-                        <button
-                          type="button"
-                          className="settings-danger-button"
-                          onClick={handleLogout}
-                        >
-                          تسجيل الخروج
-                        </button>
-
-                        <p className="settings-note">
-                          تغيير كلمة المرور سنضيفه بعد تجهيز واجهة آمنة له.
-                        </p>
-                      </div>
-                    )}
-
-                    {settingsSection === "privacy" && (
-                      <div>
-                        <h3>🛡️ الخصوصية</h3>
-                        <p>إعدادات التحكم في خصوصية حسابك.</p>
-                        <div className="settings-placeholder">
-                          إعدادات الخصوصية قيد التطوير. لن نعرض خيارات غير
-                          مفعّلة أو نغيّر خصوصية حسابك دون حفظها فعلياً.
-                        </div>
-                      </div>
-                    )}
-
-                    {settingsSection === "notifications" && (
-                      <div>
-                        <h3>🔔 الإشعارات</h3>
-                        <p>تحكم في التنبيهات التي تصلك.</p>
-                        <div className="settings-placeholder">
-                          نظام الإشعارات قيد التطوير.
-                        </div>
-                      </div>
-                    )}
-
-                    {settingsSection === "about" && (
-                      <div>
-                        <h3>🌩️ حول Storm World</h3>
-
-                        <div className="about-settings-brand">
-                          <img
-                            src="/storm-logo.jpg"
-                            alt="Storm World"
-                          />
-                          <strong>STORM WORLD</strong>
-                          <span>شبكة عالم العاصفة</span>
-                        </div>
-
-                        <p>
-                          مجتمع رقمي يجمع محبي العلوم والتكنولوجيا والإبداع.
-                        </p>
-
-                        <div className="settings-info">
-                          <span>الإصدار</span>
-                          <strong>نسخة قيد التطوير</strong>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </section>
-            </div>
-          )}
-
-          {isContentTypeOpen && (
-            <div
-              className="storm-content-type-backdrop"
-              onClick={() => setIsContentTypeOpen(false)}
-            >
-              <section
-                className="storm-content-type-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="storm-content-type-title"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  className="storm-content-type-close"
-                  onClick={() => setIsContentTypeOpen(false)}
-                  aria-label="إغلاق"
-                >
-                  ×
-                </button>
-                <h2 id="storm-content-type-title">ماذا تريد أن تنشر؟</h2>
-                <p>اختر نوع المحتوى الذي تريد مشاركته في STORM TUBE.</p>
-
-                <div className="storm-content-type-options">
-                  <button type="button" onClick={() => chooseContentType("long")}>
-                    <span>🎬</span>
-                    <strong>فيديو</strong>
-                    <small>فيديو عادي يظهر في قسم الفيديوهات</small>
-                  </button>
-                  <button type="button" onClick={() => chooseContentType("short")}>
-                    <span>⚡</span>
-                    <strong>ريلز</strong>
-                    <small>مقطع قصير عمودي يظهر في المقاطع القصيرة</small>
-                  </button>
-                  <button type="button" onClick={() => chooseContentType("story")}>
-                    <span>⏳</span>
-                    <strong>ستوري</strong>
-                    <small>قصة تظهر لمدة 24 ساعة</small>
-                  </button>
-                </div>
-              </section>
-            </div>
-          )}
-
-          {isPublishOpen && (
-            <div
-              className="publish-modal-backdrop"
-              onClick={() => setIsPublishOpen(false)}
-            >
-              <section
-                className="publish-modal"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  className="publish-modal-close"
-                  onClick={() => setIsPublishOpen(false)}
-                  aria-label="إغلاق"
-                >
-                  ×
-                </button>
-
-                <h2>{postVideoKind === "short" ? "إنشاء ريلز جديد" : "إضافة فيديو جديد"}</h2>
-                <p>
-                  {postVideoKind === "short"
-                    ? "أضف مقطعك القصير إلى STORM TUBE."
-                    : "شارك فيديوك مع مجتمع العاصفة."}
-                </p>
-
-                <form onSubmit={handlePublish}>
-                  <label htmlFor="post-content">اكتب عنوان فيديوك</label>
-                  <textarea
-                    id="post-content"
-                    value={postContent}
-                    onChange={(event) => setPostContent(event.target.value)}
-                    placeholder="اكتب عنواناً واضحاً لفيديوك..."
-                    rows={2}
-                    maxLength={120}
-                    required
-                  />
-
-                  <label htmlFor="post-category">اختر المجال</label>
-                  <select
-                    id="post-category"
-                    value={postCategory}
-                    onChange={(event) => setPostCategory(event.target.value)}
-                  >
-                    <option value="عام">عام</option>
-                    {categories
-                      .filter((category) => category !== "الكل")
-                      .map((category) => (
-                        <option key={category} value={category}>
-                          {category}
-                        </option>
-                      ))}
-                  </select>
-
-                  <label htmlFor="post-file" className="file-label">
-                    🎥 اختر ملف الفيديو
-                  </label>
-                  <input
-                    id="post-file"
-                    type="file"
-                    accept="video/mp4,video/webm"
-                    onChange={(event) =>
-                      setPostFile(event.target.files?.[0] || null)
-                    }
-                    required
-                  />
-
-                  {postFile && (
-                    <p className="selected-file">
-                      الملف المختار: {postFile.name}
-                    </p>
-                  )}
-
-                  {message && <p className="feed-message">{message}</p>}
-
-                  <button type="submit" disabled={publishing}>
-                    {publishing
-                      ? "جارٍ النشر..."
-                      : postVideoKind === "short"
-                      ? "نشر الريلز"
-                      : "نشر الفيديو"}
-                  </button>
-                </form>
-              </section>
-            </div>
-          )}
-        </div>
-      )}
-
-      {isStoryCreateOpen && user && (
-        <div className="storm-story-modal-backdrop" onClick={() => setIsStoryCreateOpen(false)}>
-          <section className="storm-story-modal" onClick={(event) => event.stopPropagation()}>
-            <button
-              type="button"
-              className="storm-story-modal-close"
-              onClick={() => setIsStoryCreateOpen(false)}
-              aria-label="إغلاق"
-            >
-              ×
-            </button>
-            <h2>إضافة قصة جديدة</h2>
-            <p>ستبقى قصتك ظاهرة لمدة 24 ساعة فقط.</p>
-            <form onSubmit={publishStory}>
-              <label htmlFor="storm-story-file">اختر صورة أو فيديو</label>
-              <input
-                id="storm-story-file"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-                required
-                onChange={(event) => setStoryFile(event.target.files?.[0] || null)}
-              />
-              <textarea
-                value={storyCaption}
-                onChange={(event) => setStoryCaption(event.target.value)}
-                placeholder="أضف وصفاً قصيراً (اختياري)"
-                maxLength={300}
-                rows={3}
-              />
-              <button type="submit" disabled={!storyFile || storyPublishing}>
-                {storyPublishing ? "جارٍ نشر القصة..." : "نشر القصة"}
-              </button>
-            </form>
-          </section>
-        </div>
-      )}
-
-      {activeStory && (
-        <div className="storm-story-viewer" onClick={closeStory}>
-          <section className="storm-story-viewer-card" onClick={(event) => event.stopPropagation()}>
-            <button type="button" className="storm-story-viewer-close" onClick={closeStory} aria-label="إغلاق">×</button>
-            <div className="storm-story-progress"><span /></div>
-            <div className="storm-story-viewer-author">
-              <span>{(activeStory.author?.username || "S").charAt(0).toUpperCase()}</span>
-              <strong>{activeStory.author?.display_name || activeStory.author?.username || "عضو العاصفة"}</strong>
-              <small>{formatDate(activeStory.created_at)}</small>
-            </div>
-            {activeStory.media_type === "video" ? (
-              <video src={activeStory.media_url} controls autoPlay playsInline className="storm-story-viewer-media" />
-            ) : (
-              <img src={activeStory.media_url} alt="قصة من Storm World" className="storm-story-viewer-media" />
-            )}
-            {activeStory.caption && <p className="storm-story-viewer-caption">{activeStory.caption}</p>}
-          </section>
-        </div>
-      )}
-
-      {(isLoginOpen || isSignupOpen) && !user && (
-        <div className="auth-modal-backdrop" onClick={closeModals}>
-          <section
-            className="auth-card"
-            role="dialog"
-            aria-modal="true"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={closeModals}
-              aria-label="إغلاق"
-              className="auth-close"
-            >
-              ×
-            </button>
-
-            <h2>
-              {isLoginOpen
-                ? "تسجيل الدخول إلى Storm World"
-                : "إنشاء حساب جديد في Storm World"}
-            </h2>
-
-            <form onSubmit={isLoginOpen ? handleLogin : handleSignup}>
-              <label htmlFor="auth-username">اسم المستخدم</label>
-              <input
-                id="auth-username"
-                type="text"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                placeholder="أدخل اسم المستخدم"
-                minLength={3}
-                maxLength={20}
-                autoComplete="username"
-                required
-              />
-
-              <label htmlFor="auth-password">كلمة المرور</label>
-              <input
-                id="auth-password"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="أدخل كلمة المرور"
-                minLength={8}
-                autoComplete={isLoginOpen ? "current-password" : "new-password"}
-                required
-              />
-
-              {isSignupOpen && (
-                <>
-                  <label htmlFor="confirm-password">
-                    تأكيد كلمة المرور
-                  </label>
-                  <input
-                    id="confirm-password"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(event) =>
-                      setConfirmPassword(event.target.value)
-                    }
-                    placeholder="أعد كتابة كلمة المرور"
-                    minLength={8}
-                    autoComplete="new-password"
-                    required
-                  />
-                </>
-              )}
-
-              <button type="submit" disabled={loading}>
-                {loading
-                  ? "يرجى الانتظار..."
-                  : isLoginOpen
-                  ? "تسجيل الدخول"
-                  : "إنشاء حساب"}
-              </button>
-            </form>
-
-            {message && <p className="auth-message">{message}</p>}
-
-            <button
-              type="button"
-              className="auth-switch"
-              onClick={() => {
-                setMessage("");
-                setPassword("");
-                setConfirmPassword("");
-                setIsLoginOpen(!isLoginOpen);
-                setIsSignupOpen(!isSignupOpen);
-              }}
-            >
-              {isLoginOpen
-                ? "ليس لديك حساب؟ أنشئ حساباً"
-                : "لديك حساب؟ سجّل الدخول"}
-            </button>
-          </section>
-        </div>
-      )}
-    </main>
-  );
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+
+:root {
+  font-family: 'Cairo', sans-serif;
+  color: #f0f7f5;
+  background: #071411;
+  font-synthesis: none;
+  font-weight: 400;
 }
 
-createRoot(document.getElementById("root")).render(<App />);
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #071411;
+  color: #f0f7f5;
+  font-family: 'Cairo', sans-serif;
+  direction: rtl;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* NAVBAR */
+
+.navbar {
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  background: #0b2019;
+  border-bottom: 1px solid #174b39;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #20d99a;
+  font-size: 21px;
+  font-weight: 900;
+  direction: ltr;
+}
+
+.logo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.nav-links,
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.nav-links a {
+  color: #c3d8d0;
+  font-size: 14px;
+  transition: color 0.2s;
+}
+
+.nav-links a:hover {
+  color: #20d99a;
+}
+
+.nav-actions button {
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.login-link {
+  background: #20d99a;
+  color: #041b13;
+  border: 1px solid #20d99a;
+}
+
+.signup-link {
+  background: transparent;
+  color: #20d99a;
+  border: 1px solid #20d99a;
+}
+
+/* HERO */
+
+.hero {
+  min-height: 570px;
+  padding: 65px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background:
+    radial-gradient(circle at center, #123b2c 0%, #071411 70%);
+}
+
+.hero-logo {
+  width: 150px;
+  height: 150px;
+  object-fit: contain;
+  margin-bottom: 20px;
+}
+
+.tag {
+  color: #20d99a;
+  font-weight: 700;
+  margin: 5px 0 15px;
+}
+
+.hero h1 {
+  margin: 0;
+  color: #f0f7f5;
+  font-size: clamp(30px, 5vw, 52px);
+  line-height: 1.6;
+  font-weight: 900;
+}
+
+.description {
+  max-width: 650px;
+  margin: 20px auto;
+  color: #b5c9c1;
+  line-height: 2;
+  font-size: 16px;
+}
+
+.start {
+  margin-top: 18px;
+  padding: 13px 30px;
+  border: 0;
+  border-radius: 9px;
+  background: #20d99a;
+  color: #041b13;
+  font-weight: 800;
+  transition: 0.2s;
+}
+
+.start:hover {
+  background: #38edb0;
+  transform: translateY(-2px);
+}
+
+/* VISION AND FEATURES */
+
+.vision {
+  padding: 65px 20px;
+  text-align: center;
+  background: #0b2019;
+}
+
+.vision h2,
+.features h3 {
+  color: #20d99a;
+}
+
+.vision p {
+  max-width: 700px;
+  margin: 15px auto;
+  color: #c3d8d0;
+  line-height: 2;
+}
+
+.features {
+  padding: 55px 6%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.features article {
+  padding: 28px 20px;
+  text-align: center;
+  background: #0d251c;
+  border: 1px solid #174b39;
+  border-radius: 14px;
+}
+
+.features article span {
+  font-size: 35px;
+}
+
+.features article p {
+  color: #a9c0b6;
+  line-height: 1.8;
+}
+
+footer {
+  padding: 25px;
+  text-align: center;
+  color: #8ba99b;
+  background: #06100d;
+  border-top: 1px solid #174b39;
+}
+
+/* AUTH MODALS */
+
+.auth-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  position: relative;
+  padding: 35px 25px 25px;
+  background: #0d251c;
+  border: 1px solid #20d99a;
+  border-radius: 16px;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.4);
+}
+
+.auth-card h2 {
+  margin: 0 0 25px;
+  color: #20d99a;
+  text-align: center;
+  font-size: 21px;
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-card label {
+  color: #c3d8d0;
+  font-size: 14px;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 12px;
+  color: #f0f7f5;
+  background: #071411;
+  border: 1px solid #245b46;
+  border-radius: 8px;
+  outline: none;
+}
+
+.auth-card input:focus {
+  border-color: #20d99a;
+}
+
+.auth-card form button {
+  margin-top: 12px;
+  padding: 12px;
+  color: #041b13;
+  background: #20d99a;
+  border: 0;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.auth-message {
+  color: #ffb7a8;
+  text-align: center;
+  font-size: 14px;
+}
+
+.auth-card > button[aria-label="إغلاق"] {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 35px;
+  height: 35px;
+  border: 0;
+  border-radius: 8px;
+  background: #20d99a;
+  color: #041b13;
+  font-size: 23px;
+}
+
+/* SOCIAL APP */
+
+.social-app {
+  min-height: 100vh;
+  padding-bottom: 25px;
+  background: #071411;
+}
+
+.social-header {
+  min-height: 70px;
+  padding: 12px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  background: #0b2019;
+  border-bottom: 1px solid #174b39;
+}
+
+.social-header-user {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: #c3d8d0;
+  font-size: 14px;
+}
+
+.social-header-user button {
+  padding: 8px 14px;
+  color: #20d99a;
+  background: transparent;
+  border: 1px solid #20d99a;
+  border-radius: 8px;
+}
+
+.social-nav {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  background: #0b2019;
+  border-bottom: 1px solid #174b39;
+}
+
+.social-nav button {
+  padding: 10px 20px;
+  color: #b5c9c1;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.social-nav button:hover,
+.social-nav button.active {
+  color: #20d99a;
+  background: #123729;
+  border-color: #176044;
+}
+
+.social-content {
+  width: min(810px, 94%);
+  margin: 25px auto;
+}
+
+.feed-heading {
+  margin-bottom: 20px;
+}
+
+.feed-heading h1 {
+  margin: 0;
+  color: #20d99a;
+  font-size: 25px;
+}
+
+.feed-heading p {
+  color: #9db7aa;
+}
+
+/* CREATE POST */
+
+.create-post {
+  margin-bottom: 25px;
+  padding: 20px;
+  background: #0d251c;
+  border: 1px solid #245b46;
+  border-radius: 15px;
+}
+
+.create-post h3 {
+  margin: 0 0 15px;
+  color: #20d99a;
+}
+
+.create-post textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 14px;
+  resize: vertical;
+  color: #f0f7f5;
+  background: #071411;
+  border: 1px solid #245b46;
+  border-radius: 10px;
+  outline: none;
+}
+
+.create-post textarea:focus {
+  border-color: #20d99a;
+}
+
+.post-form-actions {
+  margin-top: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.file-label {
+  padding: 9px 13px;
+  color: #20d99a;
+  border: 1px solid #245b46;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.post-form-actions input[type="file"] {
+  display: none;
+}
+
+.post-form-actions button {
+  padding: 10px 22px;
+  color: #041b13;
+  background: #20d99a;
+  border: 0;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.selected-file {
+  color: #9db7aa;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.feed-message {
+  padding: 12px;
+  color: #20d99a;
+  background: #0d251c;
+  border: 1px solid #245b46;
+  border-radius: 8px;
+}
+
+/* POSTS */
+
+.posts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.empty-posts {
+  padding: 35px 20px;
+  text-align: center;
+  color: #a9c0b6;
+  background: #0d251c;
+  border: 1px solid #245b46;
+  border-radius: 14px;
+}
+
+.empty-posts h3 {
+  color: #20d99a;
+}
+
+.post-card {
+  min-width: 0;
+  padding: 20px;
+  background: linear-gradient(145deg, #0e261d, #0a1c15);
+  border: 1px solid #245b46;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.post-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.post-avatar {
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #20d99a;
+  background: #123729;
+  border: 1px solid #245b46;
+  border-radius: 50%;
+  font-size: 22px;
+}
+
+.post-avatar.large {
+  width: 85px;
+  height: 85px;
+  margin: 0 auto 15px;
+  font-size: 38px;
+}
+
+.post-author strong {
+  display: block;
+  color: #f0f7f5;
+}
+
+.post-author small {
+  display: block;
+  margin-top: 3px;
+  color: #8ba99b;
+  font-size: 12px;
+}
+
+.post-text {
+  margin: 12px 0 18px;
+  color: #e0eee8;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.post-media {
+  display: block;
+  width: 100%;
+  max-height: 500px;
+  margin: 12px auto;
+  object-fit: contain;
+  background: #050b08;
+  border-radius: 12px;
+}
+
+/* POST COUNTS */
+
+.post-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 2px;
+  margin-top: 12px;
+  color: #a9c9ba;
+  font-size: 13px;
+  border-bottom: 1px solid #1b3b2e;
+}
+
+/* POST ACTIONS: 1 LIKE - 2 COMMENT - 3 SHARE */
+
+.post-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid #1b3b2e;
+}
+
+.post-actions button {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #d2e5dc;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.post-actions button:hover {
+  color: #20d99a;
+  background: #123729;
+  border-color: #245b46;
+}
+
+.post-actions button.liked {
+  color: #20d99a;
+  background: #103b2b;
+  border-color: #20d99a;
+}
+
+.post-actions button svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.post-actions button span {
+  display: inline-block;
+}
+
+/* SHARE BUTTON - used when added in JSX */
+
+.post-actions .share-btn {
+  color: #d2e5dc;
+}
+
+.post-actions .share-btn:hover {
+  color: #20d99a;
+  background: #123729;
+  border-color: #245b46;
+}
+
+/* COMMENTS */
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.comment-item {
+  padding: 10px 13px;
+  background: #10271e;
+  border: 1px solid #1b4936;
+  border-radius: 10px;
+}
+
+.comment-item strong {
+  color: #20d99a;
+  font-size: 13px;
+}
+
+.comment-item p {
+  margin: 5px 0 0;
+  color: #d2e5dc;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.comment-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.comment-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  color: #f0f7f5;
+  background: #071411;
+  border: 1px solid #245b46;
+  border-radius: 9px;
+  outline: none;
+}
+
+.comment-form input:focus {
+  border-color: #20d99a;
+}
+
+.comment-form button {
+  padding: 12px 17px;
+  color: #041b13;
+  background: #20d99a;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 800;
+}
+
+/* PROFILE */
+
+.profile-card {
+  padding: 35px 20px;
+  text-align: center;
+  background: #0d251c;
+  border: 1px solid #245b46;
+  border-radius: 15px;
+}
+
+.profile-card h2 {
+  color: #20d99a;
+}
+
+.profile-card p {
+  color: #b5c9c1;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+/* COMING SOON */
+
+.coming-soon {
+  padding: 45px 20px;
+  text-align: center;
+  background: #0d251c;
+  border: 1px solid #245b46;
+  border-radius: 15px;
+}
+
+.coming-soon h2 {
+  color: #20d99a;
+}
+
+.coming-soon p {
+  color: #b5c9c1;
+  line-height: 1.8;
+}
+
+.coming-soon button {
+  margin-top: 15px;
+  padding: 10px 20px;
+  color: #041b13;
+  background: #20d99a;
+  border: 0;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+/* MOBILE NAVIGATION */
+
+.mobile-social-nav {
+  display: none;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 750px) {
+  .navbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 13px;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 15px;
+  }
+
+  .nav-actions {
+    gap: 8px;
+  }
+
+  .features {
+    grid-template-columns: 1fr;
+  }
+
+  .social-header {
+    padding: 12px;
+  }
+
+  .social-header-user {
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .social-nav {
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+
+  .social-nav button {
+    flex-shrink: 0;
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+
+  .social-content {
+    width: 94%;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero {
+    min-height: 480px;
+    padding: 45px 17px;
+  }
+
+  .hero-logo {
+    width: 120px;
+    height: 120px;
+  }
+
+  .hero h1 {
+    font-size: 30px;
+  }
+
+  .description {
+    font-size: 14px;
+  }
+
+  .navbar {
+    gap: 12px;
+  }
+
+  .nav-links {
+    gap: 12px;
+  }
+
+  .nav-links a {
+    font-size: 12px;
+  }
+
+  .social-header {
+    flex-wrap: wrap;
+  }
+
+  .social-content {
+    width: 96%;
+    margin: 15px auto 85px;
+  }
+
+  .post-card {
+    padding: 13px;
+    border-radius: 13px;
+  }
+
+  .post-actions {
+    gap: 4px;
+  }
+
+  .post-actions button {
+    min-height: 40px;
+    padding: 7px 2px;
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .post-actions button svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .comment-form {
+    gap: 7px;
+  }
+
+  .comment-form button {
+    padding: 11px 13px;
+  }
+
+  .mobile-social-nav {
+    position: fixed;
+    z-index: 900;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+    background: #0b2019;
+    border-top: 1px solid #245b46;
+  }
+
+  .mobile-social-nav button {
+    min-width: 0;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 5px 2px;
+    color: #a9c9ba;
+    background: transparent;
+    border: 0;
+    font-size: 18px;
+  }
+
+  .mobile-social-nav button span {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .post-actions button {
+    font-size: 11px;
+  }
+
+  .post-actions button svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .post-card {
+    padding: 10px;
+  }
+}
+
+/* =========================================
+   STORM WORLD - NEW SOCIAL HOME DESIGN
+========================================= */
+
+.social-app {
+  min-height: 100vh;
+  padding-bottom: 35px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #102d21 0%, transparent 55%),
+    #07130f;
+}
+
+/* HEADER */
+
+.social-header {
+  min-height: 76px;
+  padding: 12px 5%;
+  background: rgba(8, 26, 19, 0.97);
+  border-bottom: 1px solid #1b4935;
+}
+
+.social-header-user button {
+  padding: 8px 17px;
+  background: #102c20;
+  border: 1px solid #20d99a;
+  border-radius: 9px;
+  transition: 0.2s;
+}
+
+.social-header-user button:hover {
+  color: #041b13;
+  background: #20d99a;
+}
+
+/* MAIN NAVIGATION */
+
+.social-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 12px 4%;
+  background: rgba(9, 29, 21, 0.97);
+  backdrop-filter: blur(15px);
+  border-bottom: 1px solid #1b4935;
+}
+
+.social-nav button {
+  padding: 10px 17px;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.social-nav .nav-publish-button {
+  color: #041b13;
+  background: #20d99a;
+  border: 1px solid #20d99a;
+  font-weight: 900;
+}
+
+.social-nav .nav-publish-button:hover {
+  color: #041b13;
+  background: #54edb6;
+  border-color: #54edb6;
+  transform: translateY(-2px);
+}
+
+/* TWO COLUMN LAYOUT */
+
+.social-layout {
+  width: min(1240px, 95%);
+  margin: 28px auto;
+  display: grid;
+  grid-template-columns: 285px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.social-main {
+  min-width: 0;
+  width: 100%;
+}
+
+.social-content {
+  width: min(1240px, 95%);
+}
+
+/* SIDEBAR */
+
+.social-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 85px;
+}
+
+.sidebar-card {
+  padding: 20px;
+  background: linear-gradient(145deg, #102b20, #0b1d15);
+  border: 1px solid #1d4b36;
+  border-radius: 15px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.13);
+}
+
+.sidebar-card h3 {
+  margin: 0 0 12px;
+  color: #20d99a;
+  font-size: 16px;
+}
+
+.sidebar-card p {
+  margin: 0 0 15px;
+  color: #a9c4b7;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.sidebar-card button {
+  width: 100%;
+  padding: 10px;
+  color: #20d99a;
+  background: #102f22;
+  border: 1px solid #245b43;
+  border-radius: 9px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+.sidebar-card button:hover {
+  color: #041b13;
+  background: #20d99a;
+}
+
+.sidebar-rules span {
+  color: #20d99a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* FEED HEADING */
+
+.feed-heading {
+  margin-bottom: 18px;
+}
+
+.feed-heading h1 {
+  color: #f0f7f5;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.feed-heading p {
+  margin-top: 5px;
+  color: #8fa99b;
+  font-size: 14px;
+}
+
+/* QUICK PUBLISH BAR */
+
+.quick-publish {
+  width: 100%;
+  min-height: 76px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: right;
+  color: #b9cec3;
+  background: linear-gradient(110deg, #102b20, #0b1d15);
+  border: 1px solid #245b43;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.quick-publish:hover {
+  border-color: #20d99a;
+  background: #123526;
+  transform: translateY(-2px);
+}
+
+.quick-publish-avatar {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #041b13;
+  background: #20d99a;
+  border-radius: 50%;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.quick-publish > span:nth-child(2) {
+  flex: 1;
+  font-size: 14px;
+}
+
+.quick-publish strong {
+  color: #20d99a;
+  font-size: 22px;
+}
+
+/* STORM FEATURE CARD */
+
+.storm-feature-card {
+  position: relative;
+  margin-bottom: 20px;
+  padding: 23px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(32, 217, 154, 0.15), transparent 40%),
+    linear-gradient(135deg, #123a29, #0a1d14 75%);
+  border: 1px solid #28704e;
+  border-radius: 17px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+.storm-feature-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.storm-tag {
+  padding: 6px 11px;
+  color: #6ceabb;
+  background: rgba(32, 217, 154, 0.1);
+  border: 1px solid rgba(32, 217, 154, 0.2);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.storm-feature-card h2 {
+  margin: 19px 0 8px;
+  color: #eafff5;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.storm-feature-card > p {
+  margin: 0;
+  color: #b1cdbd;
+  font-size: 13px;
+  line-height: 2;
+}
+
+.storm-feature-empty {
+  margin-top: 18px;
+  padding: 16px;
+  text-align: center;
+  background: rgba(3, 17, 11, 0.45);
+  border: 1px dashed #286348;
+  border-radius: 12px;
+}
+
+.storm-feature-empty strong {
+  color: #20d99a;
+  font-size: 14px;
+}
+
+.storm-feature-empty p {
+  margin: 7px 0 0;
+  color: #91ad9d;
+  font-size: 12px;
+}
+
+.storm-feature-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  color: #7bdcb2;
+  font-size: 12px;
+}
+
+/* SCIENCE CATEGORIES */
+
+.science-categories {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  padding: 11px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #286348 #0b1d15;
+  background: #0b2018;
+  border: 1px solid #1b4935;
+  border-radius: 13px;
+}
+
+.science-categories button {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  color: #b9cec3;
+  background: #10271d;
+  border: 1px solid #24513a;
+  border-radius: 22px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+.science-categories button:hover,
+.science-categories button.selected {
+  color: #041b13;
+  background: #20d99a;
+  border-color: #20d99a;
+}
+
+/* POST CARDS */
+
+.post-card {
+  padding: 20px;
+  background: linear-gradient(145deg, #10251b, #0b1b14);
+  border: 1px solid #204b35;
+  border-radius: 16px;
+  box-shadow: 0 7px 22px rgba(0, 0, 0, 0.12);
+  transition: border-color 0.2s;
+}
+
+.post-card:hover {
+  border-color: #2b7652;
+}
+
+.post-author {
+  position: relative;
+}
+
+.post-category-label {
+  margin-right: auto;
+  padding: 5px 11px;
+  color: #20d99a;
+  background: rgba(32, 217, 154, 0.09);
+  border: 1px solid rgba(32, 217, 154, 0.2);
+  border-radius: 20px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.post-avatar {
+  background: linear-gradient(135deg, #174b34, #0e281b);
+  border-color: #28704e;
+}
+
+/* POST ACTIONS */
+
+.post-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px 0;
+}
+
+.post-actions button {
+  min-height: 40px;
+  padding: 7px 4px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.post-actions button:hover {
+  background: #143626;
+}
+
+.post-actions button.liked {
+  color: #20d99a;
+  background: rgba(32, 217, 154, 0.1);
+}
+
+.post-actions button span:first-child {
+  font-size: 17px;
+}
+
+/* EMPTY FEED */
+
+.empty-posts {
+  padding: 35px 20px;
+  background: #0e251b;
+  border: 1px dashed #286348;
+  border-radius: 15px;
+}
+
+.empty-posts button {
+  margin-top: 14px;
+  padding: 10px 20px;
+  color: #041b13;
+  background: #20d99a;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 800;
+}
+
+/* PUBLISH MODAL */
+
+.publish-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.publish-modal {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 30px;
+  background: #0d251b;
+  border: 1px solid #28704e;
+  border-radius: 19px;
+  box-shadow: 0 20px 65px rgba(0, 0, 0, 0.5);
+}
+
+.publish-modal h2 {
+  margin: 0 0 8px;
+  color: #20d99a;
+  font-size: 22px;
+}
+
+.publish-modal > p {
+  margin: 0 0 22px;
+  color: #a9c4b7;
+  font-size: 13px;
+}
+
+.publish-modal-close {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  width: 35px;
+  height: 35px;
+  color: #d8eee4;
+  background: #18392a;
+  border: 1px solid #286348;
+  border-radius: 9px;
+  font-size: 23px;
+}
+
+.publish-modal-close:hover {
+  color: #041b13;
+  background: #20d99a;
+}
+
+.publish-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.publish-modal label {
+  margin-top: 5px;
+  color: #c9ddd2;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.publish-modal select,
+.publish-modal textarea,
+.publish-modal input[type="file"] {
+  width: 100%;
+  padding: 12px;
+  color: #effaf4;
+  background: #071711;
+  border: 1px solid #28553e;
+  border-radius: 9px;
+  outline: none;
+}
+
+.publish-modal select:focus,
+.publish-modal textarea:focus {
+  border-color: #20d99a;
+}
+
+.publish-modal textarea {
+  resize: vertical;
+  line-height: 1.8;
+}
+
+.publish-modal input[type="file"] {
+  font-size: 12px;
+}
+
+.publish-modal form > button[type="submit"] {
+  margin-top: 8px;
+  padding: 13px;
+  color: #041b13;
+  background: #20d99a;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 900;
+}
+
+.publish-modal form > button[type="submit"]:hover {
+  background: #50e9b4;
+}
+
+/* AUTH MODAL IMPROVEMENTS */
+
+.auth-card {
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(145deg, #10291e, #091a12);
+  border-color: #28704e;
+}
+
+.auth-close {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 35px;
+  height: 35px;
+  color: #dff7eb;
+  background: #18392a;
+  border: 1px solid #286348;
+  border-radius: 8px;
+  font-size: 23px;
+}
+
+.auth-switch {
+  width: 100%;
+  margin-top: 15px;
+  padding: 9px;
+  color: #20d99a;
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+}
+
+/* RESPONSIVE TABLET */
+
+@media (max-width: 900px) {
+  .social-layout {
+    grid-template-columns: 225px minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .sidebar-card {
+    padding: 15px;
+  }
+
+  .social-nav {
+    gap: 5px;
+  }
+
+  .social-nav button {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+}
+
+/* RESPONSIVE MOBILE */
+
+@media (max-width: 650px) {
+  .social-app {
+    padding-bottom: 85px;
+  }
+
+  .social-header {
+    padding: 11px 13px;
+  }
+
+  .social-header .brand {
+    font-size: 16px;
+  }
+
+  .social-header .logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .social-header-user {
+    font-size: 11px;
+  }
+
+  .social-header-user button {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .social-nav {
+    position: relative;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 9px;
+  }
+
+  .social-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .social-nav button {
+    flex-shrink: 0;
+  }
+
+  .social-layout {
+    width: 96%;
+    margin: 16px auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .social-sidebar {
+    display: none;
+  }
+
+  .social-main {
+    width: 100%;
+  }
+
+  .feed-heading h1 {
+    font-size: 22px;
+  }
+
+  .quick-publish {
+    min-height: 65px;
+    padding: 10px;
+    gap: 9px;
+  }
+
+  .quick-publish-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .quick-publish > span:nth-child(2) {
+    font-size: 12px;
+  }
+
+  .storm-feature-card {
+    padding: 17px;
+  }
+
+  .storm-feature-card h2 {
+    font-size: 19px;
+  }
+
+  .science-categories {
+    gap: 7px;
+    padding: 9px;
+  }
+
+  .science-categories button {
+    padding: 7px 12px;
+    font-size: 11px;
+  }
+
+  .post-card {
+    padding: 13px;
+  }
+
+  .post-author small {
+    font-size: 10px;
+  }
+
+  .post-category-label {
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  .post-actions button {
+    min-height: 38px;
+    font-size: 12px;
+  }
+
+  .publish-modal {
+    padding: 25px 17px;
+    border-radius: 15px;
+  }
+
+  .publish-modal h2 {
+    font-size: 19px;
+  }
+
+  .mobile-social-nav {
+    z-index: 1000;
+  }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 380px) {
+  .social-header .brand {
+    font-size: 13px;
+  }
+
+  .social-header-user {
+    gap: 5px;
+  }
+
+  .social-header-user button {
+    padding: 5px 7px;
+  }
+
+  .post-category-label {
+    display: none;
+  }
+
+  .storm-feature-footer {
+    font-size: 10px;
+  }
+}
+/* STORM WORLD NEW DESIGN */
+/* ===== STORM WORLD SOCIAL LAYOUT ===== */
+
+.social-layout {
+  width: min(1200px, 95%);
+  margin: 25px auto;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  direction: rtl;
+}
+
+.social-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sidebar-card,
+.sidebar-rules {
+  background: #10231e;
+  border: 1px solid rgba(100, 190, 150, 0.15);
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.sidebar-card h3,
+.sidebar-rules h3 {
+  color: #dff8eb;
+  margin: 0 0 15px;
+  font-size: 17px;
+}
+
+.sidebar-card p,
+.sidebar-rules p {
+  color: #a9c5b8;
+  line-height: 1.8;
+  font-size: 13px;
+}
+
+.sidebar-card button {
+  width: 100%;
+  display: block;
+  text-align: right;
+  background: transparent;
+  border: 0;
+  color: #d5e9df;
+  padding: 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.sidebar-card button:hover {
+  background: #1b3a2e;
+  color: #63e6a5;
+}
+
+.social-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@media (max-width: 750px) {
+  .social-layout {
+    grid-template-columns: minmax(0, 1fr);
+    width: 94%;
+    margin: 15px auto 90px;
+  }
+
+  .social-sidebar {
+    display: none;
+  }
+}
+
+/* =====================================
+   STORM WORLD - SETTINGS & THEME
+===================================== */
+
+/* Header brand */
+.header-brand-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  direction: ltr;
+}
+
+.header-brand-box .logo {
+  width: 45px;
+  height: 45px;
+  object-fit: contain;
+}
+
+.header-brand-box div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.header-brand-box strong {
+  color: #20d99a;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.header-brand-box small {
+  color: #a9c5b8;
+  font-size: 11px;
+  direction: rtl;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-icon-button {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #20d99a;
+  background: #102b20;
+  border: 1px solid #245b43;
+  border-radius: 12px;
+  font-size: 20px;
+  transition: 0.2s;
+}
+
+.header-icon-button:hover {
+  background: #20d99a;
+  border-color: #20d99a;
+  transform: translateY(-2px);
+}
+
+/* Settings backdrop */
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+/* Settings window */
+.settings-modal {
+  position: relative;
+  width: 100%;
+  max-width: 850px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 25px;
+  color: #f0f7f5;
+  background: #0d251c;
+  border: 1px solid #28704e;
+  border-radius: 18px;
+  box-shadow: 0 20px 65px rgba(0, 0, 0, 0.5);
+}
+
+.settings-close {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  width: 36px;
+  height: 36px;
+  color: #eafff5;
+  background: #18392a;
+  border: 1px solid #286348;
+  border-radius: 9px;
+  font-size: 24px;
+}
+
+.settings-close:hover {
+  color: #041b13;
+  background: #20d99a;
+}
+
+.settings-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #24513a;
+}
+
+.settings-heading > span {
+  font-size: 32px;
+}
+
+.settings-heading h2 {
+  margin: 0;
+  color: #20d99a;
+  font-size: 21px;
+}
+
+.settings-heading p {
+  margin: 5px 0 0;
+  color: #a9c4b7;
+  font-size: 13px;
+}
+
+/* Settings layout */
+.settings-body {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 22px;
+  margin-top: 20px;
+}
+
+.settings-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.settings-menu button {
+  padding: 12px;
+  text-align: right;
+  color: #c5d9ce;
+  background: #10271d;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.settings-menu button:hover,
+.settings-menu button.selected {
+  color: #20d99a;
+  background: #143626;
+  border-color: #28704e;
+}
+
+.settings-content {
+  min-width: 0;
+  min-height: 250px;
+  padding: 20px;
+  background: #10271d;
+  border: 1px solid #24513a;
+  border-radius: 13px;
+}
+
+.settings-content h3 {
+  margin: 0 0 10px;
+  color: #20d99a;
+  font-size: 19px;
+}
+
+.settings-content p {
+  color: #a9c4b7;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+/* Theme choices */
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.theme-options button {
+  min-height: 125px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #dceee5;
+  background: #0b1d15;
+  border: 1px solid #24513a;
+  border-radius: 12px;
+  font-size: 25px;
+}
+
+.theme-options button strong {
+  font-size: 14px;
+}
+
+.theme-options button small {
+  color: #9db7aa;
+  font-size: 11px;
+}
+
+.theme-options button.theme-selected {
+  border: 2px solid #20d99a;
+  background: #143626;
+}
+
+/* Settings information */
+.settings-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 12px 0;
+  padding: 13px;
+  background: #0b1d15;
+  border: 1px solid #24513a;
+  border-radius: 9px;
+}
+
+.settings-info span {
+  color: #9db7aa;
+  font-size: 12px;
+}
+
+.settings-info strong {
+  color: #e5f5ec;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.settings-note,
+.settings-placeholder {
+  margin-top: 18px;
+  padding: 13px;
+  color: #a9c4b7;
+  background: #0b1d15;
+  border: 1px dashed #286348;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.settings-danger-button {
+  width: 100%;
+  margin-top: 15px;
+  padding: 12px;
+  color: #ffb9b9;
+  background: #3b1919;
+  border: 1px solid #824040;
+  border-radius: 9px;
+  font-weight: 700;
+}
+
+.about-settings-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.about-settings-brand img {
+  width: 85px;
+  height: 85px;
+  object-fit: contain;
+}
+
+.about-settings-brand strong {
+  color: #20d99a;
+  font-size: 19px;
+  direction: ltr;
+}
+
+.about-settings-brand span {
+  color: #a9c4b7;
+  font-size: 13px;
+}
+
+/* Light theme */
+.social-app.theme-light {
+  color: #18352a;
+  background: #edf5f0;
+}
+
+.theme-light .social-header,
+.theme-light .social-nav,
+.theme-light .mobile-social-nav {
+  background: #ffffff;
+  border-color: #d4e5da;
+}
+
+.theme-light .header-brand-box small,
+.theme-light .social-header-user {
+  color: #526c5e;
+}
+
+.theme-light .header-icon-button {
+  color: #167c56;
+  background: #edf7f0;
+  border-color: #c9e4d3;
+}
+
+.theme-light .social-nav button {
+  color: #405e4e;
+}
+
+.theme-light .social-nav button.active,
+.theme-light .social-nav button:hover {
+  color: #08794f;
+  background: #e0f4e8;
+  border-color: #b5ddc5;
+}
+
+.theme-light .social-layout,
+.theme-light .social-main {
+  color: #18352a;
+}
+
+.theme-light .sidebar-card,
+.theme-light .post-card,
+.theme-light .quick-publish,
+.theme-light .profile-card,
+.theme-light .coming-soon,
+.theme-light .empty-posts {
+  color: #18352a;
+  background: #ffffff;
+  border-color: #d4e5da;
+  box-shadow: 0 5px 18px rgba(20, 60, 40, 0.06);
+}
+
+.theme-light .sidebar-card h3,
+.theme-light .feed-heading h1,
+.theme-light .post-author strong,
+.theme-light .profile-card h2,
+.theme-light .coming-soon h2 {
+  color: #14764f;
+}
+
+.theme-light .sidebar-card p,
+.theme-light .feed-heading p,
+.theme-light .post-text,
+.theme-light .profile-card p,
+.theme-light .coming-soon p {
+  color: #526c5e;
+}
+
+.theme-light .post-stats {
+  color: #526c5e;
+  border-color: #dce9e0;
+}
+
+.theme-light .post-actions {
+  border-color: #dce9e0;
+}
+
+.theme-light .post-actions button {
+  color: #405e4e;
+}
+
+.theme-light .post-actions button:hover,
+.theme-light .post-actions button.liked {
+  color: #08794f;
+  background: #e0f4e8;
+  border-color: #b5ddc5;
+}
+
+.theme-light .comment-item {
+  background: #f1f7f3;
+  border-color: #d4e5da;
+}
+
+.theme-light .comment-item p {
+  color: #405e4e;
+}
+
+.theme-light .comment-form input {
+  color: #18352a;
+  background: #ffffff;
+  border-color: #c9dfd0;
+}
+
+.theme-light .science-categories {
+  background: #ffffff;
+  border-color: #d4e5da;
+}
+
+.theme-light .science-categories button {
+  color: #405e4e;
+  background: #f1f7f3;
+  border-color: #d4e5da;
+}
+
+.theme-light .settings-modal {
+  color: #18352a;
+  background: #ffffff;
+  border-color: #c9dfd0;
+}
+
+.theme-light .settings-heading,
+.theme-light .settings-body {
+  border-color: #d4e5da;
+}
+
+.theme-light .settings-content {
+  background: #f5faf6;
+  border-color: #d4e5da;
+}
+
+.theme-light .settings-content p {
+  color: #526c5e;
+}
+
+.theme-light .settings-menu button {
+  color: #405e4e;
+  background: #f1f7f3;
+}
+
+.theme-light .settings-menu button.selected,
+.theme-light .settings-menu button:hover {
+  color: #08794f;
+  background: #e0f4e8;
+  border-color: #b5ddc5;
+}
+
+.theme-light .settings-info,
+.theme-light .settings-note,
+.theme-light .settings-placeholder,
+.theme-light .theme-options button {
+  color: #18352a;
+  background: #ffffff;
+  border-color: #d4e5da;
+}
+
+.theme-light .settings-info strong,
+.theme-light .theme-options button strong {
+  color: #18352a;
+}
+
+.theme-light .settings-info span,
+.theme-light .theme-options button small {
+  color: #526c5e;
+}
+
+.theme-light .theme-options button.theme-selected {
+  background: #e0f4e8;
+  border-color: #16875c;
+}
+
+/* Mobile settings */
+@media (max-width: 650px) {
+  .header-controls {
+    gap: 6px;
+  }
+
+  .header-icon-button {
+    width: 35px;
+    height: 35px;
+    font-size: 17px;
+  }
+
+  .header-brand-box {
+    gap: 7px;
+  }
+
+  .header-brand-box .logo {
+    width: 35px;
+    height: 35px;
+  }
+
+  .header-brand-box strong {
+    font-size: 13px;
+  }
+
+  .header-brand-box small {
+    font-size: 9px;
+  }
+
+  .settings-backdrop {
+    padding: 9px;
+  }
+
+  .settings-modal {
+    max-height: 92vh;
+    padding: 18px 12px;
+  }
+
+  .settings-heading h2 {
+    font-size: 17px;
+  }
+
+  .settings-body {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .settings-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-menu button {
+    padding: 10px 7px;
+    font-size: 11px;
+  }
+
+  .settings-content {
+    padding: 14px;
+  }
+
+  .theme-options {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .theme-options button {
+    min-height: 110px;
+    font-size: 21px;
+  }
+}
+
+/* =========================================================
+   STORM WORLD — FINAL UI POLISH & INTERACTION FIXES
+   Works with src/main.jsx
+========================================================= */
+
+/* Keep controls clickable and visually consistent */
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid #00bf62;
+  outline-offset: 3px;
+}
+
+/* Header and controls */
+.social-header {
+  position: relative;
+  z-index: 100;
+}
+
+.header-controls {
+  flex-wrap: wrap;
+}
+
+.header-icon-button {
+  flex: 0 0 42px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.header-icon-button:active {
+  transform: scale(0.96);
+}
+
+.header-icon-button.settings-trigger {
+  position: relative;
+  z-index: 101;
+}
+
+/* Settings window: keep the overlay above every page element */
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  pointer-events: auto;
+}
+
+.settings-modal {
+  position: relative;
+  z-index: 3001;
+  width: min(850px, 100%);
+  max-height: min(88vh, 900px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #28704e #0b1d15;
+}
+
+.settings-modal button,
+.settings-modal nav,
+.settings-modal .settings-content {
+  pointer-events: auto;
+}
+
+.settings-close {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.settings-heading {
+  padding-left: 45px;
+}
+
+.settings-body {
+  min-width: 0;
+}
+
+.settings-menu button {
+  width: 100%;
+  min-height: 43px;
+  cursor: pointer;
+  text-align: right;
+}
+
+.settings-menu button:active,
+.theme-options button:active,
+.settings-danger-button:active {
+  transform: scale(0.99);
+}
+
+.settings-content {
+  overflow-wrap: anywhere;
+}
+
+.theme-options button {
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.settings-danger-button {
+  cursor: pointer;
+}
+
+/* Modal scroll lock */
+body.modal-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Publish and authentication dialogs remain below settings */
+.auth-modal-backdrop {
+  z-index: 1100;
+}
+
+.publish-modal-backdrop {
+  z-index: 1200;
+}
+
+/* Posts and action row */
+.post-actions {
+  direction: rtl;
+}
+
+.post-actions button {
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.post-actions .comment-btn,
+.post-actions .share-btn {
+  color: inherit;
+}
+
+.post-actions button:active {
+  transform: scale(0.98);
+}
+
+/* Media must stay within the post card */
+.post-card,
+.post-media,
+.post-text {
+  min-width: 0;
+}
+
+.post-media {
+  max-width: 100%;
+}
+
+/* Consistent form controls */
+.auth-card input,
+.publish-modal select,
+.publish-modal textarea,
+.comment-form input,
+.create-post textarea {
+  min-width: 0;
+  font-family: inherit;
+}
+
+.auth-card input::placeholder,
+.comment-form input::placeholder,
+.create-post textarea::placeholder,
+.publish-modal textarea::placeholder {
+  color: #789588;
+  opacity: 1;
+}
+
+/* Light theme — apply to the complete app and dialogs */
+.social-app.theme-light {
+  color: #18352a;
+  background: #edf5f0;
+}
+
+.theme-light .social-header,
+.theme-light .social-nav,
+.theme-light .mobile-social-nav {
+  background: rgba(255, 255, 255, 0.97);
+  border-color: #d4e5da;
+}
+
+.theme-light .social-header-user,
+.theme-light .header-brand-box small {
+  color: #526c5e;
+}
+
+.theme-light .header-icon-button {
+  color: #167c56;
+  background: #edf7f0;
+  border-color: #c9e4d3;
+}
+
+.theme-light .social-nav button {
+  color: #405e4e;
+}
+
+.theme-light .social-nav button.active,
+.theme-light .social-nav button:hover {
+  color: #08794f;
+  background: #e0f4e8;
+  border-color: #b5ddc5;
+}
+
+.theme-light .social-nav .nav-publish-button {
+  color: #ffffff;
+  background: #08794f;
+  border-color: #08794f;
+}
+
+.theme-light .sidebar-card,
+.theme-light .sidebar-rules,
+.theme-light .post-card,
+.theme-light .quick-publish,
+.theme-light .profile-card,
+.theme-light .coming-soon,
+.theme-light .empty-posts,
+.theme-light .storm-feature-card {
+  color: #18352a;
+  background: #ffffff;
+  border-color: #d4e5da;
+  box-shadow: 0 5px 18px rgba(20, 60, 40, 0.06);
+}
+
+.theme-light .sidebar-card h3,
+.theme-light .sidebar-rules h3,
+.theme-light .feed-heading h1,
+.theme-light .post-author strong,
+.theme-light .profile-card h2,
+.theme-light .coming-soon h2 {
+  color: #14764f;
+}
+
+.theme-light .sidebar-card p,
+.theme-light .sidebar-rules p,
+.theme-light .feed-heading p,
+.theme-light .post-text,
+.theme-light .profile-card p,
+.theme-light .coming-soon p,
+.theme-light .storm-feature-card > p {
+  color: #526c5e;
+}
+
+.theme-light .post-stats,
+.theme-light .post-actions {
+  color: #526c5e;
+  border-color: #dce9e0;
+}
+
+.theme-light .post-actions button {
+  color: #405e4e;
+}
+
+.theme-light .post-actions button:hover,
+.theme-light .post-actions button.liked {
+  color: #08794f;
+  background: #e0f4e8;
+  border-color: #b5ddc5;
+}
+
+.theme-light .comment-item,
+.theme-light .science-categories,
+.theme-light .settings-content,
+.theme-light .settings-info,
+.theme-light .settings-note,
+.theme-light .settings-placeholder {
+  color: #18352a;
+  background: #f5faf6;
+  border-color: #d4e5da;
+}
+
+.theme-light .comment-item p,
+.theme-light .settings-content p,
+.theme-light .settings-note,
+.theme-light .settings-placeholder {
+  color: #526c5e;
+}
+
+.theme-light .comment-form input,
+.theme-light .create-post textarea,
+.theme-light .publish-modal select,
+.theme-light .publish-modal textarea {
+  color: #18352a;
+  background: #ffffff;
+  border-color: #c9dfd0;
+}
+
+.theme-light .science-categories button {
+  color: #405e4e;
+  background: #f1f7f3;
+  border-color: #d4e5da;
+}
+
+.theme-light .science-categories button.selected {
+  color: #ffffff;
+  background: #08794f;
+  border-color: #08794f;
+}
+
+.theme-light .settings-modal {
+  color: #18352a;
+  background: #ffffff;
+  border-color: #c9dfd0;
+}
+
+.theme-light .settings-heading {
+  border-color: #d4e5da;
+}
+
+.theme-light .settings-menu button {
+  color: #405e4e;
+  background: #f1f7f3;
+}
+
+.theme-light .settings-menu button.selected,
+.theme-light .settings-menu button:hover {
+  color: #08794f;
+  background: #e0f4e8;
+  border-color: #b5ddc5;
+}
+
+.theme-light .settings-info strong,
+.theme-light .theme-options button strong {
+  color: #18352a;
+}
+
+.theme-light .settings-info span,
+.theme-light .theme-options button small {
+  color: #526c5e;
+}
+
+.theme-light .theme-options button {
+  color: #167c56;
+  background: #f5faf6;
+  border-color: #d4e5da;
+}
+
+.theme-light .theme-options button.theme-selected {
+  color: #08794f;
+  background: #e0f4e8;
+  border-color: #16875c;
+}
+
+.theme-light .settings-close {
+  color: #176b4b;
+  background: #edf7f0;
+  border-color: #c9dfd0;
+}
+
+.theme-light .about-settings-brand span {
+  color: #526c5e;
+}
+
+/* The theme class is also placed on html/body by main.jsx */
+html.theme-light,
+body.theme-light {
+  color: #18352a;
+  background: #edf5f0;
+}
+
+/* Mobile refinements */
+@media (max-width: 650px) {
+  .settings-backdrop {
+    align-items: flex-start;
+    padding: 9px;
+  }
+
+  .settings-modal {
+    width: 100%;
+    max-height: calc(100dvh - 18px);
+    margin: auto 0;
+    padding: 17px 12px;
+    border-radius: 15px;
+  }
+
+  .settings-heading {
+    gap: 9px;
+    padding: 4px 0 15px;
+    padding-left: 38px;
+  }
+
+  .settings-heading > span {
+    font-size: 26px;
+  }
+
+  .settings-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    margin-top: 13px;
+  }
+
+  .settings-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .settings-menu button {
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 6px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .settings-content {
+    min-height: 180px;
+    padding: 13px;
+  }
+
+  .settings-close {
+    top: 10px;
+    left: 10px;
+    width: 32px;
+    height: 32px;
+    font-size: 21px;
+  }
+
+  .header-controls {
+    gap: 6px;
+  }
+
+  .header-icon-button {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 17px;
+  }
+
+  .post-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .post-actions button {
+    min-width: 0;
+    padding: 7px 2px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .settings-menu button {
+    font-size: 10px;
+  }
+
+  .header-brand-box strong {
+    font-size: 12px;
+  }
+
+  .social-header-user {
+    gap: 5px;
+  }
+
+  .post-actions button {
+    gap: 3px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+
+/* =========================================
+   STORM WORLD - COMMUNITY LIVE CHAT
+========================================= */
+.community-chat-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.community-chat-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 4px 2px;
+}
+
+.community-chat-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.community-chat-heading-icon {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  color: #b8ffdc;
+  background: linear-gradient(145deg, #164b35, #0d2a20);
+  border: 1px solid rgba(32, 217, 154, .28);
+  font-size: 24px;
+}
+
+.community-chat-eyebrow {
+  display: block;
+  margin-bottom: 3px;
+  color: #55dca2;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+  direction: ltr;
+  text-align: right;
+}
+
+.community-chat-heading h1 {
+  margin: 0;
+  color: #effff7;
+  font-size: clamp(20px, 3vw, 27px);
+  font-weight: 900;
+}
+
+.community-chat-heading p {
+  margin: 4px 0 0;
+  color: #9bb8aa;
+  font-size: 12px;
+}
+
+.chat-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid rgba(160, 190, 175, .16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .035);
+  color: #b5c9bf;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.chat-connection-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e4b65b;
+}
+
+.chat-connection.is-connected .chat-connection-dot {
+  background: #20d99a;
+  box-shadow: 0 0 0 4px rgba(32, 217, 154, .12);
+}
+
+.community-chat-card {
+  overflow: hidden;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg, #0e2119, #091711 78%);
+  border: 1px solid rgba(91, 170, 128, .2);
+  border-radius: 19px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, .16);
+}
+
+.community-chat-roombar {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 17px;
+  border-bottom: 1px solid rgba(111, 173, 138, .14);
+  background: rgba(21, 53, 38, .42);
+}
+
+.community-room-avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #17442f;
+  font-size: 21px;
+}
+
+.community-chat-roombar > div:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.community-chat-roombar strong {
+  color: #e8fff2;
+  font-size: 14px;
+}
+
+.community-chat-roombar span {
+  color: #9cb9aa;
+  font-size: 11px;
+}
+
+.community-chat-roombar .community-room-lock {
+  margin-right: auto;
+  padding: 6px 9px;
+  color: #9ee8c2;
+  background: rgba(32, 217, 154, .08);
+  border: 1px solid rgba(32, 217, 154, .15);
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.community-chat-messages {
+  height: min(56vh, 570px);
+  min-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding: 22px 20px;
+  scroll-behavior: smooth;
+}
+
+.chat-empty-state {
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-align: center;
+  color: #d8eee2;
+}
+
+.chat-empty-state > span {
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: rgba(32, 217, 154, .09);
+  font-size: 25px;
+}
+
+.chat-empty-state strong {
+  font-size: 14px;
+}
+
+.chat-empty-state p {
+  margin: 0;
+  color: #92ac9e;
+  font-size: 12px;
+}
+
+.chat-message-row {
+  max-width: min(82%, 620px);
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  direction: rtl;
+}
+
+.chat-message-avatar {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #c8ffe2;
+  background: #194b35;
+  border: 1px solid rgba(68, 208, 144, .2);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.chat-message-content {
+  min-width: 0;
+  padding: 10px 13px;
+  border: 1px solid rgba(121, 173, 143, .15);
+  border-radius: 4px 14px 14px 14px;
+  background: #14291f;
+}
+
+.chat-message-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.chat-message-meta strong {
+  color: #70e6ad;
+  font-size: 11px;
+}
+
+.chat-message-meta time {
+  color: #819b8d;
+  font-size: 9px;
+}
+
+.chat-message-content p {
+  margin: 0;
+  color: #e4f2e9;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-message-row.own-message {
+  align-self: flex-start;
+  flex-direction: row-reverse;
+}
+
+.chat-message-row.own-message .chat-message-content {
+  border-color: rgba(32, 217, 154, .25);
+  border-radius: 14px 4px 14px 14px;
+  background: linear-gradient(145deg, #16432f, #123324);
+}
+
+.chat-message-row.own-message .chat-message-meta {
+  flex-direction: row-reverse;
+}
+
+.chat-message-row.own-message .chat-message-meta strong {
+  color: #a4f5c8;
+}
+
+.community-chat-form {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 16px 8px;
+  border-top: 1px solid rgba(111, 173, 138, .13);
+}
+
+.community-chat-form input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 15px;
+  color: #e9f8ef;
+  background: #081810;
+  border: 1px solid #254b36;
+  border-radius: 13px;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.community-chat-form input:focus {
+  border-color: #20d99a;
+  box-shadow: 0 0 0 3px rgba(32, 217, 154, .09);
+}
+
+.community-chat-form input::placeholder {
+  color: #718b7c;
+}
+
+.community-chat-form button {
+  min-width: 92px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  color: #052016;
+  background: #20d99a;
+  border: 0;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .2s, background .2s, opacity .2s;
+}
+
+.community-chat-form button:hover:not(:disabled) {
+  background: #54edb6;
+  transform: translateY(-1px);
+}
+
+.community-chat-form button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+.community-chat-form button span {
+  font-size: 15px;
+}
+
+.community-chat-guideline {
+  margin: 0;
+  padding: 0 17px 13px;
+  color: #789486;
+  font-size: 10px;
+}
+
+.chat-error-message {
+  margin: 0 16px 8px;
+  padding: 10px 12px;
+  color: #ffd5d5;
+  background: rgba(160, 45, 45, .13);
+  border: 1px solid rgba(225, 95, 95, .2);
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* Light theme */
+.theme-light .community-chat-heading h1,
+.theme-light .community-chat-roombar strong {
+  color: #143326;
+}
+
+.theme-light .community-chat-heading p,
+.theme-light .community-chat-roombar span {
+  color: #5d796a;
+}
+
+.theme-light .community-chat-card {
+  background: #ffffff;
+  border-color: #dcebe2;
+  box-shadow: 0 12px 35px rgba(30, 70, 48, .08);
+}
+
+.theme-light .community-chat-roombar {
+  background: #f1f8f3;
+  border-bottom-color: #e1eee6;
+}
+
+.theme-light .community-room-avatar {
+  background: #dff4e7;
+}
+
+.theme-light .chat-message-content {
+  background: #f1f7f3;
+  border-color: #e0ebe4;
+}
+
+.theme-light .chat-message-content p {
+  color: #233b2e;
+}
+
+.theme-light .chat-message-row.own-message .chat-message-content {
+  background: #e4f8ec;
+  border-color: #c6ecd6;
+}
+
+.theme-light .community-chat-form {
+  border-top-color: #e3eee7;
+}
+
+.theme-light .community-chat-form input {
+  color: #183728;
+  background: #f7fbf8;
+  border-color: #d5e6dc;
+}
+
+.theme-light .community-chat-form input::placeholder {
+  color: #83998c;
+}
+
+.theme-light .chat-empty-state {
+  color: #244434;
+}
+
+.theme-light .chat-empty-state p,
+.theme-light .community-chat-guideline {
+  color: #6d8878;
+}
+
+@media (max-width: 600px) {
+  .community-chat-heading {
+    align-items: flex-start;
+  }
+
+  .community-chat-heading-icon {
+    width: 45px;
+    height: 45px;
+    flex-basis: 45px;
+    border-radius: 14px;
+    font-size: 20px;
+  }
+
+  .community-chat-heading p {
+    max-width: 230px;
+    font-size: 11px;
+  }
+
+  .chat-connection {
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+
+  .community-chat-card {
+    border-radius: 15px;
+  }
+
+  .community-chat-roombar {
+    min-height: 64px;
+    padding: 10px 12px;
+  }
+
+  .community-room-lock {
+    display: none;
+  }
+
+  .community-chat-messages {
+    height: 52vh;
+    min-height: 280px;
+    padding: 17px 11px;
+    gap: 14px;
+  }
+
+  .chat-message-row {
+    max-width: 94%;
+    gap: 7px;
+  }
+
+  .chat-message-avatar {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    border-radius: 10px;
+  }
+
+  .chat-message-content {
+    padding: 9px 11px;
+  }
+
+  .chat-message-content p {
+    font-size: 12px;
+  }
+
+  .community-chat-form {
+    gap: 7px;
+    padding: 11px 10px 7px;
+  }
+
+  .community-chat-form input {
+    height: 43px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .community-chat-form button {
+    min-width: 75px;
+    height: 42px;
+    padding: 0 10px;
+  }
+
+  .community-chat-guideline {
+    padding: 0 11px 11px;
+    font-size: 9px;
+  }
+}
+
+
+/* =========================================
+   STORM WORLD - PRIVATE DIRECT MESSAGES
+========================================= */
+.direct-messages-page {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.direct-messages-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 4px 2px;
+}
+
+.direct-messages-heading-icon {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  display: grid;
+  place-items: center;
+  color: #baffdc;
+  background: linear-gradient(145deg, #164b35, #0d2a20);
+  border: 1px solid rgba(32, 217, 154, .28);
+  border-radius: 16px;
+  font-size: 23px;
+}
+
+.direct-messages-heading span {
+  color: #55dca2;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+}
+
+.direct-messages-heading h1 {
+  margin: 2px 0;
+  color: #effff7;
+  font-size: clamp(20px, 3vw, 26px);
+}
+
+.direct-messages-heading p {
+  margin: 0;
+  color: #9bb8aa;
+  font-size: 12px;
+}
+
+.direct-messages-layout {
+  min-width: 0;
+  min-height: 570px;
+  display: grid;
+  grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1.6fr);
+  overflow: hidden;
+  background: linear-gradient(160deg, #0e2119, #091711 78%);
+  border: 1px solid rgba(91, 170, 128, .2);
+  border-radius: 18px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, .14);
+}
+
+.direct-people-panel {
+  min-width: 0;
+  border-left: 1px solid rgba(111, 173, 138, .15);
+  background: rgba(11, 31, 22, .72);
+}
+
+.direct-panel-heading {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15px;
+  border-bottom: 1px solid rgba(111, 173, 138, .15);
+}
+
+.direct-panel-heading strong {
+  color: #eafff3;
+  font-size: 14px;
+}
+
+.direct-panel-heading button {
+  width: 32px;
+  height: 32px;
+  color: #55dca2;
+  background: #123729;
+  border: 1px solid #24583f;
+  border-radius: 9px;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.direct-people-list {
+  display: flex;
+  flex-direction: column;
+  padding: 7px;
+  gap: 4px;
+}
+
+.direct-person {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 9px;
+  color: #dff5e8;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  text-align: right;
+  cursor: pointer;
+  transition: background .18s, border-color .18s;
+}
+
+.direct-person:hover,
+.direct-person.selected {
+  background: rgba(32, 217, 154, .09);
+  border-color: rgba(32, 217, 154, .23);
+}
+
+.direct-person-avatar {
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  display: grid;
+  place-items: center;
+  color: #c8ffe2;
+  background: linear-gradient(145deg, #1c6748, #103b2a);
+  border: 1px solid rgba(83, 224, 157, .23);
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.direct-person-details {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.direct-person-details strong {
+  overflow: hidden;
+  color: #e8f8ee;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.direct-person-details small {
+  color: #82a593;
+  font-size: 10px;
+  direction: ltr;
+  text-align: right;
+}
+
+.direct-person-arrow {
+  color: #6ca98a;
+  font-size: 22px;
+}
+
+.direct-list-empty,
+.direct-welcome-state {
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 22px;
+  color: #d9f2e3;
+  text-align: center;
+}
+
+.direct-list-empty span,
+.direct-welcome-state > span {
+  font-size: 34px;
+}
+
+.direct-list-empty strong,
+.direct-welcome-state h2,
+.direct-welcome-state strong {
+  margin: 0;
+  color: #eafff3;
+  font-size: 14px;
+}
+
+.direct-list-empty p,
+.direct-welcome-state p {
+  max-width: 270px;
+  margin: 0;
+  color: #91ad9e;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.direct-conversation-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.direct-conversation-header {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 15px;
+  border-bottom: 1px solid rgba(111, 173, 138, .15);
+  background: rgba(21, 53, 38, .38);
+}
+
+.direct-conversation-header > div {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.direct-conversation-header strong {
+  color: #eafff3;
+  font-size: 12px;
+}
+
+.direct-conversation-header small {
+  color: #88a997;
+  font-size: 10px;
+}
+
+.direct-private-label {
+  color: #6fe0a8;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.direct-chat-messages {
+  min-height: 390px;
+  max-height: 56vh;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 18px;
+  scroll-behavior: smooth;
+}
+
+.direct-welcome-state.compact {
+  min-height: 260px;
+  flex: 1;
+}
+
+.direct-message-row {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.direct-message-row.own {
+  justify-content: flex-end;
+}
+
+.direct-message-bubble {
+  max-width: min(78%, 480px);
+  padding: 10px 13px 7px;
+  color: #e8f8ee;
+  background: #142c20;
+  border: 1px solid rgba(113, 173, 138, .17);
+  border-radius: 14px 14px 14px 4px;
+  overflow-wrap: anywhere;
+}
+
+.direct-message-row.own .direct-message-bubble {
+  color: #effff6;
+  background: linear-gradient(145deg, #145b3d, #10442f);
+  border-color: rgba(66, 208, 137, .22);
+  border-radius: 14px 14px 4px 14px;
+}
+
+.direct-message-bubble p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.direct-message-bubble time {
+  display: block;
+  margin-top: 3px;
+  color: #91b5a0;
+  font-size: 9px;
+  text-align: left;
+}
+
+.direct-message-form {
+  display: flex;
+  gap: 9px;
+  padding: 12px 14px 8px;
+  border-top: 1px solid rgba(111, 173, 138, .15);
+}
+
+.direct-message-form input {
+  min-width: 0;
+  height: 44px;
+  flex: 1;
+  padding: 0 14px;
+  color: #e9f8ef;
+  background: #081810;
+  border: 1px solid #254b36;
+  border-radius: 12px;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+}
+
+.direct-message-form input:focus {
+  border-color: #20d99a;
+  box-shadow: 0 0 0 3px rgba(32, 217, 154, .08);
+}
+
+.direct-message-form input::placeholder {
+  color: #718b7c;
+}
+
+.direct-message-form button {
+  min-width: 88px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  color: #052016;
+  background: #20d99a;
+  border: 0;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.direct-message-form button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+.direct-privacy-note {
+  margin: 0;
+  padding: 0 14px 11px;
+  color: #789486;
+  font-size: 10px;
+}
+
+.direct-error {
+  margin: 8px 12px;
+  padding: 9px 11px;
+  color: #ffd5d5;
+  background: rgba(160, 45, 45, .13);
+  border: 1px solid rgba(225, 95, 95, .2);
+  border-radius: 10px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.theme-light .direct-messages-layout {
+  background: #fff;
+  border-color: #dcebe2;
+}
+
+.theme-light .direct-people-panel {
+  background: #f6faf7;
+  border-left-color: #e0ebe4;
+}
+
+.theme-light .direct-panel-heading,
+.theme-light .direct-conversation-header,
+.theme-light .direct-message-form {
+  border-color: #e0ebe4;
+}
+
+.theme-light .direct-panel-heading strong,
+.theme-light .direct-person-details strong,
+.theme-light .direct-conversation-header strong,
+.theme-light .direct-welcome-state h2,
+.theme-light .direct-welcome-state strong {
+  color: #183728;
+}
+
+.theme-light .direct-person {
+  color: #244434;
+}
+
+.theme-light .direct-person:hover,
+.theme-light .direct-person.selected {
+  background: #eaf7ef;
+  border-color: #ccebd8;
+}
+
+.theme-light .direct-person-details small,
+.theme-light .direct-conversation-header small,
+.theme-light .direct-list-empty p,
+.theme-light .direct-welcome-state p {
+  color: #718a7b;
+}
+
+.theme-light .direct-message-bubble {
+  color: #243d30;
+  background: #f0f7f2;
+  border-color: #e0ebe4;
+}
+
+.theme-light .direct-message-row.own .direct-message-bubble {
+  color: #153b29;
+  background: #e2f7e9;
+  border-color: #c5ead3;
+}
+
+.theme-light .direct-message-form input {
+  color: #183728;
+  background: #f7fbf8;
+  border-color: #d5e6dc;
+}
+
+.theme-light .direct-message-bubble time,
+.theme-light .direct-privacy-note {
+  color: #6f8c7a;
+}
+
+@media (max-width: 700px) {
+  .direct-messages-layout {
+    min-height: 620px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .direct-people-panel {
+    border-left: 0;
+    border-bottom: 1px solid rgba(111, 173, 138, .15);
+  }
+
+  .direct-people-list {
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  .direct-list-empty {
+    min-height: 110px;
+  }
+
+  .direct-chat-messages {
+    min-height: 300px;
+    max-height: 42vh;
+    padding: 13px 10px;
+  }
+
+  .direct-message-form {
+    gap: 6px;
+    padding: 10px 9px 7px;
+  }
+
+  .direct-message-form input {
+    height: 42px;
+    padding: 0 10px;
+  }
+
+  .direct-message-form button {
+    min-width: 73px;
+    height: 42px;
+    padding: 0 8px;
+  }
+
+  .direct-private-label {
+    font-size: 9px;
+  }
+}
+/* =========================================
+   STORM WORLD 2027 — LIVING EARTH EXPERIENCE
+========================================= */
+
+/* Earth background */
+html {
+  background: #071411;
+}
+
+body {
+  background-color: #071411;
+  background-image:
+    radial-gradient(ellipse at center, rgba(7, 20, 17, 0.35), rgba(7, 20, 17, 0.88)),
+    radial-gradient(circle at 15% 20%, rgba(32, 217, 154, 0.10), transparent 30%),
+    url('/earth.jpg');
+  background-position: center, center, center;
+  background-size: cover, cover, cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Let the Earth appear behind the social interface */
+.social-app {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(16, 45, 33, 0.78), transparent 65%),
+    rgba(7, 19, 15, 0.76);
+}
+
+/* Glass effect for important cards */
+.sidebar-card,
+.post-card,
+.create-post,
+.profile-card,
+.coming-soon,
+.quick-publish,
+.community-chat-card,
+.direct-messages-layout,
+.storm-feature-card {
+  backdrop-filter: blur(13px);
+  -webkit-backdrop-filter: blur(13px);
+  box-shadow:
+    0 12px 35px rgba(0, 0, 0, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+/* Living feature card */
+.storm-feature-card {
+  animation: storm-card-glow 6s ease-in-out infinite;
+}
+
+@keyframes storm-card-glow {
+  0%, 100% {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+  }
+  50% {
+    box-shadow: 0 14px 38px rgba(32, 217, 154, 0.13);
+  }
+}
+
+/* Floating logo */
+.hero-logo {
+  animation: storm-float 5s ease-in-out infinite;
+  filter: drop-shadow(0 0 22px rgba(32, 217, 154, 0.25));
+}
+
+@keyframes storm-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-11px);
+  }
+}
+
+/* Animated green buttons */
+.start,
+.login-link,
+.signup-link,
+.nav-publish-button,
+.post-form-actions button,
+.community-chat-form button,
+.direct-message-form button {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+.start:hover,
+.nav-publish-button:hover,
+.post-form-actions button:hover,
+.community-chat-form button:hover,
+.direct-message-form button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 22px rgba(32, 217, 154, 0.22);
+}
+
+/* Smooth card movement */
+.post-card,
+.sidebar-card,
+.quick-publish,
+.features article {
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.post-card:hover,
+.sidebar-card:hover,
+.features article:hover {
+  transform: translateY(-4px);
+  border-color: rgba(32, 217, 154, 0.48);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+}
+
+/* Subtle animated stars */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image:
+    radial-gradient(2px 2px at 15% 25%, #dffff0 50%, transparent 100%),
+    radial-gradient(2px 2px at 75% 15%, #dffff0 50%, transparent 100%),
+    radial-gradient(1px 1px at 40% 65%, #dffff0 50%, transparent 100%),
+    radial-gradient(2px 2px at 85% 75%, #dffff0 50%, transparent 100%),
+    radial-gradient(1px 1px at 25% 85%, #dffff0 50%, transparent 100%);
+  animation: storm-stars 8s ease-in-out infinite alternate;
+}
+
+@keyframes storm-stars {
+  from { opacity: 0.18; }
+  to { opacity: 0.48; }
+}
+
+/* Light theme */
+html.theme-light,
+body.theme-light {
+  background-color: #edf5f0;
+  background-image:
+    linear-gradient(rgba(237, 245, 240, 0.88), rgba(237, 245, 240, 0.93)),
+    url('/arth.jpg');
+  background-position: center, center;
+  background-size: cover, cover;
+  background-attachment: fixed;
+}
+
+.theme-light .social-app {
+  background: rgba(237, 245, 240, 0.72);
+}
+
+/* Mobile performance */
+@media (max-width: 650px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .sidebar-card,
+  .post-card,
+  .community-chat-card,
+  .direct-messages-layout {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .post-card:hover,
+  .sidebar-card:hover,
+  .features article:hover {
+    transform: none;
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .hero-logo,
+  .storm-feature-card,
+  body::before {
+    animation: none !important;
+  }
+
+  .post-card,
+  .sidebar-card,
+  .features article,
+  button {
+    transition: none !important;
+  }
+}
+
+/* =========================================
+   STORM WORLD 2027 — EARTH BACKGROUND FIX
+========================================= */
+
+html {
+  min-height: 100%;
+  background: #071411;
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+  background: #071411 url("/earth.jpg") center center / cover fixed no-repeat !important;
+}
+
+/* طبقة شفافة فوق صورة الأرض */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(3, 15, 11, 0.48),
+      rgba(3, 15, 11, 0.68)
+    );
+}
+
+/* إبقاء محتوى التطبيق فوق الخلفية */
+#root {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+/* صفحة الترحيب */
+.hero {
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(18, 59, 44, 0.28),
+      rgba(7, 20, 17, 0.35)
+    ) !important;
+}
+
+.vision {
+  background: rgba(11, 32, 25, 0.48) !important;
+}
+
+.features {
+  background: rgba(7, 20, 17, 0.25) !important;
+}
+
+.features article {
+  background: rgba(13, 37, 28, 0.78) !important;
+}
+
+.navbar,
+footer {
+  background: rgba(8, 28, 20, 0.82) !important;
+}
+
+/* واجهة التطبيق بعد تسجيل الدخول */
+.social-app {
+  background: rgba(7, 19, 15, 0.38) !important;
+}
+
+/* الوضع الفاتح */
+html.theme-light,
+body.theme-light {
+  background: #edf5f0 url("/earth.jpg") center center / cover fixed no-repeat !important;
+}
+
+body.theme-light::after {
+  background: rgba(237, 245, 240, 0.72);
+}
+
+.theme-light .social-app {
+  background: rgba(237, 245, 240, 0.48) !important;
+}
+/* الهاتف */
+@media (max-width: 650px) {
+  body {
+    background-attachment: scroll !important;
+  }
+
+  html.theme-light,
+  body.theme-light {
+    background-attachment: scroll !important;
+  }
+}
+
+/* إخفاء قوائم صفحة الترحيب */
+.navbar nav,
+.navbar .nav-links {
+  display: none !important;
+}
+/* إزالة الشعار بالكامل من الواجهة الرئيسية */
+.hero .hero-logo,
+.hero .logo,
+.hero .logo-container,
+.hero .hero-logo-container {
+  display: none !important;
+}
+
+/* ================================
+   STORM REELS — Vertical Video Experience
+================================ */
+
+.storm-reels-page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 12px;
+}
+
+.storm-reels-page .feed-heading {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.storm-reels-page .feed-heading h1 {
+  color: #00bf62;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.storm-reels-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.storm-reel-card {
+  position: relative;
+  width: min(100%, 430px);
+  height: min(78vh, 760px);
+  min-height: 500px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 191, 98, 0.3);
+  border-radius: 24px;
+  background: #050b09;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.storm-reel-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+.storm-reel-overlay {
+  position: absolute;
+  inset: auto 0 55px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 55px 16px 18px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+  pointer-events: none;
+}
+
+.storm-reel-details,
+.storm-reel-actions {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  pointer-events: auto;
+  z-index: 10;
+}
+
+.storm-reel-actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  font-family: inherit;
+  text-shadow: 0 2px 6px #000;
+}
+
+.storm-reel-actions button span {
+  font-size: 28px;
+}
+
+.storm-reel-actions button small {
+  font-size: 12px;
+  color: white;
+}
+
+.storm-reel-details {
+  min-width: 0;
+  max-width: 75%;
+}
+
+.storm-reel-details strong {
+  color: #00df78;
+}
+.storm-reel-details p {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.storm-reel-details small {
+  color: #c8d8d0;
+}
+
+.storm-reel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.storm-reel-actions button {
+  min-width: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 9px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.48);
+  cursor: pointer;
+}
+
+.storm-reel-actions button span {
+  font-size: 11px;
+}
+
+.storm-reel-comment {
+  position: absolute;
+  bottom: 8px;
+  inset-inline: 10px;
+  display: flex;
+  gap: 8px;
+  z-index: 2;
+}
+
+.storm-reel-comment input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid rgba(0, 191, 98, 0.3);
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: #fff;
+  background: rgba(5, 15, 11, 0.92);
+}
+
+.storm-reel-comment button {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 14px;
+  color: #04130b;
+  background: #00bf62;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 650px) {
+  .storm-reels-page {
+    padding: 12px 0;
+  }
+
+  .storm-reel-card {
+    width: 100%;
+    height: calc(100dvh - 190px);
+    min-height: 430px;
+    border-radius: 18px;
+  }
+
+  .storm-reels-list {
+    gap: 14px;
+  }
+}
+.storm-slogan {
+  direction: ltr;
+  text-align: center;
+  font-size: clamp(25px, 4vw, 42px);
+  font-weight: 900;
+  line-height: 1.6;
+  color: #ffffff;
+  text-shadow: 0 0 20px rgba(0, 191, 98, 0.3);
+}
+/* ==============================
+   STORM REELS — NEW DESIGN
+============================== */
+
+.storm-reels-page {
+  width: 100%;
+}
+
+.storm-reels-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  max-height: 82vh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.storm-reels-list::-webkit-scrollbar {
+  display: none;
+}
+
+.storm-reel-card {
+  position: relative;
+  width: min(100%, 430px);
+  height: min(76vh, 740px);
+  min-height: 480px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #000;
+  border: 1px solid rgba(0, 191, 98, 0.25);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  scroll-snap-align: start;
+}
+
+.storm-reel-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.storm-reel-overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 20px;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.88),
+    rgba(0, 0, 0, 0.18) 40%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.storm-reel-details {
+  position: absolute;
+  bottom: 25px;
+  left: 18px;
+  right: 82px;
+  color: white;
+  text-align: right;
+}
+
+.storm-reel-details strong {
+  color: #00df78;
+  font-size: 16px;
+}
+
+.storm-reel-details p {
+  margin: 8px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.storm-reel-details small {
+  color: #00bf62;
+}
+
+.storm-reel-actions {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  pointer-events: auto;
+}
+
+.storm-reel-actions button {
+  min-width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  color: white;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  text-shadow: 0 1px 4px #000;
+  backdrop-filter: blur(8px);
+}
+
+.storm-reel-actions button span {
+  font-size: 27px;
+  line-height: 1.2;
+}
+
+.storm-reel-actions button small {
+  font-size: 11px;
+}
+
+.storm-reel-comment {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 5;
+}
+
+.storm-reel-comment input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  padding: 10px 14px;
+  background: rgba(10, 20, 16, 0.92);
+  color: white;
+  outline: none;
+}
+
+.storm-reel-comment button {
+  border: none;
+  border-radius: 20px;
+  padding: 8px 15px;
+  background: #00bf62;
+  color: #001b0e;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+@media (max-width: 650px) {
+  .storm-reels-list {
+    max-height: calc(100dvh - 150px);
+  }
+
+  .storm-reel-card {
+    width: 100%;
+    height: calc(100dvh - 160px);
+    min-height: 420px;
+    border-radius: 14px;
+  }
+}
+/* STORM REELS — Final Position Fix */
+
+.storm-reel-overlay {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+}
+
+.storm-reel-details {
+  position: absolute !important;
+  top: auto !important;
+  bottom: 75px !important;
+  left: 16px !important;
+  right: 82px !important;
+  width: auto !important;
+  max-width: none !important;
+  padding: 0 !important;
+  text-align: right !important;
+  z-index: 2;
+}
+
+.storm-reel-actions {
+  position: absolute !important;
+  right: 12px !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  z-index: 4;
+  pointer-events: auto !important;
+}
+
+.storm-reel-comment {
+  position: absolute !important;
+  bottom: 12px !important;
+  left: 12px !important;
+  right: 12px !important;
+  z-index: 5;
+  pointer-events: auto !important;
+}
+
+
+
+/* =========================================
+   STORM TUBE + 24H STORIES
+========================================= */
+.storm-tube-page { width: 100%; min-width: 0; }
+.storm-tube-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.storm-tube-heading > button,
+.storm-tube-empty button { border:0; border-radius:10px; padding:10px 16px; color:#041b13; background:#20d99a; font-weight:800; }
+.storm-stories-section { margin:18px 0 24px; padding:18px; background:rgba(12,35,25,.92); border:1px solid #245b46; border-radius:16px; }
+.storm-stories-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.storm-stories-heading h2 { margin:0; color:#eaf7f0; font-size:18px; }
+.storm-stories-heading p { margin:3px 0 0; color:#91ad9f; font-size:12px; }
+.storm-stories-row { display:flex; align-items:flex-start; gap:15px; overflow-x:auto; padding:4px 2px 8px; scrollbar-width:thin; }
+.storm-story-add,.storm-story-item { flex:0 0 72px; width:72px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:0; color:#dcebe3; background:transparent; border:0; }
+.storm-story-add-icon { width:58px; height:58px; display:grid; place-items:center; border:2px dashed #20d99a; border-radius:50%; color:#20d99a; background:#102c20; font-size:27px; }
+.storm-story-ring { width:62px; height:62px; padding:3px; display:grid; place-items:center; border-radius:50%; background:linear-gradient(135deg,#20d99a,#b3ffdc,#168c5c); }
+.storm-story-avatar { width:100%; height:100%; display:grid; place-items:center; border:3px solid #0c2319; border-radius:50%; color:#20d99a; background:#173d2c; font-size:21px; font-weight:900; }
+.storm-story-add small,.storm-story-item small { max-width:72px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
+.storm-stories-empty { align-self:center; color:#8fa99b; font-size:13px; }
+.storm-tube-switch { display:flex; gap:8px; margin:0 0 18px; padding:5px; width:max-content; max-width:100%; background:#0b2118; border:1px solid #1d4935; border-radius:12px; }
+.storm-tube-switch button { padding:9px 16px; color:#b5c9c1; background:transparent; border:0; border-radius:8px; font-weight:700; }
+.storm-tube-switch button.active { color:#062016; background:#20d99a; }
+.storm-video-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+.storm-video-card { min-width:0; overflow:hidden; background:#0d251c; border:1px solid #245b46; border-radius:14px; }
+.storm-video-thumbnail { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:#030806; }
+.storm-video-info { display:flex; align-items:flex-start; gap:10px; padding:12px 12px 6px; }
+.storm-video-avatar { flex:0 0 36px; width:36px; height:36px; display:grid; place-items:center; border-radius:50%; color:#062016; background:#20d99a; font-weight:900; }
+.storm-video-info > div { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.storm-video-info strong { color:#edf7f1; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+.storm-video-info small { color:#8fa99b; font-size:11px; }
+.storm-video-info > button { color:#b9d2c5; background:transparent; border:0; font-size:20px; }
+.storm-video-actions { display:flex; gap:8px; padding:8px 12px 12px; }
+.storm-video-actions button { padding:7px 12px; color:#cce2d6; background:#102c20; border:1px solid #245b46; border-radius:8px; font-size:12px; }
+.storm-video-kind-field { display:flex; flex-direction:column; gap:7px; margin:10px 0; }
+.storm-video-kind-field select { width:100%; padding:11px; color:#eaf7f0; background:#071411; border:1px solid #245b46; border-radius:9px; }
+.storm-story-modal-backdrop,.storm-story-viewer { position:fixed; inset:0; z-index:1200; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.82); }
+.storm-story-modal { position:relative; width:min(440px,100%); padding:26px; color:#edf7f1; background:#0d251c; border:1px solid #20d99a; border-radius:16px; }
+.storm-story-modal h2 { margin:0 0 6px; color:#20d99a; }
+.storm-story-modal p { color:#a9c0b6; font-size:13px; }
+.storm-story-modal form { display:flex; flex-direction:column; gap:13px; margin-top:18px; }
+.storm-story-modal input,.storm-story-modal textarea { width:100%; padding:11px; color:#edf7f1; background:#071411; border:1px solid #245b46; border-radius:9px; }
+.storm-story-modal form button { padding:11px; color:#041b13; background:#20d99a; border:0; border-radius:9px; font-weight:900; }
+.storm-story-modal-close,.storm-story-viewer-close { position:absolute; top:10px; right:10px; width:34px; height:34px; color:#041b13; background:#20d99a; border:0; border-radius:8px; font-size:23px; }
+.storm-story-viewer-card { position:relative; width:min(430px,100%); height:min(780px,92vh); display:flex; flex-direction:column; overflow:hidden; background:#030806; border:1px solid #245b46; border-radius:16px; }
+.storm-story-viewer-close { z-index:2; }
+.storm-story-progress { position:absolute; z-index:1; top:10px; left:12px; right:12px; height:3px; overflow:hidden; background:rgba(255,255,255,.35); border-radius:9px; }
+.storm-story-progress span { display:block; width:100%; height:100%; background:#20d99a; }
+.storm-story-viewer-author { position:absolute; z-index:1; top:23px; left:12px; right:12px; display:flex; align-items:center; gap:8px; color:white; text-shadow:0 1px 5px #000; }
+.storm-story-viewer-author > span { width:32px; height:32px; display:grid; place-items:center; color:#041b13; background:#20d99a; border-radius:50%; font-weight:900; }
+.storm-story-viewer-author strong { font-size:13px; }
+.storm-story-viewer-author small { margin-right:auto; font-size:10px; }
+.storm-story-viewer-media { width:100%; height:100%; min-height:0; object-fit:contain; }
+.storm-story-viewer-caption { position:absolute; right:12px; left:12px; bottom:12px; margin:0; padding:12px; color:white; text-align:center; background:rgba(0,0,0,.55); border-radius:9px; }
+@media(max-width:700px) {
+  .storm-video-grid { grid-template-columns:1fr; gap:15px; }
+  .storm-tube-heading { align-items:flex-start; }
+  .storm-tube-heading > button { padding:8px 11px; font-size:12px; white-space:nowrap; }
+  .storm-stories-section { padding:14px 11px; }
+}
+
+/* =========================================
+   STORM WORLD — Unified single navigation bar
+   Brand, sections, theme, settings and logout
+========================================= */
+.social-header {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 76px;
+  padding: 10px clamp(12px, 2.5vw, 36px);
+  background: rgba(8, 26, 19, 0.97);
+  border-bottom: 1px solid #1b4935;
+}
+
+.header-brand-box {
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+
+.social-header .social-nav {
+  position: static;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 3px;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+}
+
+.social-header .social-nav button {
+  flex: 0 0 auto;
+  padding: 9px 10px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.social-header .social-nav .nav-publish-button {
+  margin-inline-start: 4px;
+}
+
+.header-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.social-header-user {
+  white-space: nowrap;
+}
+
+/* The unified header is also the only navigation on mobile. */
+.mobile-social-nav {
+  display: none !important;
+}
+
+@media (max-width: 1050px) {
+  .social-header {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .header-brand-box small {
+    display: none;
+  }
+
+  .social-header .social-nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .social-header .social-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .social-header .social-nav button {
+    padding: 8px 7px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .social-header {
+    min-height: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .header-brand-box {
+    order: 1;
+  }
+
+  .header-controls {
+    order: 2;
+    gap: 5px;
+  }
+
+  .social-header .social-nav {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 2px 0 0;
+  }
+
+  .social-header .social-nav button {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+
+  .social-header-user {
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  .social-header-user button {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 390px) {
+  .header-brand-box strong {
+    font-size: 11px;
+  }
+
+  .header-controls {
+    gap: 3px;
+  }
+
+  .social-header-user span {
+    display: none;
+  }
+
+  .social-header .social-nav button {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+}
+
+
+/* =========================================
+   STORM TUBE — simplified viewing layout
+========================================= */
+.storm-tube-layout {
+  width: min(1440px, 96%) !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+}
+.storm-tube-layout > .social-sidebar {
+  display: none !important;
+}
+.storm-tube-top-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin: 0 0 14px;
+}
+.storm-tube-add-video {
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #20d99a;
+  border-radius: 50%;
+  color: #041b13;
+  background: #20d99a;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 5px 18px rgba(32, 217, 154, .18);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.storm-tube-add-video:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(32, 217, 154, .28);
+}
+.storm-tube-heading {
+  display: none !important;
+}
+.storm-story-add {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  .storm-tube-layout {
+    width: 100% !important;
+    margin-top: 12px !important;
+  }
+  .storm-tube-top-actions {
+    padding-inline: 10px;
+  }
+}
+
+
+/* STORM TUBE — choose content type before publishing */
+.storm-content-type-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.storm-content-type-modal {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 28px;
+  color: #edf7f1;
+  background: linear-gradient(145deg, #10291e, #081a12);
+  border: 1px solid #28704e;
+  border-radius: 20px;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.55);
+}
+
+.storm-content-type-modal h2 {
+  margin: 0 0 7px;
+  color: #20d99a;
+  font-size: 22px;
+}
+
+.storm-content-type-modal > p {
+  margin: 0 0 20px;
+  color: #a9c4b7;
+  font-size: 13px;
+}
+
+.storm-content-type-close {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 34px;
+  height: 34px;
+  color: #d8eee4;
+  background: #18392a;
+  border: 1px solid #286348;
+  border-radius: 9px;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.storm-content-type-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 11px;
+}
+
+.storm-content-type-options button {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 14px;
+  color: #edf7f1;
+  text-align: right;
+  background: #0b2117;
+  border: 1px solid #245b40;
+  border-radius: 13px;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, transform .18s;
+}
+
+.storm-content-type-options button:hover {
+  background: #123526;
+  border-color: #20d99a;
+  transform: translateY(-1px);
+}
+
+.storm-content-type-options button > span {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: #041b13;
+  background: #20d99a;
+  border-radius: 12px;
+  font-size: 23px;
+}
+
+.storm-content-type-options strong {
+  font-size: 15px;
+}
+
+.storm-content-type-options small {
+  color: #a9c4b7;
+  font-size: 11px;
+}
+
+@media (max-width: 520px) {
+  .storm-content-type-modal {
+    padding: 24px 16px 18px;
+  }
+}
