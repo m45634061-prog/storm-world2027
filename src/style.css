@@ -4624,3 +4624,55 @@ body.theme-light::after {
     font-size: 11px;
   }
 }
+
+
+/* =========================================
+   STORM TUBE — simplified viewing layout
+========================================= */
+.storm-tube-layout {
+  width: min(1440px, 96%) !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+}
+.storm-tube-layout > .social-sidebar {
+  display: none !important;
+}
+.storm-tube-top-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin: 0 0 14px;
+}
+.storm-tube-add-video {
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #20d99a;
+  border-radius: 50%;
+  color: #041b13;
+  background: #20d99a;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 5px 18px rgba(32, 217, 154, .18);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.storm-tube-add-video:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(32, 217, 154, .28);
+}
+.storm-tube-heading {
+  display: none !important;
+}
+.storm-story-add {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  .storm-tube-layout {
+    width: 100% !important;
+    margin-top: 12px !important;
+  }
+  .storm-tube-top-actions {
+    padding-inline: 10px;
+  }
+}
