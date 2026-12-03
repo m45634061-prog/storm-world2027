@@ -881,6 +881,23 @@ function App() {
     }
   }
 
+  async function toggleStormBooksFullscreen() {
+    const reader = document.querySelector(".stormbooks-reader");
+    if (!reader) return;
+
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (reader.requestFullscreen) {
+        await reader.requestFullscreen();
+      } else {
+        setMessage("ملء الشاشة غير مدعوم في هذا المتصفح.");
+      }
+    } catch (error) {
+      setMessage("تعذّر تفعيل ملء الشاشة. جرّب السماح للمتصفح بذلك.");
+    }
+  }
+
   function formatFileSize(bytes) {
     if (!bytes) return "حجم غير معروف";
     if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -2299,7 +2316,10 @@ function App() {
           <section className="stormbooks-reader" role="dialog" aria-modal="true" aria-label="عارض StormBooks" onClick={(event) => event.stopPropagation()}>
             <header className="stormbooks-reader-header">
               <div><span>STORMBOOKS READER</span><h2>{selectedLibraryItem.title}</h2></div>
-              <button type="button" onClick={() => setSelectedLibraryItem(null)} aria-label="إغلاق">✕</button>
+              <div className="stormbooks-reader-header-actions">
+                <button type="button" className="stormbooks-fullscreen-button" onClick={toggleStormBooksFullscreen} aria-label="ملء الشاشة" title="ملء الشاشة">⛶ <span>ملء الشاشة</span></button>
+                <button type="button" onClick={() => setSelectedLibraryItem(null)} aria-label="إغلاق">✕</button>
+              </div>
             </header>
             <div className="stormbooks-reader-content">
               {selectedLibraryItem.file_type?.startsWith("application/pdf") || selectedLibraryItem.file_name?.toLowerCase().endsWith(".pdf") ? (
