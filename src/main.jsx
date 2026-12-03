@@ -1550,74 +1550,54 @@ function App() {
                   </section>
 
                   {message && <p className="feed-message">{message}</p>}
-                  {postsLoading && posts.length === 0 && (
-                    <div className="storm-video-skeletons" aria-label="جارٍ تحميل المحتوى">
-                      <div className="storm-skeleton-card"><span /><i /><i /></div>
-                      <div className="storm-skeleton-card"><span /><i /><i /></div>
-                      <div className="storm-skeleton-card"><span /><i /><i /></div>
-                    </div>
-                  )}
-
-                  {selectedTubePost ? (
-                    <section className="storm-watch-page">
-                      <button type="button" className="storm-watch-back" onClick={() => setSelectedTubePost(null)}>← العودة إلى STORM TUBE</button>
-                      <video className="storm-watch-player" src={selectedTubePost.media_url} controls autoPlay playsInline />
-                      <h2>{selectedTubePost.content || "فيديو من مجتمع Storm World"}</h2>
-                      <p>@{selectedTubePost.author?.username || "member"} · {formatDate(selectedTubePost.created_at)}</p>
-                      <div className="storm-video-actions">
-                        <button type="button" disabled={busyPosts.includes(selectedTubePost.id)} onClick={() => toggleLike(selectedTubePost)}>{selectedTubePost.likes.some((like) => like.user_id === user.id) ? "💚 أعجبني" : "🤍 إعجاب"} · {selectedTubePost.likes.length}</button>
-                        <button type="button" onClick={() => sharePost(selectedTubePost)}>مشاركة ↗</button>
+                  <section className="storm-instagram-reels" aria-label="ريلز مجتمع العاصفة">
+                    {postsLoading && posts.length === 0 ? (
+                      <div className="storm-reels-loading"><span /><span /><span /></div>
+                    ) : posts.filter((post) => post.media_type === "video" && post.media_url).length === 0 ? (
+                      <div className="storm-reels-empty">
+                        <span>🎬</span>
+                        <h2>السماء صافية هنا!</h2>
+                        <p>كن أول من ينشر ريلز ويطلق عاصفة من المعرفة.</p>
+                        <button type="button" onClick={() => chooseContentType("short")}>＋ أنشئ أول ريلز</button>
                       </div>
-                      <h3>فيديوهات مقترحة</h3>
-                      <div className="storm-video-grid">
-                        {posts.filter((post) => post.media_type === "video" && post.media_url && post.id !== selectedTubePost.id).slice(0, 6).map((post) => <button type="button" className="storm-video-card storm-video-card-button" key={post.id} onClick={() => setSelectedTubePost(post)}><video className="storm-video-thumbnail" src={post.media_url} preload="metadata" muted playsInline /><strong>{post.content || "فيديو من مجتمع العاصفة"}</strong></button>)}
-                      </div>
-                    </section>
-                  ) : (
-                    <>
-                      <section className="storm-content-row">
-                        <div className="storm-content-row-heading"><h2>⚡ الريلز</h2><span>مقاطع قصيرة</span></div>
-                        <div className="storm-shorts-feed">
-                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind === "short").map((post) => <article className="storm-short-viewer-card" key={post.id}>
-                            <video className="storm-reel-video" src={post.media_url} controls muted={reelsMuted} playsInline preload="metadata" />
-                            <div className="storm-short-viewer-overlay">
-                              <div className="storm-short-viewer-info"><strong>{post.content || "ريلز من مجتمع العاصفة"}</strong><small>@{post.author?.username || "member"} · {post.category || "عام"}</small></div>
-                              <div className="storm-short-viewer-actions">
-                                <button type="button" disabled={busyPosts.includes(post.id)} onClick={() => toggleLike(post)}>💚 <small>{post.likes.length}</small></button>
-                                <button type="button" onClick={() => sharePost(post)}>↗ <small>مشاركة</small></button>
-                                <button type="button" onClick={() => setSelectedTubePost(post)}>⛶ <small>مشاهدة</small></button>
-                              </div>
+                    ) : (
+                      posts.filter((post) => post.media_type === "video" && post.media_url).map((post) => (
+                        <article className="storm-instagram-reel" key={post.id}>
+                          <video
+                            className="storm-reel-video"
+                            src={post.media_url}
+                            muted={reelsMuted}
+                            playsInline
+                            loop
+                            preload="metadata"
+                            onClick={(event) => {
+                              const video = event.currentTarget;
+                              if (video.paused) video.play().catch(() => {});
+                              else video.pause();
+                            }}
+                          />
+                          <div className="storm-instagram-reel-shade" />
+                          <div className="storm-instagram-reel-details">
+                            <div className="storm-instagram-reel-author">
+                              <span className="storm-instagram-reel-avatar">{(post.author?.username || "S").charAt(0).toUpperCase()}</span>
+                              <strong>@{post.author?.username || "member"}</strong>
+                              <small>{post.category || "عام"}</small>
                             </div>
-                          </article>)}
-                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind === "short").length === 0 && <div className="storm-smart-empty"><span>🎬</span><strong>السماء صافية هنا!</strong><p>كن أول من يطلق عاصفة من المعرفة بمقطع قصير.</p><button type="button" onClick={openContentTypeChooser}>＋ أضف أول ريلز</button></div>}
-                        </div>
-                      </section>
-
-                      <section className="storm-content-row">
-                        <div className="storm-content-row-heading"><h2>🎬 الفيديوهات</h2><span>اكتشف فيديوهات المجتمع</span></div>
-                        <div className="storm-video-grid">
-                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind !== "short").map((post) => <button type="button" className="storm-video-card storm-video-card-button" key={post.id} onClick={() => setSelectedTubePost(post)}><video className="storm-video-thumbnail" src={post.media_url} preload="metadata" muted playsInline/><div className="storm-video-info"><span className="storm-video-avatar">{(post.author?.username || "S").charAt(0).toUpperCase()}</span><div><strong>{post.content || "فيديو من مجتمع العاصفة"}</strong><small>@{post.author?.username || "member"} · {formatDate(post.created_at)}</small><small>{post.category || "عام"} · {post.likes.length} إعجاب</small></div></div></button>)}
-                          {posts.filter((post) => post.media_type === "video" && post.media_url && post.video_kind !== "short").length === 0 && <div className="storm-smart-empty"><span>📺</span><strong>لا توجد فيديوهات طويلة بعد</strong><p>شارك شرحاً أو تجربة علمية ليستفيد منها الجميع.</p><button type="button" onClick={openContentTypeChooser}>＋ انشر فيديو</button></div>}
-                        </div>
-                      </section>
-
-                      <section className="storm-content-row">
-                        <div className="storm-content-row-heading"><h2>📸 الصور</h2><span>صور من أعضاء العاصفة</span></div>
-                        <div className="storm-image-grid">
-                          {posts.filter((post) => post.media_type === "image" && post.media_url).slice(0, 8).map((post) => <article className="storm-image-card" key={post.id}><img src={post.media_url} alt={post.content || "صورة من المجتمع"}/><strong>{post.content}</strong><small>@{post.author?.username || "member"}</small><div><button type="button" onClick={() => toggleLike(post)}>💚 {post.likes.length}</button><button type="button" onClick={() => sharePost(post)}>↗ مشاركة</button></div></article>)}
-                          {posts.filter((post) => post.media_type === "image" && post.media_url).length === 0 && <div className="storm-smart-empty"><span>🖼️</span><strong>لا توجد صور بعد</strong><p>شارك صورة علمية أو مشروعاً من إبداعك.</p><button type="button" onClick={openContentTypeChooser}>＋ أضف صورة</button></div>}
-                        </div>
-                      </section>
-
-                      <section className="storm-content-row">
-                        <div className="storm-content-row-heading"><h2>📝 منشورات المجتمع</h2><span>أفكار ومعلومات مكتوبة</span></div>
-                        <div className="storm-text-posts">
-                          {posts.filter((post) => !post.media_url && !post.media_type).slice(0, 10).map((post) => <article className="storm-text-post" key={post.id}><strong>{post.content}</strong><small>@{post.author?.username || "member"} · {formatDate(post.created_at)}</small><div><button type="button" onClick={() => toggleLike(post)}>💚 إعجاب · {post.likes.length}</button><button type="button" onClick={() => sharePost(post)}>↗ مشاركة</button></div></article>)}
-                          {posts.filter((post) => !post.media_url && !post.media_type).length === 0 && <div className="storm-smart-empty"><span>✍️</span><strong>ابدأ أول نقاش</strong><p>اكتب فكرة أو سؤالاً علمياً ليفتح باب المعرفة.</p><button type="button" onClick={() => { setSelectedContentType("text"); setIsPublishOpen(true); }}>＋ اكتب منشوراً</button></div>}
-                        </div>
-                      </section>
-                    </>
-                  )}
+                            {post.content && <p>{post.content}</p>}
+                            <small className="storm-instagram-reel-date">{formatDate(post.created_at)}</small>
+                          </div>
+                          <div className="storm-instagram-reel-actions">
+                            <button type="button" disabled={busyPosts.includes(post.id)} onClick={() => toggleLike(post)} aria-label="إعجاب">
+                              <span>{post.likes.some((like) => like.user_id === user.id) ? "❤️" : "🤍"}</span>
+                              <small>{post.likes.length}</small>
+                            </button>
+                            <button type="button" onClick={() => sharePost(post)} aria-label="مشاركة"><span>↗</span><small>مشاركة</small></button>
+                            <button type="button" onClick={() => setReelsMuted((value) => !value)} aria-label="الصوت"><span>{reelsMuted ? "🔇" : "🔊"}</span><small>الصوت</small></button>
+                          </div>
+                        </article>
+                      ))
+                    )}
+                  </section>
                 </section>
               ) : activeTab === "stormbooks" ? (
                 <section className="stormbooks-page">
@@ -2143,25 +2123,16 @@ function App() {
                 <h2 id="storm-content-type-title">ماذا تريد أن تنشر؟</h2>
                 <p>اختر نوع المحتوى الذي تريد مشاركته في STORM TUBE.</p>
 
-                <div className="storm-content-type-options">
-                  <button type="button" onClick={() => chooseContentType("long")}>
-                    <span>🎬</span>
-                    <strong>فيديو</strong>
-                    <small>فيديو عادي يظهر في قسم الفيديوهات</small>
-                  </button>
+                <div className="storm-content-type-options storm-instagram-create-options">
                   <button type="button" onClick={() => chooseContentType("short")}>
-                    <span>⚡</span>
-                    <strong>ريلز</strong>
-                    <small>مقطع قصير عمودي يظهر في المقاطع القصيرة</small>
-                  </button>
-                  <button type="button" onClick={() => chooseContentType("image")}>
-                    <span>📸</span><strong>صور</strong><small>انشر صورة أو مجموعة صور</small>
-                  </button>
-                  <button type="button" onClick={() => chooseContentType("text")}>
-                    <span>📝</span><strong>منشور نصي</strong><small>شارك فكرة أو معلومة مكتوبة</small>
+                    <span>🎬</span>
+                    <strong>ريلز جديد</strong>
+                    <small>انشر فيديو قصيراً عمودياً</small>
                   </button>
                   <button type="button" onClick={() => chooseContentType("story")}>
-                    <span>⏳</span><strong>ستوري</strong><small>قصة تظهر لمدة 24 ساعة</small>
+                    <span>⭕</span>
+                    <strong>ستوري جديدة</strong>
+                    <small>شارك صورة أو فيديو يختفي بعد 24 ساعة</small>
                   </button>
                 </div>
               </section>
@@ -2187,7 +2158,7 @@ function App() {
                 </button>
 
                 <h2>{selectedContentType === "text" ? "منشور نصي جديد" : selectedContentType === "image" ? "نشر صور" : postVideoKind === "short" ? "إنشاء ريلز جديد" : "إضافة فيديو جديد"}</h2>
-                <p>{selectedContentType === "text" ? "شارك فكرة أو معلومة مع مجتمع العاصفة." : selectedContentType === "image" ? "أضف صورة إلى الصفحة الرئيسية." : postVideoKind === "short" ? "أضف مقطعك القصير إلى STORM TUBE." : "شارك فيديوك مع مجتمع العاصفة."}</p>
+                <p>{selectedContentType === "text" ? "شارك فكرة أو معلومة مع مجتمع العاصفة." : selectedContentType === "image" ? "أضف صورة إلى الصفحة الرئيسية." : postVideoKind === "short" ? "أضف ريلز عمودياً إلى STORM TUBE." : "شارك فيديوك مع مجتمع العاصفة."}</p>
 
                 <form onSubmit={handlePublish}>
                   <label htmlFor="post-content">{selectedContentType === "text" ? "اكتب منشورك" : selectedContentType === "image" ? "اكتب عنوان الصورة" : "اكتب عنوان فيديوك"}</label>
