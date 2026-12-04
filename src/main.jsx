@@ -544,7 +544,7 @@ const allBuildingColliders = [
     };
     const onKeyUp=e=>keys.delete(e.key.toLowerCase());
     const onPointerDown=e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);};
-    const onPointerMove=e=>{if(dragging){cameraYaw-=(e.clientX-lastX)*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-lastY)*.004,-.12,.82);lastX=e.clientX;lastY=e.clientY;}};
+    const onPointerMove=e=>{if(dragging){cameraYaw+=(e.clientX-lastX)*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-lastY)*.004,-.12,.82);lastX=e.clientX;lastY=e.clientY;}};
     const onPointerUp=()=>dragging=false;
     const onWheel=e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.7,4.5,12);};
     window.addEventListener("keydown",onKeyDown); window.addEventListener("keyup",onKeyUp);
