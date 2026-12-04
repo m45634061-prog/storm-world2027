@@ -415,6 +415,14 @@ const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 700);
     }
 
     // --- End of expanded STORM CITY environment ---
+const cityExpansion = createStormCityExpansion(scene, {
+  offsetX: 300
+});
+
+const allBuildingColliders = [
+  ...buildingColliders,
+  ...cityExpansion.buildingColliders
+];
 
     // A polished, human-proportioned STORM resident in a tailored suit.
     const avatar = new THREE.Group();
