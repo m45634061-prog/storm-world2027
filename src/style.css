@@ -5261,3 +5261,154 @@ body, .social-app { background-color: var(--storm-bg); }
   font-size: 11px !important;
   line-height: 1.4 !important;
 }
+
+/* =========================================
+   STORM WORLD — Notification dropdown
+   Fix: make the bell open a visible panel
+========================================= */
+.social-header {
+  position: relative !important;
+  z-index: 1200 !important;
+  overflow: visible !important;
+}
+.header-controls {
+  position: relative;
+  z-index: 1201;
+  overflow: visible !important;
+}
+.storm-notification-wrap {
+  position: relative !important;
+  display: flex;
+  align-items: center;
+  overflow: visible !important;
+}
+.storm-notification-button {
+  position: relative;
+  cursor: pointer;
+}
+.storm-notification-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  color: #fff;
+  background: #e5484d;
+  border: 2px solid #0a1410;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+}
+.storm-notification-panel {
+  position: absolute !important;
+  top: calc(100% + 12px) !important;
+  right: 0 !important;
+  z-index: 20000 !important;
+  display: flex !important;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(70vh, 520px);
+  overflow: hidden;
+  color: #eefaf4;
+  background: #10251c;
+  border: 1px solid rgba(32, 217, 154, .35);
+  border-radius: 16px;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .48);
+  direction: rtl;
+}
+.storm-notification-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 15px;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+}
+.storm-notification-heading strong {
+  color: #20d99a;
+  font-size: 15px;
+}
+.storm-notification-heading button {
+  padding: 6px 9px;
+  color: #20d99a;
+  background: rgba(32,217,154,.09);
+  border: 1px solid rgba(32,217,154,.22);
+  border-radius: 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.storm-notification-list {
+  min-height: 70px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.storm-notification-empty {
+  margin: 0;
+  padding: 25px 15px;
+  color: #a8beb2;
+  text-align: center;
+  font-size: 13px;
+}
+.storm-notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  padding: 13px 14px;
+  color: inherit;
+  text-align: right;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  cursor: pointer;
+}
+.storm-notification-item:hover { background: rgba(32,217,154,.08); }
+.storm-notification-item.is-unread { background: rgba(32,217,154,.055); }
+.storm-notification-icon {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: rgba(32,217,154,.12);
+  border-radius: 50%;
+}
+.storm-notification-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.storm-notification-copy strong { color: #eafaf2; font-size: 12px; }
+.storm-notification-copy span { color: #c4d8cd; font-size: 12px; overflow-wrap: anywhere; }
+.storm-notification-copy small { color: #819b8d; font-size: 10px; }
+.storm-notification-item > i {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  background: #20d99a;
+  border-radius: 50%;
+}
+@media (max-width: 700px) {
+  .storm-notification-panel {
+    position: fixed !important;
+    top: 72px !important;
+    right: 12px !important;
+    width: min(360px, calc(100vw - 24px));
+    max-height: calc(100vh - 100px);
+  }
+}
+.theme-light .storm-notification-panel {
+  color: #173528;
+  background: #fff;
+  border-color: #c8ded1;
+}
+.theme-light .storm-notification-copy strong { color: #173528; }
+.theme-light .storm-notification-copy span { color: #456354; }
