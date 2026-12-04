@@ -64,7 +64,7 @@ function App() {
   const [postCategory, setPostCategory] = useState("عام");
   const [activeCategory, setActiveCategory] = useState("الكل");
   const [publishing, setPublishing] = useState(false);
-  const [activeTab, setActiveTab] = useState("reels");
+  const [activeTab, setActiveTab] = useState("home");
   const [reelsMuted, setReelsMuted] = useState(true);
   const [busyPosts, setBusyPosts] = useState([]);
   const [tubeMode, setTubeMode] = useState("videos");
@@ -234,7 +234,7 @@ function App() {
 
       const currentUser = data.session?.user ?? null;
       setUser(currentUser);
-      if (currentUser) setActiveTab("reels");
+      if (currentUser) setActiveTab("home");
       loadProfile(currentUser);
     });
 
@@ -249,7 +249,7 @@ function App() {
       loadProfile(currentUser);
 
       if (currentUser) {
-        setActiveTab("reels");
+        setActiveTab("home");
         setIsLoginOpen(false);
         setIsSignupOpen(false);
       } else {
@@ -519,7 +519,7 @@ function App() {
     if (item.type === "message") {
       setActiveTab("messages");
     } else {
-      setActiveTab("reels");
+      setActiveTab("home");
     }
   }
 
@@ -984,7 +984,7 @@ function App() {
       setNotificationsOpen(false);
       setIsSettingsOpen(false);
       setMessage("");
-      setActiveTab("reels");
+      setActiveTab("home");
     }
   }
 
@@ -1398,7 +1398,7 @@ function App() {
 
             <nav className="social-nav">
               {[
-                ["reels", "🏠 الرئيسية"],
+                ["home", "🏠 الرئيسية"],
                 ["community", "🌐 المجتمع"],
                 ["messages", "✉️ الرسائل"],
                 ["stormbooks", "📚 StormBooks"],
@@ -1418,7 +1418,7 @@ function App() {
             </nav>
 
             <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
-              <button type="button" className={activeTab === "reels" ? "active" : ""} onClick={() => setActiveTab("reels")}><span>⌂</span><small>الرئيسية</small></button>
+              <button type="button" className={activeTab === "home" ? "active" : ""} onClick={() => setActiveTab("home")}><span>⌂</span><small>الرئيسية</small></button>
               <button type="button" className={activeTab === "community" ? "active" : ""} onClick={() => setActiveTab("community")}><span>◎</span><small>المجتمع</small></button>
               <button type="button" className="mobile-nav-add" onClick={openContentTypeChooser} aria-label="إضافة منشور"><span>＋</span><small>إضافة</small></button>
               <button type="button" className={activeTab === "science" ? "active" : ""} onClick={() => setActiveTab("science")}><span>⚛</span><small>العلوم</small></button>
@@ -1545,6 +1545,33 @@ function App() {
             <section className="social-main">
               {activeTab === "home" ? (
                 <>
+                  <section className="storm-stories-section">
+                    <div className="storm-stories-heading">
+                      <div>
+                        <h2>القصص</h2>
+                        <p>تختفي القصص تلقائياً بعد 24 ساعة</p>
+                      </div>
+                    </div>
+                    <div className="storm-stories-row">
+                      <button type="button" className="storm-story-add" onClick={() => setIsStoryCreateOpen(true)}>
+                        <span className="storm-story-add-icon">＋</span>
+                        <small>قصتي</small>
+                      </button>
+                      {storyItems.map((story) => {
+                        const storyName = story.author?.display_name || story.author?.username || "عضو العاصفة";
+                        return (
+                          <button type="button" className="storm-story-item" key={story.id} onClick={() => openStory(story)}>
+                            <span className="storm-story-ring">
+                              <span className="storm-story-avatar">{storyName.charAt(0).toUpperCase()}</span>
+                            </span>
+                            <small>{storyName}</small>
+                          </button>
+                        );
+                      })}
+                      {storyItems.length === 0 && <p className="storm-stories-empty">لا توجد قصص حالياً. أضف أول قصة!</p>}
+                    </div>
+                  </section>
+
                   <div className="feed-heading">
                     <h1>الصفحة الرئيسية</h1>
                     <p>أهلاً بك في مجتمع Storm World</p>
@@ -2072,7 +2099,7 @@ function App() {
                   <p>
                     هذا القسم قيد التجهيز. سنضيف وظائفه في المرحلة القادمة.
                   </p>
-                  <button onClick={() => setActiveTab("reels")}>
+                  <button onClick={() => setActiveTab("home")}>
                     العودة إلى الرئيسية
                   </button>
                 </section>
