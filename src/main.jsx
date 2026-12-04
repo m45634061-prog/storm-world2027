@@ -2021,6 +2021,14 @@ function App() {
                 </section>
               ) : activeTab === "messages" ? (
                 <section className="direct-messages-page">
+                  <button
+  type="button"
+  className="messaging-back-button"
+  onClick={() => setActiveTab("home")}
+>
+  <span>←</span>
+  العودة إلى الصفحة الرئيسية
+</button>
                   <div className="direct-messages-heading">
                     <div className="direct-messages-heading-icon">✉️</div>
                     <div>
