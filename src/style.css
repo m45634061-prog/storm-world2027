@@ -5442,3 +5442,13 @@ body, .social-app { background-color: var(--storm-bg); }
     right: 28px !important;
   }
 }
+
+/* إبعاد نافذة الإشعارات عن حافة الشاشة */
+.storm-notification-panel {
+  right: 48px !important;
+}
+@media (max-width: 700px) {
+  .storm-notification-panel {
+    right: 40px !important;
+  }
+}
