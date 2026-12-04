@@ -195,6 +195,196 @@ function StormCityWorld() {
       bench.position.set(x, 0, -3); scene.add(bench);
     }
 
+    // --- STORM CITY: richer urban environment, streets, landmarks and life ---
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0xb8c4bd, roughness: .94 });
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xe1e6df, roughness: .9 });
+    const tileMats = [0xc2cec6, 0xaebdb5, 0xd4d8cf].map(color => new THREE.MeshStandardMaterial({ color, roughness: .95 }));
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x75c5c8, metalness: .28, roughness: .18, transparent: true, opacity: .78 });
+    const darkGlassMat = new THREE.MeshStandardMaterial({ color: 0x183c42, metalness: .35, roughness: .22 });
+    const whiteLineMat = new THREE.MeshStandardMaterial({ color: 0xf2f4e9, roughness: .8 });
+    const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x00a957, roughness: .48, metalness: .18 });
+
+    // Continuous sidewalks, curbs and pedestrian crossings make the avenue readable.
+    for (const side of [-1, 1]) {
+      const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 154), concreteMat);
+      sidewalk.rotation.x = -Math.PI / 2; sidewalk.position.set(side * 7.55, .045, -12); sidewalk.receiveShadow = true; scene.add(sidewalk);
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(.22, .22, 154), curbMat);
+      curb.position.set(side * 6.48, .13, -12); curb.receiveShadow = true; scene.add(curb);
+      const cycle = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 154), new THREE.MeshStandardMaterial({ color: 0x789f91, roughness: .95 }));
+      cycle.rotation.x = -Math.PI / 2; cycle.position.set(side * 8.9, .052, -12); scene.add(cycle);
+      for (let z = 48; z > -78; z -= 12) {
+        const treeBed = new THREE.Mesh(new THREE.BoxGeometry(1.35, .12, 1.55), tileMats[1]);
+        treeBed.position.set(side * 10.8, .12, z); scene.add(treeBed);
+      }
+    }
+    for (const z of [10, -20, -50]) {
+      for (let i = 0; i < 9; i++) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(.78, .035, 2.5), whiteLineMat);
+        stripe.position.set(-5.1 + i * 1.28, .075, z); scene.add(stripe);
+      }
+      const stopLine = new THREE.Mesh(new THREE.BoxGeometry(12.8, .035, .22), whiteLineMat);
+      stopLine.position.set(0, .078, z - 2.2); scene.add(stopLine);
+    }
+    // Side streets connect the districts to the central avenue.
+    for (const z of [31, -8, -43, -69]) {
+      const sideRoad = new THREE.Mesh(new THREE.PlaneGeometry(112, 8.5), roadMat);
+      sideRoad.rotation.x = -Math.PI / 2; sideRoad.position.set(0, .032, z); sideRoad.receiveShadow = true; scene.add(sideRoad);
+      for (let x = -52; x < 52; x += 8) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(3.5, .028, .14), laneMat);
+        dash.position.set(x, .07, z); scene.add(dash);
+      }
+    }
+
+    // A broad paved civic plaza and planted beds in front of STORM HQ.
+    for (const side of [-1, 1]) {
+      const plaza = new THREE.Mesh(new THREE.PlaneGeometry(14, 25), concreteMat);
+      plaza.rotation.x = -Math.PI / 2; plaza.position.set(side * 15.5, .055, -47); plaza.receiveShadow = true; scene.add(plaza);
+      for (let x = -6; x <= 6; x += 3) {
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(.035, .012, 24), curbMat);
+        seam.position.set(side * 15.5 + x, .07, -47); scene.add(seam);
+      }
+    }
+    for (const side of [-1, 1]) {
+      const planter = new THREE.Mesh(new THREE.BoxGeometry(5.5, .55, 2.2), new THREE.MeshStandardMaterial({ color: 0x60786c, roughness: .9 }));
+      planter.position.set(side * 17, .3, -39); scene.add(planter);
+      for (let i = 0; i < 4; i++) {
+        const shrub = new THREE.Mesh(new THREE.SphereGeometry(.72, 9, 7), leafMat);
+        shrub.position.set(side * 17 - 1.8 + i * 1.2, .95, -39); shrub.scale.y = .72; scene.add(shrub);
+      }
+    }
+    // Landmark tower with layered glass, crown and illuminated emerald ribs.
+    const landmark = new THREE.Group();
+    const towerBody = new THREE.Mesh(new THREE.BoxGeometry(13, 42, 12), darkGlassMat);
+    towerBody.position.y = 21; towerBody.castShadow = true; landmark.add(towerBody);
+    for (let y = 3; y < 40; y += 3.2) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(13.18, .13, 12.18), glassMat);
+      band.position.y = y; landmark.add(band);
+    }
+    for (const x of [-6.45, 6.45]) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(.22, 42, .24), emeraldMat);
+      rib.position.set(x, 21, -6.08); landmark.add(rib);
+    }
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 5.8, 4.5, 4), emeraldMat);
+    crown.position.y = 44; crown.rotation.y = Math.PI / 4; landmark.add(crown);
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(.08, .22, 9, 8), curbMat);
+    spire.position.y = 50; landmark.add(spire);
+    landmark.position.set(-39, 0, -54); scene.add(landmark);
+    makeSign("STORM DISTRICT", -39, 8, -46.8, 11, "#092d22");
+
+    // More varied buildings with glass shopfronts, balconies, roof equipment and vertical accents.
+    const extraFacade = [0x748f91, 0xc1c9c1, 0x6d858b, 0xd0c4ad, 0x829a91, 0x9eafb0, 0x657b86, 0xb9c6c0];
+    for (let i = 0; i < 24; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const row = Math.floor(i / 2);
+      const z = 55 - row * 12.2;
+      const x = side * (28 + (row % 3) * 5.5);
+      const w = 8 + (i % 4) * 2.1;
+      const h = 12 + (i % 6) * 4.4;
+      const d = 8 + (i % 3) * 2.2;
+      const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: extraFacade[i % extraFacade.length], roughness: .48, metalness: .18 }));
+      building.position.set(x, h / 2, z); building.castShadow = true; building.receiveShadow = true; scene.add(building);
+      const frontZ = z - d / 2 - .07;
+      const shop = new THREE.Mesh(new THREE.BoxGeometry(w * .78, 2.5, .12), glassMat);
+      shop.position.set(x, 1.55, frontZ); scene.add(shop);
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(w * .9, .22, 1.05), i % 2 ? emeraldMat : darkGlassMat);
+      awning.position.set(x, 3, frontZ - .42); scene.add(awning);
+      for (let floor = 4.4; floor < h - 1.2; floor += 3.1) {
+        const balcony = new THREE.Mesh(new THREE.BoxGeometry(w * .82, .13, .75), curbMat);
+        balcony.position.set(x, floor, frontZ - .35); scene.add(balcony);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(w * .82, .42, .07), lampMetal);
+        rail.position.set(x, floor + .27, frontZ - .7); scene.add(rail);
+        for (let wx = -w * .32; wx <= w * .32; wx += 1.65) {
+          const window = new THREE.Mesh(new THREE.BoxGeometry(.95, 1.35, .07), i % 3 === 0 ? glassMat : darkGlassMat);
+          window.position.set(x + wx, floor + 1.25, frontZ); scene.add(window);
+        }
+      }
+      const roofUnit = new THREE.Mesh(new THREE.BoxGeometry(w * .28, .9, d * .28), darkGlassMat);
+      roofUnit.position.set(x, h + .45, z); scene.add(roofUnit);
+      if (i % 3 === 0) makeSign(["STORM RESIDENCE", "NEXUS CENTER", "GREEN MARKET", "FUTURE LAB", "CITY HOTEL", "STORM MALL"][i % 6], x, 4.2, frontZ - .08, Math.min(w, 7.5));
+    }
+
+    // Parked electric cars and a small autonomous shuttle add scale and life.
+    const makeCar = (x, z, color, angle = 0) => {
+      const car = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color, metalness: .38, roughness: .3 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.05, .72, 3.9), bodyMat); body.position.y = .72; body.castShadow = true; car.add(body);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, .72, 1.95), glassMat); cabin.position.set(0, 1.34, -.12); car.add(cabin);
+      const bumperMat = new THREE.MeshStandardMaterial({ color: 0x263638, metalness: .4, roughness: .45 });
+      for (const zSide of [-1, 1]) for (const xSide of [-1, 1]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .18, 12), bumperMat);
+        wheel.rotation.z = Math.PI / 2; wheel.position.set(xSide * 1.02, .42, zSide * 1.18); car.add(wheel);
+      }
+      const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff5d8, emissive: 0xffd98a, emissiveIntensity: .5 });
+      for (const xSide of [-.68, .68]) { const headlamp = new THREE.Mesh(new THREE.BoxGeometry(.34, .16, .05), lampMat); headlamp.position.set(xSide, .82, -1.98); car.add(headlamp); }
+      car.position.set(x, 0, z); car.rotation.y = angle; scene.add(car);
+    };
+    makeCar(-5.1, 23, 0x168d68); makeCar(5.1, -1, 0x3c6478, Math.PI); makeCar(-5.1, -36, 0xc4a45e); makeCar(5.1, -62, 0x7d8b91, Math.PI);
+    const shuttle = new THREE.Group();
+    const shuttleBody = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.5, 6.5), new THREE.MeshStandardMaterial({ color: 0xd8e6dc, metalness: .25, roughness: .35 })); shuttleBody.position.y = 1.35; shuttle.add(shuttleBody);
+    const shuttleGlass = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.1, 5.4), glassMat); shuttleGlass.position.set(0, 1.8, -.08); shuttle.add(shuttleGlass);
+    const shuttleStripe = new THREE.Mesh(new THREE.BoxGeometry(2.84, .22, 6.52), emeraldMat); shuttleStripe.position.y = .85; shuttle.add(shuttleStripe);
+    shuttle.position.set(23, 0, -26); shuttle.rotation.y = -Math.PI / 2; scene.add(shuttle);
+    makeSign("SMART TRANSIT", 23, 4.1, -22.2, 7, "#123b32");
+
+    // Bus shelter with a roof, glass panels and a route display.
+    const shelter = new THREE.Group();
+    const shelterFrameMat = new THREE.MeshStandardMaterial({ color: 0x344d4b, metalness: .55, roughness: .35 });
+    const shelterRoof = new THREE.Mesh(new THREE.BoxGeometry(5.8, .2, 2.1), shelterFrameMat); shelterRoof.position.y = 3; shelter.add(shelterRoof);
+    for (const x of [-2.7, 2.7]) { const post = new THREE.Mesh(new THREE.BoxGeometry(.12, 3, .12), shelterFrameMat); post.position.set(x, 1.5, 0); shelter.add(post); }
+    const shelterGlass = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.35, .06), glassMat); shelterGlass.position.set(0, 1.65, .8); shelter.add(shelterGlass);
+    const shelterSeat = new THREE.Mesh(new THREE.BoxGeometry(3.8, .16, .55), new THREE.MeshStandardMaterial({ color: 0x79583d })); shelterSeat.position.set(0, .72, -.1); shelter.add(shelterSeat);
+    shelter.position.set(12, 0, -26); scene.add(shelter);
+
+    // A greener park pocket with a curved-looking pond, rocks and layered planting.
+    const parkBase = new THREE.Mesh(new THREE.CircleGeometry(10, 40), new THREE.MeshStandardMaterial({ color: 0x397c50, roughness: 1 }));
+    parkBase.rotation.x = -Math.PI / 2; parkBase.position.set(38, .06, 8); scene.add(parkBase);
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(4.2, 36), new THREE.MeshPhysicalMaterial({ color: 0x36aebb, metalness: .2, roughness: .12, clearcoat: .8, clearcoatRoughness: .12 }));
+    pond.rotation.x = -Math.PI / 2; pond.position.set(38, .09, 8); scene.add(pond);
+    for (let i = 0; i < 18; i++) {
+      const a = i / 18 * Math.PI * 2;
+      const x = 38 + Math.cos(a) * (6.4 + (i % 3) * .4), z = 8 + Math.sin(a) * (6.4 + (i % 3) * .4);
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.42 + (i % 3) * .12, 0), new THREE.MeshStandardMaterial({ color: 0x899b8e, roughness: 1 }));
+      rock.position.set(x, .28, z); rock.rotation.set(i, i * .7, i * .3); scene.add(rock);
+      if (i % 2 === 0) { const bush = new THREE.Mesh(new THREE.SphereGeometry(.65, 8, 6), leafMat); bush.position.set(x + .7, .7, z + .3); bush.scale.y = .72; scene.add(bush); }
+    }
+    makeSign("STORM CENTRAL PARK", 38, 4.2, -2.4, 10, "#17452c");
+
+    // Skyline silhouettes in the far distance make the city feel much larger.
+    const skylineMat = new THREE.MeshStandardMaterial({ color: 0x607a7d, roughness: .7, metalness: .12 });
+    for (let i = 0; i < 26; i++) {
+      const side = i % 2 ? 1 : -1;
+      const x = side * (57 + (i % 5) * 7);
+      const z = 58 - Math.floor(i / 2) * 10.5;
+      const h = 18 + (i * 7 % 29);
+      const w = 7 + (i % 4) * 2;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, 8 + (i % 3) * 2), skylineMat);
+      tower.position.set(x, h / 2, z); tower.castShadow = true; scene.add(tower);
+      const crownLine = new THREE.Mesh(new THREE.BoxGeometry(w + .25, .22, 8.25), emeraldMat);
+      crownLine.position.set(x, h + .08, z); scene.add(crownLine);
+    }
+
+    // Soft stylized clouds and a distant sun complete the skyline backdrop.
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf1f7f2, roughness: 1, transparent: true, opacity: .82 });
+    for (let i = 0; i < 9; i++) {
+      const cloud = new THREE.Group();
+      for (let j = 0; j < 5; j++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(2.2 + (j % 2) * .45, 10, 8), cloudMat);
+        puff.position.set((j - 2) * 1.8, (j % 2) * .65, (j % 3) * .35); cloud.add(puff);
+      }
+      cloud.position.set(-70 + i * 18, 34 + (i % 3) * 5, -78 - (i % 4) * 13); cloud.scale.setScalar(.8 + (i % 3) * .18); scene.add(cloud);
+    }
+    const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(5, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffe6ad }));
+    sunDisc.position.set(-72, 48, -105); scene.add(sunDisc);
+
+    // Small illuminated district pylons and wayfinding signs.
+    for (const [x, z, label] of [[-24, 25, "RESIDENTIAL"], [25, 25, "SHOPPING"], [-25, -32, "TECH ZONE"], [28, -52, "PARK & LEISURE"]]) {
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(.55, 5.5, .55), darkGlassMat); pylon.position.set(x, 2.75, z); scene.add(pylon);
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(.68, 3.9, .12), emeraldMat); glow.position.set(x, 2.9, z - .32); scene.add(glow);
+      makeSign(label, x, 5.4, z - .48, 5.5, "#082c22");
+    }
+
+    // --- End of expanded STORM CITY environment ---
+
     // A more detailed third-person character with articulated limbs and a recognizable outfit.
     const avatar=new THREE.Group();
     const skinMat=new THREE.MeshStandardMaterial({color:0xc98f69,roughness:.82});
@@ -227,7 +417,11 @@ function StormCityWorld() {
     avatar.position.set(0,0,17); scene.add(avatar);
 
     let yaw=0, cameraYaw=0, cameraPitch=0.22, cameraDistance=7, dragging=false, lastX=0, lastY=0;
+    camera.position.set(0,4.7,24);
     let verticalVelocity=0, grounded=true;
+    const moveVelocity = new THREE.Vector3();
+    const cameraPosition = new THREE.Vector3();
+    const cameraLook = new THREE.Vector3();
     const keys=new Set();
     const onKeyDown=e=>{
       if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"," "].includes(e.key)) e.preventDefault();
@@ -252,18 +446,31 @@ function StormCityWorld() {
       const moveLength=Math.hypot(forward,sideways);
       if(moveLength>1){forward/=moveLength;sideways/=moveLength;}
       const moving=moveLength>.08;
-      if(moving){const speed=(runRef.current||keys.has("shift"))?9.2:5.1;const angle=cameraYaw;avatar.position.x+=((sideways*Math.cos(angle))+(forward*Math.sin(angle)))*speed*dt;avatar.position.z+=((sideways*Math.sin(angle))-(forward*Math.cos(angle)))*speed*dt;yaw=Math.atan2(sideways,forward||1);avatar.rotation.y=cameraYaw+yaw;}
-      const walkCycle=now*.009*((runRef.current||keys.has("shift"))?1.65:1);
-      const stride=moving?Math.sin(walkCycle)*.62:0;
+      const sprinting=runRef.current||keys.has("shift");
+      const speed=sprinting?7.2:3.8;
+      const angle=cameraYaw;
+      const desiredX=moving?((sideways*Math.cos(angle))+(forward*Math.sin(angle)))*speed:0;
+      const desiredZ=moving?((sideways*Math.sin(angle))-(forward*Math.cos(angle)))*speed:0;
+      const smoothing=1-Math.exp(-(moving?11:15)*dt);
+      moveVelocity.x=THREE.MathUtils.lerp(moveVelocity.x,desiredX,smoothing);
+      moveVelocity.z=THREE.MathUtils.lerp(moveVelocity.z,desiredZ,smoothing);
+      avatar.position.x=THREE.MathUtils.clamp(avatar.position.x+moveVelocity.x*dt,-62,62);
+      avatar.position.z=THREE.MathUtils.clamp(avatar.position.z+moveVelocity.z*dt,-82,66);
+      const actuallyMoving=Math.hypot(moveVelocity.x,moveVelocity.z)>.22;
+      if(actuallyMoving){const targetYaw=Math.atan2(-moveVelocity.x,-moveVelocity.z);let delta=((targetYaw-avatar.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;avatar.rotation.y+=delta*(1-Math.exp(-13*dt));}
+      const walkCycle=now*.0085*(sprinting?1.55:1);
+      const stride=actuallyMoving?Math.sin(walkCycle)*(sprinting ? .72 : .48):0;
       legPivots[0].rotation.x=stride; legPivots[1].rotation.x=-stride;
       armPivots[0].rotation.x=-stride*.72; armPivots[1].rotation.x=stride*.72;
-      torso.position.y=1.38+(moving?Math.abs(Math.sin(walkCycle*2))*.045:0);
+      torso.position.y=1.38+(actuallyMoving?Math.abs(Math.sin(walkCycle*2))*(sprinting ? .075 : .045):0);
       if((jumpRef.current||keys.has(" "))&&grounded){verticalVelocity=7.2;grounded=false;jumpRef.current=false;}
       verticalVelocity-=19*dt;avatar.position.y+=verticalVelocity*dt;if(avatar.position.y<=0){avatar.position.y=0;verticalVelocity=0;grounded=true;}
-      const target=new THREE.Vector3(avatar.position.x,2.1+avatar.position.y,avatar.position.z);
+      const target=new THREE.Vector3(avatar.position.x,1.85+avatar.position.y,avatar.position.z);
       const horizontalDistance=cameraDistance*Math.cos(cameraPitch);
-      camera.position.set(target.x+Math.sin(cameraYaw)*horizontalDistance, target.y+cameraDistance*Math.sin(cameraPitch)+1.1, target.z+Math.cos(cameraYaw)*horizontalDistance);
-      camera.lookAt(target);
+      cameraPosition.set(target.x+Math.sin(cameraYaw)*horizontalDistance, target.y+cameraDistance*Math.sin(cameraPitch)+.65, target.z+Math.cos(cameraYaw)*horizontalDistance);
+      cameraLook.copy(target);
+      camera.position.lerp(cameraPosition,1-Math.exp(-8*dt));
+      camera.lookAt(cameraLook);
       renderer.render(scene,camera);
     };
     frame=requestAnimationFrame(animate);
@@ -276,18 +483,19 @@ function StormCityWorld() {
     <div className="storm-city-mobile-controls" style={{position:"absolute",inset:0,pointerEvents:"none",display:"flex",alignItems:"flex-end",justifyContent:"space-between",padding:"18px",direction:"ltr"}}>
       <div
         aria-label="عصا الحركة الافتراضية"
-        onPointerDown={e=>{e.preventDefault();e.stopPropagation();joystickPointerRef.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();const x=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);const y=THREE.MathUtils.clamp((e.clientY-(r.top+r.height/2))/(r.height*.34),-1,1);joystickRef.current={x,y};setStickVisual({x,y});}}
-        onPointerMove={e=>{if(joystickPointerRef.current!==e.pointerId)return;const r=e.currentTarget.getBoundingClientRect();const x=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);const y=THREE.MathUtils.clamp((e.clientY-(r.top+r.height/2))/(r.height*.34),-1,1);joystickRef.current={x,y};setStickVisual({x,y});}}
+        onPointerDown={e=>{e.preventDefault();e.stopPropagation();joystickPointerRef.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();let x=(e.clientX-(r.left+r.width/2))/(r.width*.39);let y=(e.clientY-(r.top+r.height/2))/(r.height*.39);const length=Math.hypot(x,y);if(length>1){x/=length;y/=length;}if(Math.hypot(x,y)<.12){x=0;y=0;}joystickRef.current={x,y};setStickVisual({x,y});}}
+        onPointerMove={e=>{if(joystickPointerRef.current!==e.pointerId)return;const r=e.currentTarget.getBoundingClientRect();let x=(e.clientX-(r.left+r.width/2))/(r.width*.39);let y=(e.clientY-(r.top+r.height/2))/(r.height*.39);const length=Math.hypot(x,y);if(length>1){x/=length;y/=length;}if(Math.hypot(x,y)<.12){x=0;y=0;}joystickRef.current={x,y};setStickVisual({x,y});}}
         onPointerUp={e=>{if(joystickPointerRef.current===e.pointerId){joystickPointerRef.current=null;joystickRef.current={x:0,y:0};setStickVisual({x:0,y:0});}}}
         onPointerCancel={e=>{if(joystickPointerRef.current===e.pointerId){joystickPointerRef.current=null;joystickRef.current={x:0,y:0};setStickVisual({x:0,y:0});}}}
-        style={{pointerEvents:"auto",width:116,height:116,borderRadius:"50%",border:"2px solid rgba(255,255,255,.5)",background:"rgba(4,24,18,.38)",backdropFilter:"blur(5px)",position:"relative",touchAction:"none",boxShadow:"0 5px 22px rgba(0,0,0,.22)"}}
-      ><span style={{position:"absolute",width:48,height:48,borderRadius:"50%",left:"50%",top:"50%",transform:`translate(calc(-50% + ${stickVisual.x*34}px),calc(-50% + ${stickVisual.y*34}px))`,background:"linear-gradient(145deg,#19d879,#087a46)",border:"2px solid rgba(255,255,255,.75)",boxShadow:"0 3px 12px rgba(0,0,0,.35)"}} /></div>
+        onLostPointerCapture={()=>{joystickPointerRef.current=null;joystickRef.current={x:0,y:0};setStickVisual({x:0,y:0});}}
+        style={{pointerEvents:"auto",width:132,height:132,borderRadius:"50%",border:"2px solid rgba(255,255,255,.5)",background:"rgba(4,24,18,.38)",backdropFilter:"blur(5px)",position:"relative",touchAction:"none",boxShadow:"0 5px 22px rgba(0,0,0,.22)"}}
+      ><span style={{position:"absolute",width:50,height:50,borderRadius:"50%",left:"50%",top:"50%",transform:`translate(calc(-50% + ${stickVisual.x*42}px),calc(-50% + ${stickVisual.y*42}px))`,background:"linear-gradient(145deg,#19d879,#087a46)",border:"2px solid rgba(255,255,255,.75)",boxShadow:"0 3px 12px rgba(0,0,0,.35)"}} /></div>
       <div style={{pointerEvents:"auto",display:"flex",alignItems:"flex-end",gap:10}}>
         <button type="button" onPointerDown={e=>{e.preventDefault();runRef.current=true;}} onPointerUp={()=>runRef.current=false} onPointerLeave={()=>runRef.current=false} onPointerCancel={()=>runRef.current=false} style={{width:62,height:62,border:0,borderRadius:"50%",background:"rgba(4,61,41,.9)",color:"white",fontWeight:800,touchAction:"none",boxShadow:"0 4px 15px rgba(0,0,0,.25)"}}>🏃</button>
         <button type="button" onPointerDown={e=>{e.preventDefault();jumpRef.current=true;}} style={{width:68,height:68,border:0,borderRadius:"50%",background:"linear-gradient(145deg,#18c978,#087a46)",color:"white",fontWeight:800,touchAction:"none",boxShadow:"0 4px 15px rgba(0,0,0,.3)"}}>⬆️<small style={{display:"block",fontSize:10}}>قفز</small></button>
       </div>
     </div>
-    <div style={{position:"absolute",bottom:12,left:"50%",transform:"translateX(-50%)",padding:"6px 10px",borderRadius:10,background:"rgba(4,20,15,.72)",color:"white",fontSize:11,pointerEvents:"none",whiteSpace:"nowrap"}}>الكمبيوتر: WASD · Shift للجري · اسحب لتدوير الكاميرا</div>
+    <div style={{position:"absolute",bottom:12,left:"50%",transform:"translateX(-50%)",padding:"6px 10px",borderRadius:10,background:"rgba(4,20,15,.72)",color:"white",fontSize:11,pointerEvents:"none",whiteSpace:"nowrap"}}>العصا: تحرّك في الاتجاه المطلوب · اسحب وسط الشاشة لتدوير الكاميرا · الكمبيوتر: WASD و Shift للجري</div>
   </div>;
 }
 
