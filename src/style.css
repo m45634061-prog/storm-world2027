@@ -5157,32 +5157,34 @@ body, .social-app { background-color: var(--storm-bg); }
 }
 
 
-/* STORM WORLD — restore the full desktop page width */
+/* STORM WORLD — final layout correction: use the available desktop width */
 @media (min-width: 701px) {
-  .social-layout.storm-tube-layout {
+  .social-layout.storm-tube-layout,
+  .social-layout.social-layout-no-sidebar {
     display: grid !important;
-    width: calc(100% - 48px) !important;
+    width: calc(100% - 40px) !important;
     max-width: 1800px !important;
-    margin: 24px auto !important;
+    min-width: 0 !important;
+    margin: 22px auto !important;
     padding: 0 !important;
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 0 !important;
+    box-sizing: border-box !important;
   }
 
-  .social-layout.storm-tube-layout > .social-main {
-    display: block !important;
+  .social-layout.storm-tube-layout > .social-main,
+  .social-layout.social-layout-no-sidebar > .social-main,
+  .storm-tube-layout .social-main {
+    display: flex !important;
+    flex-direction: column !important;
     width: 100% !important;
     max-width: none !important;
     min-width: 0 !important;
-    padding-inline: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
   }
 
-  .storm-tube-page {
-    width: 100% !important;
-    max-width: none !important;
-    margin-inline: auto !important;
-  }
-
+  .storm-tube-page,
   .storm-tube-top-actions,
   .storm-stories-section,
   .storm-instagram-reels {
@@ -5191,11 +5193,11 @@ body, .social-app { background-color: var(--storm-bg); }
     box-sizing: border-box !important;
   }
 
+  .storm-stories-section { margin-inline: 0 !important; }
   .storm-instagram-reels {
     align-items: center !important;
-    padding-inline: 16px !important;
+    padding-inline: 18px !important;
   }
-
   .storm-instagram-reel {
     width: min(100%, 760px) !important;
     max-width: 760px !important;
@@ -5204,11 +5206,58 @@ body, .social-app { background-color: var(--storm-bg); }
 
 @media (max-width: 700px) {
   .social-layout.storm-tube-layout,
+  .social-layout.social-layout-no-sidebar,
   .social-layout.storm-tube-layout > .social-main,
   .storm-tube-page,
+  .storm-tube-top-actions,
+  .storm-stories-section,
   .storm-instagram-reels {
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
     box-sizing: border-box !important;
   }
+}
+
+/* Keep the story creation circle visible and clickable */
+.storm-stories-row > .storm-story-add {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex: 0 0 66px !important;
+  width: 66px !important;
+  min-width: 66px !important;
+  min-height: 78px !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  color: #e8f7ef !important;
+  background: transparent !important;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+.storm-stories-row > .storm-story-add .storm-story-add-icon {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex: 0 0 58px !important;
+  width: 58px !important;
+  height: 58px !important;
+  place-items: center !important;
+  border: 2px solid #10B981 !important;
+  border-radius: 50% !important;
+  color: #10B981 !important;
+  background: #102c20 !important;
+  font-size: 30px !important;
+  line-height: 1 !important;
+}
+.storm-stories-row > .storm-story-add small {
+  display: block !important;
+  color: #e8f7ef !important;
+  font-size: 11px !important;
+  line-height: 1.4 !important;
 }
