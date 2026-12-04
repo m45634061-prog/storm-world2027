@@ -1485,7 +1485,7 @@ function App() {
           <footer>© 2027 Storm World — شبكة عالم العاصفة</footer>
         </>
       ) : (
-        <div className={`social-app ${theme === "light" ? "theme-light" : ""}`}>
+        <div className={`social-app ${theme === "light" ? "theme-light" : ""} ${["community", "messages"].includes(activeTab) ? "is-fullscreen-messaging" : ""}`}>
           <header className="social-header">
             <div className="header-brand-box">
               <img src="/storm-logo.jpg" alt="Storm World" className="logo" />
