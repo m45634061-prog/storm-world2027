@@ -77,8 +77,8 @@ function StormCityWorld() {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#9bc9d0");
-    scene.fog = new THREE.Fog("#9bc9d0", 48, 145);
-    const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 220);
+    scene.fog = new THREE.Fog("#9bc9d0", 110, 560);
+const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 700);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     renderer.shadowMap.enabled = true;
