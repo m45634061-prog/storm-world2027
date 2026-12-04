@@ -2728,7 +2728,16 @@ function App() {
             <div className="storm-cloud-player-frame-wrap">
               <iframe key={activeStormCloudItem.id} src={(() => { try { return normalizeStormCloudUrl(activeStormCloudItem.url); } catch { return "about:blank"; } })()} title={activeStormCloudItem.name} allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
             </div>
-            <footer>إذا رفض الموقع الظهور هنا، فهذا بسبب إعدادات الحماية الخاصة به. أغلق النافذة للعودة إلى Storm Cloud.</footer>
+            <footer className="storm-cloud-embed-help">
+              <span>إذا ظهرت رسالة مثل «الموقع لا يسمح بالاتصال»، فهذا يعني أن الموقع يمنع عرضه داخل Storm Cloud.</span>
+              <a
+                href={(() => { try { return normalizeStormCloudUrl(activeStormCloudItem.url); } catch { return "#"; } })()}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                فتح الموقع في نافذة جديدة ↗
+              </a>
+            </footer>
           </section>
         </div>
       )}
