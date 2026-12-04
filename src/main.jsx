@@ -4,6 +4,7 @@ import { createStormCityExpansion } from "../stormCityExpansion.js";
 import { createRoot } from "react-dom/client";
 import { supabase } from "./supabase";
 import "./style.css";
+
 const categories = [
   "الكل",
   "الفيزياء",
@@ -77,8 +78,8 @@ function StormCityWorld() {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#9bc9d0");
-    scene.fog = new THREE.Fog("#9bc9d0", 110, 560);
-const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 700);
+    scene.fog = new THREE.Fog("#9bc9d0", 48, 145);
+    const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 220);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     renderer.shadowMap.enabled = true;
@@ -415,14 +416,23 @@ const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 700);
     }
 
     // --- End of expanded STORM CITY environment ---
-const cityExpansion = createStormCityExpansion(scene, {
-  offsetX: 300
-});
 
-const allBuildingColliders = [
-  ...buildingColliders,
-  ...cityExpansion.buildingColliders
-];
+    // Eastern district: a separate, animated neighbourhood connected to the main city.
+    const cityExpansion = createStormCityExpansion(scene);
+    cityExpansion.world.position.x = 300;
+    const connectorRoadMat = new THREE.MeshStandardMaterial({ color: 0x30383b, roughness: .92 });
+    const connectorSidewalkMat = new THREE.MeshStandardMaterial({ color: 0xb8b9ad, roughness: 1 });
+    const connectorRoad = new THREE.Mesh(new THREE.BoxGeometry(126, .12, 10), connectorRoadMat);
+    connectorRoad.position.set(113, .06, 0); connectorRoad.receiveShadow = true; scene.add(connectorRoad);
+    for (const side of [-1, 1]) {
+      const pavement = new THREE.Mesh(new THREE.BoxGeometry(126, .18, 2.2), connectorSidewalkMat);
+      pavement.position.set(113, .09, side * 6.1); pavement.receiveShadow = true; scene.add(pavement);
+    }
+    const connectorLineMat = new THREE.MeshStandardMaterial({ color: 0xe8dfaa, roughness: .8 });
+    for (let x = 58; x < 171; x += 9) {
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(4.2, .025, .13), connectorLineMat);
+      dash.position.set(x, .135, 0); scene.add(dash);
+    }
 
     // A polished, human-proportioned STORM resident in a tailored suit.
     const avatar = new THREE.Group();
@@ -543,39 +553,34 @@ const allBuildingColliders = [
       if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"," ","e","E"].includes(e.key)) keys.add(e.key.toLowerCase());
     };
     const onKeyUp=e=>keys.delete(e.key.toLowerCase());
-const onMouseDown=e=>{
-  if(e.button!==0)return;
-  dragging=true;
-  lastX=e.clientX;
-  lastY=e.clientY;
-  renderer.domElement.style.cursor="grabbing";
-};
-
-const onMouseMove=e=>{
-  if(!dragging)return;
-  cameraYaw+=(e.clientX-lastX)*.009;
-  cameraPitch=THREE.MathUtils.clamp(
-    cameraPitch+(e.clientY-lastY)*.005,
-    -.12,.82
-  );
-  lastX=e.clientX;
-  lastY=e.clientY;
-};
-
-const onMouseUp=()=>{
-  dragging=false;
-  renderer.domElement.style.cursor="grab";
-};
-    const onWheel=e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.7,4.5,12);};
+    // Mouse camera: hold LEFT button and drag. No pointer lock; cursor remains available.
+    const onPointerDown=e=>{
+      if(e.pointerType !== "mouse" || e.button !== 0) return;
+      dragging=true; lastX=e.clientX; lastY=e.clientY;
+      renderer.domElement.style.cursor="grabbing";
+      e.preventDefault();
+    };
+    const onPointerMove=e=>{
+      if(!dragging) return;
+      const dx=e.clientX-lastX, dy=e.clientY-lastY;
+      cameraYaw += dx*.009;
+      cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.005,-.12,.82);
+      lastX=e.clientX; lastY=e.clientY;
+    };
+    const onPointerUp=()=>{dragging=false;renderer.domElement.style.cursor="grab";};
+    const onWheel=e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.7,4.2,15);};
     window.addEventListener("keydown",onKeyDown); window.addEventListener("keyup",onKeyUp);
-    renderer.domElement.addEventListener("pointerdown",onPointerDown); window.addEventListener("pointermove",onPointerMove); window.addEventListener("pointerup",onPointerUp); renderer.domElement.addEventListener("wheel",onWheel);
+    renderer.domElement.addEventListener("pointerdown",onPointerDown);
+    window.addEventListener("pointermove",onPointerMove);
+    window.addEventListener("pointerup",onPointerUp);
+    window.addEventListener("pointercancel",onPointerUp);
+    renderer.domElement.addEventListener("wheel",onWheel,{passive:true});
 
     const resize=()=>{const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};
     const observer=new ResizeObserver(resize); observer.observe(host); resize();
     let frame=0, previous=0;
     const animate=now=>{
       frame=requestAnimationFrame(animate); const dt=Math.min((now-previous)/1000||0,.04); previous=now;
-      cityExpansion.update(dt, now / 1000);
       if (cameraResetRef.current) { cameraYaw = 0; cameraPitch = 0.22; cameraDistance = 7; cameraResetRef.current = false; }
       let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0)-joystickRef.current.y;
       let sideways=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystickRef.current.x;
@@ -583,11 +588,11 @@ const onMouseUp=()=>{
       if(moveLength>1){forward/=moveLength;sideways/=moveLength;}
       const moving=moveLength>.08;
       const sprinting=runRef.current||keys.has("shift");
-      const speed=sprinting?7.2:3.8;
+      const speed=sprinting?10.5:5.8;
       const angle=cameraYaw;
       const desiredX=moving?((sideways*Math.cos(angle))+(forward*Math.sin(angle)))*speed:0;
       const desiredZ=moving?((sideways*Math.sin(angle))-(forward*Math.cos(angle)))*speed:0;
-      const smoothing=1-Math.exp(-(moving?11:15)*dt);
+      const smoothing=1-Math.exp(-(moving?20:18)*dt);
       moveVelocity.x=THREE.MathUtils.lerp(moveVelocity.x,desiredX,smoothing);
       moveVelocity.z=THREE.MathUtils.lerp(moveVelocity.z,desiredZ,smoothing);
       let nextX = avatar.position.x + moveVelocity.x * dt;
@@ -605,7 +610,7 @@ const onMouseUp=()=>{
         }
       } else {
         nextX = THREE.MathUtils.clamp(nextX, -62, 435);
-nextZ = THREE.MathUtils.clamp(nextZ, -145, 145);
+        nextZ = THREE.MathUtils.clamp(nextZ, -145, 145);
         nearbyEntrance = -1;
         for (let i = 0; i < cityEntrances.length; i++) {
           const entrance = cityEntrances[i];
@@ -620,16 +625,17 @@ nextZ = THREE.MathUtils.clamp(nextZ, -145, 145);
           setHint(`أنت داخل ${room.name} · اقترب من الباب واضغط E للخروج`);
         }
         // Solid building collision: the resident cannot walk through walls.
-for (const block of allBuildingColliders) {
+        for (const block of buildingColliders) {
           const penetrationX = block.halfW + .62 - Math.abs(nextX - block.x);
           const penetrationZ = block.halfD + .62 - Math.abs(nextZ - block.z);
           if (penetrationX > 0 && penetrationZ > 0) {
             if (penetrationX < penetrationZ) nextX = avatar.position.x;
             else nextZ = avatar.position.z;
-           moveVelocity.multiplyScalar(.12);
-}
-}
-}
+            moveVelocity.multiplyScalar(.12);
+          }
+        }
+      }
+      cityExpansion.update(dt);
       interactRef.current = false;
       avatar.position.x = nextX;
       avatar.position.z = nextZ;
@@ -648,12 +654,12 @@ for (const block of allBuildingColliders) {
       const horizontalDistance=cameraDistance*Math.cos(cameraPitch);
       cameraPosition.set(target.x+Math.sin(cameraYaw)*horizontalDistance, target.y+cameraDistance*Math.sin(cameraPitch)+.65, target.z+Math.cos(cameraYaw)*horizontalDistance);
       cameraLook.copy(target);
-      camera.position.lerp(cameraPosition,1-Math.exp(-8*dt));
+      camera.position.lerp(cameraPosition,1-Math.exp(-16*dt));
       camera.lookAt(cameraLook);
       renderer.render(scene,camera);
     };
     frame=requestAnimationFrame(animate);
-    return ()=>{document.body.style.overflow=previousBodyOverflow;document.documentElement.style.overflow=previousHtmlOverflow;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp);window.removeEventListener("pointermove",onPointerMove);window.removeEventListener("pointerup",onPointerUp);renderer.domElement.removeEventListener("pointerdown",onPointerDown);renderer.domElement.removeEventListener("wheel",onWheel);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement);};
+    return ()=>{document.body.style.overflow=previousBodyOverflow;document.documentElement.style.overflow=previousHtmlOverflow;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp);window.removeEventListener("pointermove",onPointerMove);window.removeEventListener("pointerup",onPointerUp);window.removeEventListener("pointercancel",onPointerUp);renderer.domElement.removeEventListener("pointerdown",onPointerDown);renderer.domElement.removeEventListener("wheel",onWheel);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement);};
   }, []);
 
   return <div className="storm-city-world-wrap" style={{position:"relative",width:"100%",height:"100%",minHeight:0,flex:"1 1 auto",overflow:"hidden",borderRadius:0,border:0,background:"#9bc9d0",boxShadow:"none"}}>
