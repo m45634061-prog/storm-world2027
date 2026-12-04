@@ -1543,6 +1543,7 @@ const [stormAiRole, setStormAiRole] = useState("");
                 ["messages", "✉️ الرسائل"],
                 ["stormbooks", "📚 StormBooks"],
                 ["stormcloud", "☁️ Storm Cloud"],
+          ...(stormAiAccess ? [["stormai", "🏢 STORM AI"]] : []),
               ].map(([tab, label]) => (
                 <button
                   type="button"
