@@ -5623,3 +5623,180 @@ body, .social-app { background-color: var(--storm-bg); }
   }
   .storm-cloud-embed-help a{min-height:29px;font-size:10px}
 }
+/* STORM WORLD - FULL SCREEN MESSAGING */
+
+.social-app.is-fullscreen-messaging {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
+  padding: 0;
+  overflow: hidden;
+}
+
+.social-app.is-fullscreen-messaging > .social-header {
+  display: none !important;
+}
+
+.social-app.is-fullscreen-messaging > .social-layout {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  display: block;
+}
+
+.social-app.is-fullscreen-messaging .social-main {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.social-app.is-fullscreen-messaging .community-chat-page,
+.social-app.is-fullscreen-messaging .direct-messages-page {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  gap: 10px;
+  padding: 14px clamp(12px, 2.4vw, 30px) 16px;
+}
+
+.messaging-back-button {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 15px;
+  color: #c9f7dc;
+  background: rgba(20, 68, 45, .72);
+  border: 1px solid rgba(53, 205, 128, .35);
+  border-radius: 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.messaging-back-button span {
+  color: #55e49b;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.messaging-back-button:hover {
+  background: rgba(27, 105, 66, .8);
+}
+
+.social-app.is-fullscreen-messaging .community-chat-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 16px;
+}
+
+.social-app.is-fullscreen-messaging .community-chat-messages {
+  height: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.social-app.is-fullscreen-messaging .direct-messages-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.social-app.is-fullscreen-messaging .direct-people-panel,
+.social-app.is-fullscreen-messaging .direct-conversation-panel {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.social-app.is-fullscreen-messaging .direct-people-panel,
+.social-app.is-fullscreen-messaging .direct-conversation-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.social-app.is-fullscreen-messaging .direct-people-list {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.social-app.is-fullscreen-messaging .direct-chat-messages {
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 auto;
+}
+
+.social-app.is-fullscreen-messaging .direct-welcome-state {
+  flex: 1;
+}
+
+.social-app.is-fullscreen-messaging.theme-light .messaging-back-button {
+  color: #174a32;
+  background: #e9f8ef;
+  border-color: #b9e8ca;
+}
+
+@media (max-width: 700px) {
+  .social-app.is-fullscreen-messaging .community-chat-page,
+  .social-app.is-fullscreen-messaging .direct-messages-page {
+    padding: 9px 8px max(9px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .messaging-back-button {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 11px;
+  }
+
+  .social-app.is-fullscreen-messaging .community-chat-heading p,
+  .social-app.is-fullscreen-messaging .direct-messages-heading p {
+    display: none;
+  }
+
+  .social-app.is-fullscreen-messaging .direct-messages-layout {
+    grid-template-columns: minmax(105px, .72fr) minmax(0, 1.5fr);
+    border-radius: 12px;
+  }
+
+  .social-app.is-fullscreen-messaging .direct-person {
+    gap: 6px;
+    padding: 9px 5px;
+  }
+
+  .social-app.is-fullscreen-messaging .direct-person-avatar {
+    width: 31px;
+    height: 31px;
+    flex-basis: 31px;
+    border-radius: 10px;
+  }
+
+  .social-app.is-fullscreen-messaging .direct-person-details strong {
+    font-size: 10px;
+  }
+
+  .social-app.is-fullscreen-messaging .direct-person-details small {
+    font-size: 9px;
+  }
+
+  .social-app.is-fullscreen-messaging .direct-conversation-header {
+    gap: 7px;
+    padding: 10px 8px;
+  }
+
+  .social-app.is-fullscreen-messaging .direct-private-label {
+    display: none;
+  }
+
+  .social-app.is-fullscreen-messaging .direct-chat-messages {
+    padding: 10px 8px;
+  }
+}
