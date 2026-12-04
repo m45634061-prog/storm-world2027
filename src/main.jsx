@@ -15,6 +15,35 @@ const categories = [
   "الرياضيات",
 ];
 
+function normalizeStormCloudUrl(value = "") {
+  let input = String(value).trim().replace(/\s+/g, "");
+  if (!input) throw new Error("empty-url");
+
+  // Remove duplicated protocol prefixes such as https://https://example.com.
+  input = input.replace(/^(https?:\/\/)+(https?:\/\/)/i, "$2");
+
+  // Repair a missing slash in the scheme and add HTTPS when it is omitted.
+  if (/^https?:\/[^/]/i.test(input)) {
+    input = input.replace(/^https?:\//i, (match) => `${match.slice(0, -1)}//`);
+  } else if (/^https?:[^/]/i.test(input)) {
+    input = input.replace(/^https?:/i, (match) => `${match}//`);
+  }
+  if (!/^https?:\/\//i.test(input)) input = `https://${input}`;
+
+  let parsed = new URL(input);
+
+  // Repair legacy entries where the duplicated scheme was interpreted as a hostname.
+  if (/^https?$/i.test(parsed.hostname) && parsed.pathname.startsWith("//")) {
+    const repaired = `${parsed.protocol}//${parsed.pathname.slice(2)}${parsed.search}${parsed.hash}`;
+    parsed = new URL(repaired);
+  }
+
+  if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || /^https?$/i.test(parsed.hostname)) {
+    throw new Error("invalid-url");
+  }
+  return parsed.href;
+}
+
 function getPostLinkPreview(content = "") {
   const match = content.match(/https?:\/\/[^\s<>()]+/i);
   if (!match) return null;
@@ -130,7 +159,11 @@ function App() {
   function openStormCloudForm(item = null) {
     setEditingStormCloudId(item?.id || null);
     setStormCloudName(item?.name || "");
-    setStormCloudUrl(item?.url || "https://");
+    let editableUrl = item?.url || "https://";
+    if (item?.url) {
+      try { editableUrl = normalizeStormCloudUrl(item.url); } catch { /* keep the saved value editable */ }
+    }
+    setStormCloudUrl(editableUrl);
     setStormCloudType(item?.type || "game");
     setIsStormCloudFormOpen(true);
   }
@@ -143,10 +176,9 @@ function App() {
       showToast("اكتب اسم اللعبة أو الموقع أولاً.", "error");
       return;
     }
-    let parsedUrl;
+    let normalizedUrl;
     try {
-      parsedUrl = new URL(cleanUrl);
-      if (!["http:", "https:"].includes(parsedUrl.protocol)) throw new Error("protocol");
+      normalizedUrl = normalizeStormCloudUrl(cleanUrl);
     } catch {
       showToast("الرابط غير صالح. استخدم رابطاً يبدأ بـ https:// أو http://", "error");
       return;
@@ -154,7 +186,7 @@ function App() {
     const item = {
       id: editingStormCloudId || `cloud-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: cleanName,
-      url: parsedUrl.href,
+      url: normalizedUrl,
       type: stormCloudType,
     };
     setStormCloudItems((current) => editingStormCloudId
@@ -2694,7 +2726,7 @@ function App() {
               <button type="button" className="storm-cloud-player-close" onClick={() => setActiveStormCloudItem(null)} aria-label="إغلاق">×</button>
             </header>
             <div className="storm-cloud-player-frame-wrap">
-              <iframe key={activeStormCloudItem.id} src={activeStormCloudItem.url} title={activeStormCloudItem.name} allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+              <iframe key={activeStormCloudItem.id} src={(() => { try { return normalizeStormCloudUrl(activeStormCloudItem.url); } catch { return "about:blank"; } })()} title={activeStormCloudItem.name} allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
             </div>
             <footer>إذا رفض الموقع الظهور هنا، فهذا بسبب إعدادات الحماية الخاصة به. أغلق النافذة للعودة إلى Storm Cloud.</footer>
           </section>
