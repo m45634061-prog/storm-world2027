@@ -1515,33 +1515,7 @@ function App() {
             </div>
           </header>
 
-          <div className={`social-layout ${activeTab === "reels" ? "storm-tube-layout" : ""}`}>
-            <aside className="social-sidebar">
-              <section className="sidebar-card">
-                <h3>✨ تعرّف على أعضاء المجتمع</h3>
-                <p>اكتشف الأعضاء وشاركهم اهتماماتك العلمية.</p>
-                <button onClick={() => setActiveTab("community")}>
-                  اكتشف المجتمع
-                </button>
-              </section>
-
-              <section className="sidebar-card">
-                <h3>💬 دردشة المجتمع</h3>
-                <p>مساحة واحدة تجمع أعضاء Storm World.</p>
-                <button onClick={() => setActiveTab("community")}>
-                  ادخل الدردشة
-                </button>
-              </section>
-
-              <section className="sidebar-card sidebar-rules">
-                <h3>🛡️ هنا نحترم بعضنا</h3>
-                <p>
-                  كل سؤال مهم، وكل مستوى مرحب به. نحافظ على مكان آمن للجميع.
-                </p>
-                <span>اقرأ قواعد المجتمع</span>
-              </section>
-            </aside>
-
+          <div className={`social-layout social-layout-no-sidebar ${activeTab === "reels" ? "storm-tube-layout" : ""}`}>
             <section className="social-main">
               {activeTab === "home" ? (
                 <>
@@ -1590,26 +1564,6 @@ function App() {
                     <span>ما الذي يدور في عقلك العلمي اليوم؟</span>
                     <strong>✏️</strong>
                   </button>
-
-                  <section className="storm-feature-card">
-                    <div className="storm-feature-top">
-                      <span className="storm-tag">♨ مجتمع Storm World</span>
-                      <span className="storm-tag">قراءة</span>
-                    </div>
-                    <h2>مستعد لاختبار ذكائك؟</h2>
-                    <p>
-                      شارك أفكارك العلمية، وتعرّف على اكتشافات الآخرين
-                      في الفيزياء والرياضيات والعلوم.
-                    </p>
-                    <div className="storm-feature-empty">
-                      <strong>🌱 لا يوجد تحدٍ منشور حالياً</strong>
-                      <p>ستظهر التحديات والأنشطة هنا عند إضافتها.</p>
-                    </div>
-                    <div className="storm-feature-footer">
-                      ✨ نقاط XP ومستويات
-                      <span>🔥 سلسلة تفاعل مرنة</span>
-                    </div>
-                  </section>
 
                   <div className="science-categories">
                     {categories.map((category) => (
