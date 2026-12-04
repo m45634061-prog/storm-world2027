@@ -543,9 +543,29 @@ const allBuildingColliders = [
       if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"," ","e","E"].includes(e.key)) keys.add(e.key.toLowerCase());
     };
     const onKeyUp=e=>keys.delete(e.key.toLowerCase());
-    const onPointerDown=e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);};
-    const onPointerMove=e=>{if(dragging){cameraYaw+=(e.clientX-lastX)*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-lastY)*.004,-.12,.82);lastX=e.clientX;lastY=e.clientY;}};
-    const onPointerUp=()=>dragging=false;
+const onMouseDown=e=>{
+  if(e.button!==0)return;
+  dragging=true;
+  lastX=e.clientX;
+  lastY=e.clientY;
+  renderer.domElement.style.cursor="grabbing";
+};
+
+const onMouseMove=e=>{
+  if(!dragging)return;
+  cameraYaw+=(e.clientX-lastX)*.009;
+  cameraPitch=THREE.MathUtils.clamp(
+    cameraPitch+(e.clientY-lastY)*.005,
+    -.12,.82
+  );
+  lastX=e.clientX;
+  lastY=e.clientY;
+};
+
+const onMouseUp=()=>{
+  dragging=false;
+  renderer.domElement.style.cursor="grab";
+};
     const onWheel=e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.7,4.5,12);};
     window.addEventListener("keydown",onKeyDown); window.addEventListener("keyup",onKeyUp);
     renderer.domElement.addEventListener("pointerdown",onPointerDown); window.addEventListener("pointermove",onPointerMove); window.addEventListener("pointerup",onPointerUp); renderer.domElement.addEventListener("wheel",onWheel);
