@@ -5126,3 +5126,32 @@ body, .social-app { background-color: var(--storm-bg); }
   background: #174633 !important;
   box-shadow: 0 0 0 4px rgba(16,185,129,.16);
 }
+
+
+/* STORM WORLD — restore a spacious full-width STORM TUBE layout */
+@media (min-width: 701px) {
+  .storm-tube-layout {
+    width: min(1600px, 98%) !important;
+    max-width: none !important;
+    margin-inline: auto !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .storm-tube-layout .social-main,
+  .storm-tube-page,
+  .storm-tube-top-actions,
+  .storm-stories-section {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  .storm-instagram-reels {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .storm-instagram-reel {
+    width: min(100%, 560px) !important;
+  }
+}
