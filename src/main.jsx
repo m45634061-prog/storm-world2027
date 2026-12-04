@@ -599,7 +599,7 @@ const allBuildingColliders = [
           setHint(`أنت داخل ${room.name} · اقترب من الباب واضغط E للخروج`);
         }
         // Solid building collision: the resident cannot walk through walls.
-        for (const block of buildingColliders) {
+for (const block of allBuildingColliders)
           const penetrationX = block.halfW + .62 - Math.abs(nextX - block.x);
           const penetrationZ = block.halfD + .62 - Math.abs(nextZ - block.z);
           if (penetrationX > 0 && penetrationZ > 0) {
