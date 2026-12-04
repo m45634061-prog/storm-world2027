@@ -5525,3 +5525,55 @@ body, .social-app { background-color: var(--storm-bg); }
 .theme-light .storm-cloud-empty{background:#f7fcf9;border-color:#b9dfc9}
 @media(max-width:700px){.storm-cloud-page{padding:15px 12px 30px}.storm-cloud-heading{align-items:flex-start;padding:18px 15px;border-radius:17px}.storm-cloud-title-group{gap:11px}.storm-cloud-cloud-icon{width:49px;height:49px;flex-basis:49px;border-radius:14px;font-size:27px}.storm-cloud-title-group h1{font-size:22px}.storm-cloud-title-group p{max-width:220px;font-size:11px;line-height:1.6}.storm-cloud-eyebrow{font-size:8px}.storm-cloud-add-button{height:39px;padding:0 11px;font-size:11px}.storm-cloud-toolbar{align-items:flex-start;flex-direction:column;margin:20px 0 14px}.storm-cloud-filters{gap:6px}.storm-cloud-filters button{min-height:34px;padding:0 10px;font-size:10px}.storm-cloud-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.storm-cloud-card{min-height:143px;padding:11px 6px 8px;border-radius:13px}.storm-cloud-app-icon{width:59px;height:59px;border-radius:16px}.storm-cloud-app-icon img{border-radius:15px;padding:10px}.storm-cloud-open strong{font-size:10px}.storm-cloud-card-actions{top:5px;left:5px;gap:3px}.storm-cloud-card-actions button{width:23px;height:23px;font-size:12px}.storm-cloud-player-overlay{padding:5px}.storm-cloud-player{height:96vh;border-radius:10px}.storm-cloud-player-header{min-height:48px;padding:6px 9px}.storm-cloud-player-header>button:first-child span{font-size:10px}.storm-cloud-player footer{font-size:9px}}
 @media(max-width:380px){.storm-cloud-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.storm-cloud-heading{flex-direction:column}.storm-cloud-add-button{align-self:flex-start}}
+
+/* Storm Cloud: immersive full-screen in-app viewer */
+.storm-cloud-player-overlay{
+  position:fixed;
+  inset:0;
+  z-index:2147483000;
+  display:grid;
+  place-items:stretch;
+  padding:0;
+  background:#050907;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.storm-cloud-player{
+  width:100%;
+  max-width:none;
+  height:100vh;
+  height:100dvh;
+  max-height:none;
+  min-height:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+.storm-cloud-player-header{
+  flex:0 0 auto;
+  min-height:56px;
+  padding-top:max(8px,env(safe-area-inset-top));
+  padding-right:max(14px,env(safe-area-inset-right));
+  padding-left:max(14px,env(safe-area-inset-left));
+}
+.storm-cloud-player-frame-wrap{
+  flex:1 1 auto;
+  min-height:0;
+  width:100%;
+  overflow:hidden;
+}
+.storm-cloud-player-frame-wrap iframe{
+  width:100%;
+  height:100%;
+  min-height:100%;
+  border:0;
+}
+.storm-cloud-player footer{
+  flex:0 0 auto;
+  padding:6px 12px max(6px,env(safe-area-inset-bottom));
+}
+@media(max-width:700px){
+  .storm-cloud-player-overlay{padding:0}
+  .storm-cloud-player{width:100%;height:100vh;height:100dvh;border-radius:0}
+  .storm-cloud-player-header{min-height:50px;padding-right:max(9px,env(safe-area-inset-right));padding-left:max(9px,env(safe-area-inset-left))}
+}
