@@ -606,10 +606,10 @@ for (const block of allBuildingColliders) {
           if (penetrationX > 0 && penetrationZ > 0) {
             if (penetrationX < penetrationZ) nextX = avatar.position.x;
             else nextZ = avatar.position.z;
-            moveVelocity.multiplyScalar(.12);
-          }
-        }
-      }
+           moveVelocity.multiplyScalar(.12);
+}
+}
+}
       interactRef.current = false;
       avatar.position.x = nextX;
       avatar.position.z = nextZ;
