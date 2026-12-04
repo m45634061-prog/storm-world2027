@@ -1320,8 +1320,7 @@ function App() {
             <div className="nav-links">
               <a href="/">الرئيسية</a>
               <a href="#community">المجتمع</a>
-              <a href="#science">العلوم</a>
-              <a href="#innovation">الابتكار</a>
+              <a href="#storm-cloud">Storm Cloud ☁️</a>
             </div>
 
             <div className="nav-actions">
@@ -1402,8 +1401,7 @@ function App() {
                 ["community", "🌐 المجتمع"],
                 ["messages", "✉️ الرسائل"],
                 ["stormbooks", "📚 StormBooks"],
-                ["science", "🔬 العلوم"],
-                ["innovation", "🚀 الابتكار"],
+                ["stormcloud", "☁️ Storm Cloud"],
               ].map(([tab, label]) => (
                 <button
                   type="button"
@@ -1421,10 +1419,9 @@ function App() {
               <button type="button" className={activeTab === "home" ? "active" : ""} onClick={() => setActiveTab("home")}><span>⌂</span><small>الرئيسية</small></button>
               <button type="button" className={activeTab === "community" ? "active" : ""} onClick={() => setActiveTab("community")}><span>◎</span><small>المجتمع</small></button>
               <button type="button" className="mobile-nav-add" onClick={openContentTypeChooser} aria-label="إضافة منشور"><span>＋</span><small>إضافة</small></button>
-              <button type="button" className={activeTab === "science" ? "active" : ""} onClick={() => setActiveTab("science")}><span>⚛</span><small>العلوم</small></button>
               <button type="button" className={activeTab === "messages" ? "active" : ""} onClick={() => setActiveTab("messages")}><span>✉</span><small>الرسائل</small></button>
               <button type="button" className={activeTab === "stormbooks" ? "active" : ""} onClick={() => setActiveTab("stormbooks")}><span>▤</span><small>المكتبة</small></button>
-              <button type="button" className={activeTab === "innovation" ? "active" : ""} onClick={() => setActiveTab("innovation")}><span>🚀</span><small>الابتكار</small></button>
+              <button type="button" className={activeTab === "stormcloud" ? "active" : ""} onClick={() => setActiveTab("stormcloud")}><span>☁️</span><small>Storm Cloud</small></button>
             </nav>
 
             <div className="header-controls">
@@ -2044,14 +2041,10 @@ function App() {
               ) : (
                 <section className="coming-soon">
                   <h2>
-                    {activeTab === "community"
-                      ? "🌐 المجتمع"
-                      : activeTab === "science"
-                      ? "🔬 العلوم"
-                      : "🚀 الابتكار"}
+                    {activeTab === "community" ? "🌐 المجتمع" : "☁️ Storm Cloud"}
                   </h2>
                   <p>
-                    هذا القسم قيد التجهيز. سنضيف وظائفه في المرحلة القادمة.
+مساحتك الخاصة لتجميع ألعابك ومواقعك وأدواتك المفضلة داخل Storm World.
                   </p>
                   <button onClick={() => setActiveTab("home")}>
                     العودة إلى الرئيسية
