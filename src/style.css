@@ -5155,3 +5155,60 @@ body, .social-app { background-color: var(--storm-bg); }
     width: min(100%, 560px) !important;
   }
 }
+
+
+/* STORM WORLD — restore the full desktop page width */
+@media (min-width: 701px) {
+  .social-layout.storm-tube-layout {
+    display: grid !important;
+    width: calc(100% - 48px) !important;
+    max-width: 1800px !important;
+    margin: 24px auto !important;
+    padding: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+  }
+
+  .social-layout.storm-tube-layout > .social-main {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    padding-inline: 0 !important;
+  }
+
+  .storm-tube-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin-inline: auto !important;
+  }
+
+  .storm-tube-top-actions,
+  .storm-stories-section,
+  .storm-instagram-reels {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+  }
+
+  .storm-instagram-reels {
+    align-items: center !important;
+    padding-inline: 16px !important;
+  }
+
+  .storm-instagram-reel {
+    width: min(100%, 760px) !important;
+    max-width: 760px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .social-layout.storm-tube-layout,
+  .social-layout.storm-tube-layout > .social-main,
+  .storm-tube-page,
+  .storm-instagram-reels {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
