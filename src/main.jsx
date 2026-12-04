@@ -87,6 +87,21 @@ function App() {
   const [showLibraryUpload, setShowLibraryUpload] = useState(false);
   const [librarySearch, setLibrarySearch] = useState("");
   const [selectedLibraryItem, setSelectedLibraryItem] = useState(null);
+  const [stormCloudItems, setStormCloudItems] = useState(() => {
+    try {
+      const saved = localStorage.getItem("storm-cloud-items");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [stormCloudFilter, setStormCloudFilter] = useState("all");
+  const [isStormCloudFormOpen, setIsStormCloudFormOpen] = useState(false);
+  const [editingStormCloudId, setEditingStormCloudId] = useState(null);
+  const [stormCloudName, setStormCloudName] = useState("");
+  const [stormCloudUrl, setStormCloudUrl] = useState("");
+  const [stormCloudType, setStormCloudType] = useState("game");
+  const [activeStormCloudItem, setActiveStormCloudItem] = useState(null);
 
   const [chatMessages, setChatMessages] = useState([]);
   const [chatDraft, setChatDraft] = useState("");
@@ -103,6 +118,59 @@ function App() {
   const [directLoading, setDirectLoading] = useState(false);
   const [directSending, setDirectSending] = useState(false);
   const [directError, setDirectError] = useState("");
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("storm-cloud-items", JSON.stringify(stormCloudItems));
+    } catch {
+      showToast("تعذّر حفظ روابط Storm Cloud على هذا المتصفح.", "error");
+    }
+  }, [stormCloudItems]);
+
+  function openStormCloudForm(item = null) {
+    setEditingStormCloudId(item?.id || null);
+    setStormCloudName(item?.name || "");
+    setStormCloudUrl(item?.url || "https://");
+    setStormCloudType(item?.type || "game");
+    setIsStormCloudFormOpen(true);
+  }
+
+  function saveStormCloudItem(event) {
+    event.preventDefault();
+    const cleanName = stormCloudName.trim();
+    const cleanUrl = stormCloudUrl.trim();
+    if (!cleanName) {
+      showToast("اكتب اسم اللعبة أو الموقع أولاً.", "error");
+      return;
+    }
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(cleanUrl);
+      if (!["http:", "https:"].includes(parsedUrl.protocol)) throw new Error("protocol");
+    } catch {
+      showToast("الرابط غير صالح. استخدم رابطاً يبدأ بـ https:// أو http://", "error");
+      return;
+    }
+    const item = {
+      id: editingStormCloudId || `cloud-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: cleanName,
+      url: parsedUrl.href,
+      type: stormCloudType,
+    };
+    setStormCloudItems((current) => editingStormCloudId
+      ? current.map((entry) => entry.id === editingStormCloudId ? item : entry)
+      : [item, ...current]);
+    setIsStormCloudFormOpen(false);
+    setEditingStormCloudId(null);
+    showToast(editingStormCloudId ? "تم تعديل العنصر." : "تمت إضافة العنصر إلى Storm Cloud.");
+  }
+
+  function deleteStormCloudItem(item) {
+    if (!window.confirm(`هل تريد حذف «${item.name}» من Storm Cloud؟`)) return;
+    setStormCloudItems((current) => current.filter((entry) => entry.id !== item.id));
+    if (activeStormCloudItem?.id === item.id) setActiveStormCloudItem(null);
+    showToast("تم حذف العنصر.");
+  }
 
   function showToast(text, type = "success") {
     if (!text) return;
@@ -2028,6 +2096,60 @@ function App() {
                   </div>
                   {directError && !selectedChatUser && <p className="direct-error">{directError}</p>}
                 </section>
+              ) : activeTab === "stormcloud" ? (
+                <section className="storm-cloud-page" dir="rtl">
+                  <div className="storm-cloud-heading">
+                    <div className="storm-cloud-title-group">
+                      <span className="storm-cloud-cloud-icon">☁️</span>
+                      <div>
+                        <span className="storm-cloud-eyebrow">YOUR DIGITAL SPACE</span>
+                        <h1>Storm Cloud</h1>
+                        <p>كل ألعابك ومواقعك وأدواتك في مكان واحد داخل Storm World.</p>
+                      </div>
+                    </div>
+                    <button type="button" className="storm-cloud-add-button" onClick={() => openStormCloudForm()}>
+                      <span>＋</span> إضافة رابط
+                    </button>
+                  </div>
+
+                  <div className="storm-cloud-toolbar">
+                    <div className="storm-cloud-filters" role="tablist" aria-label="تصنيف العناصر">
+                      <button type="button" className={stormCloudFilter === "all" ? "active" : ""} onClick={() => setStormCloudFilter("all")}>الكل <span>{stormCloudItems.length}</span></button>
+                      <button type="button" className={stormCloudFilter === "game" ? "active" : ""} onClick={() => setStormCloudFilter("game")}>🎮 الألعاب</button>
+                      <button type="button" className={stormCloudFilter === "site" ? "active" : ""} onClick={() => setStormCloudFilter("site")}>🌐 المواقع والأدوات</button>
+                    </div>
+                    <span className="storm-cloud-count">{stormCloudItems.length} عنصر</span>
+                  </div>
+
+                  {stormCloudItems.filter((item) => stormCloudFilter === "all" || item.type === stormCloudFilter).length === 0 ? (
+                    <div className="storm-cloud-empty">
+                      <div className="storm-cloud-empty-icon">☁️</div>
+                      <h2>{stormCloudItems.length === 0 ? "مساحتك جاهزة!" : "لا توجد عناصر في هذا التصنيف"}</h2>
+                      <p>{stormCloudItems.length === 0 ? "أضف أول لعبة أو موقع، وسيظهر هنا مثل تطبيقات هاتفك." : "جرّب تصنيفاً آخر أو أضف عنصراً جديداً."}</p>
+                      <button type="button" onClick={() => openStormCloudForm()}>＋ أضف أول رابط</button>
+                    </div>
+                  ) : (
+                    <div className="storm-cloud-grid">
+                      {stormCloudItems.filter((item) => stormCloudFilter === "all" || item.type === stormCloudFilter).map((item) => (
+                        <article className="storm-cloud-card" key={item.id}>
+                          <button type="button" className="storm-cloud-open" onClick={() => setActiveStormCloudItem(item)} aria-label={`فتح ${item.name} داخل Storm Cloud`}>
+                            <span className="storm-cloud-app-icon">
+                              <span>{item.type === "game" ? "🎮" : "🌐"}</span>
+                              <img src={`https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(item.url)}&sz=128`} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+                            </span>
+                            <strong title={item.name}>{item.name}</strong>
+                            <small>{item.type === "game" ? "لعبة" : "موقع / أداة"}</small>
+                          </button>
+                          <div className="storm-cloud-card-actions">
+                            <button type="button" onClick={() => openStormCloudForm(item)} aria-label={`تعديل ${item.name}`} title="تعديل">✎</button>
+                            <button type="button" onClick={() => deleteStormCloudItem(item)} aria-label={`حذف ${item.name}`} title="حذف">⌫</button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                  <p className="storm-cloud-storage-note">🔒 تُحفظ روابطك في هذا المتصفح على هذا الجهاز.</p>
+                </section>
               ) : activeTab === "profile" ? (
                 <section className="profile-card">
                   <div className="post-avatar large">🌩️</div>
@@ -2534,6 +2656,48 @@ function App() {
         <div className={`storm-toast ${toast.type === "error" ? "is-error" : "is-success"}`} role="status" aria-live="polite">
           <span>{toast.type === "error" ? "!" : "✓"}</span><p>{toast.text}</p>
           <button type="button" onClick={() => setToast(null)} aria-label="إغلاق الإشعار">×</button>
+        </div>
+      )}
+
+      {isStormCloudFormOpen && (
+        <div className="storm-cloud-modal-backdrop" onClick={() => setIsStormCloudFormOpen(false)}>
+          <section className="storm-cloud-form-modal" role="dialog" aria-modal="true" aria-labelledby="storm-cloud-form-title" onClick={(event) => event.stopPropagation()}>
+            <header>
+              <div><span>STORM CLOUD</span><h2 id="storm-cloud-form-title">{editingStormCloudId ? "تعديل العنصر" : "إضافة رابط جديد"}</h2></div>
+              <button type="button" onClick={() => setIsStormCloudFormOpen(false)} aria-label="إغلاق">×</button>
+            </header>
+            <form onSubmit={saveStormCloudItem}>
+              <label htmlFor="storm-cloud-name">اسم اللعبة أو الموقع</label>
+              <input id="storm-cloud-name" value={stormCloudName} onChange={(event) => setStormCloudName(event.target.value)} placeholder="مثلاً: لعبة الشطرنج" maxLength={50} required />
+              <label htmlFor="storm-cloud-url">الرابط</label>
+              <input id="storm-cloud-url" type="url" value={stormCloudUrl} onChange={(event) => setStormCloudUrl(event.target.value)} placeholder="https://example.com" required dir="ltr" />
+              <label htmlFor="storm-cloud-type">التصنيف</label>
+              <select id="storm-cloud-type" value={stormCloudType} onChange={(event) => setStormCloudType(event.target.value)}>
+                <option value="game">🎮 لعبة</option>
+                <option value="site">🌐 موقع أو أداة</option>
+              </select>
+              <div className="storm-cloud-form-actions">
+                <button type="button" className="secondary" onClick={() => setIsStormCloudFormOpen(false)}>إلغاء</button>
+                <button type="submit">{editingStormCloudId ? "حفظ التعديلات" : "＋ إضافة إلى Storm Cloud"}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {activeStormCloudItem && (
+        <div className="storm-cloud-player-overlay">
+          <section className="storm-cloud-player" role="dialog" aria-modal="true" aria-label={`مشغل ${activeStormCloudItem.name}`}>
+            <header className="storm-cloud-player-header">
+              <button type="button" onClick={() => setActiveStormCloudItem(null)}>‹ <span>العودة إلى Storm Cloud</span></button>
+              <strong>{activeStormCloudItem.name}</strong>
+              <button type="button" className="storm-cloud-player-close" onClick={() => setActiveStormCloudItem(null)} aria-label="إغلاق">×</button>
+            </header>
+            <div className="storm-cloud-player-frame-wrap">
+              <iframe key={activeStormCloudItem.id} src={activeStormCloudItem.url} title={activeStormCloudItem.name} allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+            </div>
+            <footer>إذا رفض الموقع الظهور هنا، فهذا بسبب إعدادات الحماية الخاصة به. أغلق النافذة للعودة إلى Storm Cloud.</footer>
+          </section>
         </div>
       )}
 
