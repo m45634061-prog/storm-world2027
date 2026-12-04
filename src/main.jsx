@@ -1913,6 +1913,14 @@ function App() {
                 </section>
               ) : activeTab === "community" ? (
                 <section className="community-chat-page">
+                  <button
+  type="button"
+  className="messaging-back-button"
+  onClick={() => setActiveTab("home")}
+>
+  <span>←</span>
+  العودة إلى الصفحة الرئيسية
+</button>
                   <div className="community-chat-heading">
                     <div className="community-chat-title-wrap">
                       <div className="community-chat-heading-icon">💬</div>
