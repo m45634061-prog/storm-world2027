@@ -5454,3 +5454,74 @@ body, .social-app { background-color: var(--storm-bg); }
     right: auto !important;
   }
 }
+
+/* ================================
+   STORM CLOUD — App launcher + embedded viewer
+================================ */
+.storm-cloud-page{width:100%;max-width:1180px;margin:0 auto;padding:28px 24px 42px;color:var(--text,#f1f7f4)}
+.storm-cloud-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 28px;border:1px solid rgba(0,191,98,.22);border-radius:22px;background:linear-gradient(115deg,rgba(0,191,98,.13),rgba(12,35,28,.68) 58%,rgba(12,35,28,.35));box-shadow:0 14px 40px rgba(0,0,0,.12)}
+.storm-cloud-title-group{display:flex;align-items:center;gap:18px;min-width:0}
+.storm-cloud-cloud-icon{width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;border-radius:19px;background:rgba(0,191,98,.14);font-size:35px;border:1px solid rgba(0,191,98,.22)}
+.storm-cloud-eyebrow{display:block;margin-bottom:4px;color:#00bf62;font-size:10px;font-weight:900;letter-spacing:2px}
+.storm-cloud-title-group h1{margin:0;color:inherit;font-size:clamp(24px,4vw,34px);font-weight:900}
+.storm-cloud-title-group p{margin:5px 0 0;color:var(--muted,#a8b9b0);font-size:13px}
+.storm-cloud-add-button{height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;border:0;border-radius:12px;background:#00bf62;color:#062016;font:inherit;font-size:13px;font-weight:900;white-space:nowrap;cursor:pointer;transition:transform .18s,filter .18s}
+.storm-cloud-add-button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.storm-cloud-add-button span{font-size:21px;line-height:1}
+.storm-cloud-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:26px 2px 18px}
+.storm-cloud-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.storm-cloud-filters button{min-height:37px;padding:0 14px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:999px;background:rgba(255,255,255,.035);color:var(--muted,#a8b9b0);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.storm-cloud-filters button.active{border-color:rgba(0,191,98,.5);background:rgba(0,191,98,.13);color:#43d98e}
+.storm-cloud-filters button span{margin-right:5px;color:inherit;opacity:.8}
+.storm-cloud-count{color:var(--muted,#8da398);font-size:11px;white-space:nowrap}
+.storm-cloud-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:14px}
+.storm-cloud-card{position:relative;min-width:0;min-height:166px;padding:14px 10px 10px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:17px;background:var(--surface,rgba(255,255,255,.035));transition:border-color .2s,transform .2s,background .2s}
+.storm-cloud-card:hover{transform:translateY(-3px);border-color:rgba(0,191,98,.38);background:rgba(0,191,98,.055)}
+.storm-cloud-open{width:100%;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0 3px 10px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.storm-cloud-app-icon{position:relative;width:72px;height:72px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(0,191,98,.2);border-radius:20px;background:linear-gradient(145deg,rgba(0,191,98,.17),rgba(255,255,255,.055));box-shadow:0 7px 20px rgba(0,0,0,.16)}
+.storm-cloud-app-icon>span{font-size:31px}
+.storm-cloud-app-icon img{position:absolute;inset:0;width:100%;height:100%;padding:12px;object-fit:contain;background:#fff;border-radius:19px}
+.storm-cloud-open strong{width:100%;overflow:hidden;color:var(--text,#eef6f1);font-size:12px;font-weight:900;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.storm-cloud-open small{color:var(--muted,#8fa398);font-size:10px}
+.storm-cloud-card-actions{position:absolute;top:8px;left:8px;display:flex;gap:4px;opacity:.75}
+.storm-cloud-card-actions button{width:27px;height:27px;display:grid;place-items:center;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:8px;background:rgba(0,0,0,.2);color:var(--muted,#b8c8c0);font-size:14px;cursor:pointer}
+.storm-cloud-card-actions button:hover{border-color:#00bf62;color:#00bf62}
+.storm-cloud-empty{min-height:310px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px;border:1px dashed rgba(0,191,98,.28);border-radius:20px;background:rgba(0,191,98,.035);text-align:center}
+.storm-cloud-empty-icon{width:76px;height:76px;display:grid;place-items:center;border-radius:23px;background:rgba(0,191,98,.12);font-size:39px}
+.storm-cloud-empty h2{margin:17px 0 6px;color:var(--text,#f1f7f4);font-size:20px;font-weight:900}
+.storm-cloud-empty p{max-width:420px;margin:0;color:var(--muted,#9aada3);font-size:13px;line-height:1.8}
+.storm-cloud-empty button{margin-top:18px;padding:11px 18px;border:0;border-radius:10px;background:#00bf62;color:#062016;font:inherit;font-size:12px;font-weight:900;cursor:pointer}
+.storm-cloud-storage-note{margin:22px 2px 0;color:var(--muted,#82978b);font-size:10px;text-align:center}
+.storm-cloud-modal-backdrop,.storm-cloud-player-overlay{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.78);backdrop-filter:blur(7px)}
+.storm-cloud-form-modal{width:min(450px,100%);padding:22px;border:1px solid rgba(0,191,98,.25);border-radius:19px;background:#0b1b14;color:#edf7f1;box-shadow:0 25px 80px rgba(0,0,0,.45)}
+.storm-cloud-form-modal>header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:20px}
+.storm-cloud-form-modal>header span{color:#00bf62;font-size:9px;font-weight:900;letter-spacing:1.8px}
+.storm-cloud-form-modal>header h2{margin:4px 0 0;font-size:20px;font-weight:900}
+.storm-cloud-form-modal>header>button{width:32px;height:32px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(255,255,255,.05);color:#d8e5dd;font-size:22px;cursor:pointer}
+.storm-cloud-form-modal form{display:flex;flex-direction:column;gap:9px}
+.storm-cloud-form-modal label{margin-top:5px;color:#c8d8cf;font-size:12px;font-weight:800}
+.storm-cloud-form-modal input,.storm-cloud-form-modal select{width:100%;height:44px;padding:0 12px;border:1px solid rgba(255,255,255,.13);border-radius:10px;outline:none;background:#10271c;color:#f2f8f4;font:inherit;font-size:13px}
+.storm-cloud-form-modal input:focus,.storm-cloud-form-modal select:focus{border-color:#00bf62;box-shadow:0 0 0 3px rgba(0,191,98,.1)}
+.storm-cloud-form-modal input::placeholder{color:#71877a}
+.storm-cloud-form-actions{display:flex;gap:9px;margin-top:13px}
+.storm-cloud-form-actions button{flex:1;min-height:42px;border:0;border-radius:10px;background:#00bf62;color:#062016;font:inherit;font-size:12px;font-weight:900;cursor:pointer}
+.storm-cloud-form-actions button.secondary{border:1px solid rgba(255,255,255,.14);background:transparent;color:#c7d5cd}
+.storm-cloud-player{width:min(1280px,100%);height:min(850px,94vh);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(0,191,98,.28);border-radius:16px;background:#07120d;box-shadow:0 25px 90px rgba(0,0,0,.55)}
+.storm-cloud-player-header{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.1);background:#0b1b14;color:#eef7f1}
+.storm-cloud-player-header>button:first-child{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:#45d58d;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.storm-cloud-player-header>button:first-child span{white-space:nowrap}
+.storm-cloud-player-header>button:first-child{font-size:20px}
+.storm-cloud-player-header strong{overflow:hidden;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.storm-cloud-player-close{width:32px;height:32px;flex:0 0 32px;border:1px solid rgba(255,255,255,.13);border-radius:9px;background:rgba(255,255,255,.05);color:#fff;font-size:21px;cursor:pointer}
+.storm-cloud-player-frame-wrap{position:relative;flex:1;min-height:0;background:#050907}
+.storm-cloud-player-frame-wrap iframe{width:100%;height:100%;display:block;border:0;background:#fff}
+.storm-cloud-player footer{padding:8px 13px;background:#0b1b14;color:#8fa69a;font-size:10px;text-align:center}
+.theme-light .storm-cloud-page{color:#173528}
+.theme-light .storm-cloud-heading{background:linear-gradient(115deg,rgba(0,191,98,.1),#f5fbf7 70%);border-color:#cfe6d8}
+.theme-light .storm-cloud-title-group h1,.theme-light .storm-cloud-open strong,.theme-light .storm-cloud-empty h2{color:#173528}
+.theme-light .storm-cloud-card{background:#fff;border-color:#dce9e1}
+.theme-light .storm-cloud-filters button{background:#fff;border-color:#dce9e1;color:#557064}
+.theme-light .storm-cloud-filters button.active{background:#e5f8ed;color:#087c45;border-color:#a7dfbf}
+.theme-light .storm-cloud-empty{background:#f7fcf9;border-color:#b9dfc9}
+@media(max-width:700px){.storm-cloud-page{padding:15px 12px 30px}.storm-cloud-heading{align-items:flex-start;padding:18px 15px;border-radius:17px}.storm-cloud-title-group{gap:11px}.storm-cloud-cloud-icon{width:49px;height:49px;flex-basis:49px;border-radius:14px;font-size:27px}.storm-cloud-title-group h1{font-size:22px}.storm-cloud-title-group p{max-width:220px;font-size:11px;line-height:1.6}.storm-cloud-eyebrow{font-size:8px}.storm-cloud-add-button{height:39px;padding:0 11px;font-size:11px}.storm-cloud-toolbar{align-items:flex-start;flex-direction:column;margin:20px 0 14px}.storm-cloud-filters{gap:6px}.storm-cloud-filters button{min-height:34px;padding:0 10px;font-size:10px}.storm-cloud-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.storm-cloud-card{min-height:143px;padding:11px 6px 8px;border-radius:13px}.storm-cloud-app-icon{width:59px;height:59px;border-radius:16px}.storm-cloud-app-icon img{border-radius:15px;padding:10px}.storm-cloud-open strong{font-size:10px}.storm-cloud-card-actions{top:5px;left:5px;gap:3px}.storm-cloud-card-actions button{width:23px;height:23px;font-size:12px}.storm-cloud-player-overlay{padding:5px}.storm-cloud-player{height:96vh;border-radius:10px}.storm-cloud-player-header{min-height:48px;padding:6px 9px}.storm-cloud-player-header>button:first-child span{font-size:10px}.storm-cloud-player footer{font-size:9px}}
+@media(max-width:380px){.storm-cloud-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.storm-cloud-heading{flex-direction:column}.storm-cloud-add-button{align-self:flex-start}}
