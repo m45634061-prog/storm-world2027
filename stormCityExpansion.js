@@ -3,526 +3,555 @@ import * as THREE from "three";
 
 export function createStormCityExpansion(scene, options = {}) {
   const offsetX = options.offsetX ?? 300;
+
   const world = new THREE.Group();
-  world.position.x = offsetX;
   scene.add(world);
 
   const roads = [];
   const cars = [];
   const pedestrians = [];
-  const signals = [];
   const buildingColliders = [];
+  const signals = [];
+
+  const roadPositions = [-112, -80, -48, -16, 16, 48, 80, 112];
+  const roadLength = 260;
+  const roadWidth = 9;
+  const sidewalkWidth = 2.5;
+  const sidewalkOffset = 6.1;
+  const minX = offsetX - 130;
+  const maxX = offsetX + 130;
+  const minZ = -130;
+  const maxZ = 130;
 
   const roadMat = new THREE.MeshStandardMaterial({
-    color: 0x30383b, roughness: 0.92
+    color: 0x30383b,
+    roughness: 0.92
   });
+
   const sidewalkMat = new THREE.MeshStandardMaterial({
-    color: 0xb9c1b9, roughness: 0.95
+    color: 0xb9bdb3,
+    roughness: 0.9
   });
+
   const curbMat = new THREE.MeshStandardMaterial({
-    color: 0xe0e5dc, roughness: 0.9
+    color: 0x777f7c
   });
+
   const lineMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f1df, roughness: 0.85
+    color: 0xe8e3c8,
+    roughness: 0.8
   });
-  const glassMat = new THREE.MeshStandardMaterial({
-    color: 0x83c9ca, emissive: 0x173d40,
-    metalness: 0.35, roughness: 0.2
+
+  const grassMat = new THREE.MeshStandardMaterial({
+    color: 0x315d3b,
+    roughness: 1
   });
-  const darkGlassMat = new THREE.MeshStandardMaterial({
-    color: 0x183b40, metalness: 0.35, roughness: 0.24
-  });
-  const emeraldMat = new THREE.MeshStandardMaterial({
-    color: 0x00a957, metalness: 0.2, roughness: 0.5
-  });
+
   const buildingMats = [
-    0x78969a, 0x9caaa6, 0x526e70, 0xc3bca8,
-    0x7e898c, 0x4b7770, 0x9caaa0, 0x657d88
+    0x788d91, 0x9baba5, 0x526c70,
+    0xc3bba8, 0x737f83, 0x416e65,
+    0x9c8978, 0x536779
   ].map(color => new THREE.MeshStandardMaterial({
-    color, roughness: 0.66, metalness: 0.14
+    color,
+    roughness: 0.68,
+    metalness: 0.12
   }));
 
-  function addBox(parent, w, h, d, material, x, y, z) {
+  const windowMat = new THREE.MeshStandardMaterial({
+    color: 0x9bd9d8,
+    emissive: 0x183b3b,
+    metalness: 0.3,
+    roughness: 0.25
+  });
+
+  function box(w, h, d, material, x, y, z, parent = world) {
     const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d), material
+      new THREE.BoxGeometry(w, h, d),
+      material
     );
+
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     parent.add(mesh);
+
     return mesh;
   }
 
-  function addGround(width, depth, x, z) {
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, depth),
-      new THREE.MeshStandardMaterial({
-        color: 0x477d58, roughness: 1
-      })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(x, -0.09, z);
-    ground.receiveShadow = true;
-    world.add(ground);
+  function makeRoad(axis, position) {
+    if (axis === "x") {
+      box(roadLength, 0.14, roadWidth, roadMat, offsetX, 0.05, position);
+      roads.push({ axis, position });
+
+      for (const side of [-1, 1]) {
+        const z = position + side * sidewalkOffset;
+
+        for (let i = 0; i < roadPositions.length - 1; i++) {
+          const a = offsetX + roadPositions[i] + 5;
+          const b = offsetX + roadPositions[i + 1] - 5;
+          const length = b - a;
+
+          if (length > 0) {
+            box(length, 0.22, sidewalkWidth,
+              sidewalkMat, (a + b) / 2, 0.11, z);
+
+            box(length, 0.25, 0.18,
+              curbMat, (a + b) / 2, 0.12, z + side * 1.3);
+          }
+        }
+      }
+
+      for (let x = minX + 5; x < maxX - 3; x += 10) {
+        box(4, 0.025, 0.12, lineMat, x, 0.14, position);
+      }
+    } else {
+      box(roadWidth, 0.14, roadLength, roadMat, position + offsetX, 0.05, 0);
+      roads.push({ axis, position: position + offsetX });
+
+      for (const side of [-1, 1]) {
+        const x = position + offsetX + side * sidewalkOffset;
+
+        for (let i = 0; i < roadPositions.length - 1; i++) {
+          const a = roadPositions[i] + 5;
+          const b = roadPositions[i + 1] - 5;
+          const length = b - a;
+
+          if (length > 0) {
+            box(sidewalkWidth, 0.22, length,
+              sidewalkMat, x, 0.11, (a + b) / 2);
+
+            box(0.18, 0.25, length,
+              curbMat, x + side * 1.3, 0.12, (a + b) / 2);
+          }
+        }
+      }
+
+      for (let z = minZ + 5; z < maxZ - 3; z += 10) {
+        box(0.12, 0.025, 4, lineMat, position + offsetX, 0.14, z);
+      }
+    }
   }
 
-  // أرضية المنطقة الجديدة والطريق الذي يصلها بالمدينة الحالية.
-  addGround(290, 290, 0, 0);
-  addGround(140, 34, -185, 17.5);
-
-  const connector = new THREE.Mesh(
-    new THREE.PlaneGeometry(140, 10),
-    roadMat
+  // أرض المدينة
+  box(
+    290, 0.2, 290,
+    grassMat,
+    offsetX, -0.12, 0
   );
-  connector.rotation.x = -Math.PI / 2;
-  connector.position.set(-185, 0.025, 17.5);
-  connector.receiveShadow = true;
-  world.add(connector);
 
-  for (const side of [-1, 1]) {
-    const pavement = new THREE.Mesh(
-      new THREE.PlaneGeometry(140, 3),
-      sidewalkMat
-    );
-    pavement.rotation.x = -Math.PI / 2;
-    pavement.position.set(-185, 0.035, 17.5 + side * 7);
-    world.add(pavement);
+  // شبكة الشوارع المنظمة: 16 شارعاً رئيسياً وفرعياً
+  for (const p of roadPositions) {
+    makeRoad("x", p);
+    makeRoad("z", p);
   }
 
-  // شبكة المدينة: 9 شوارع أفقية و9 عمودية.
-  for (let i = -4; i <= 4; i++) {
-    const p = i * 30;
+  // مبانٍ داخل الأحياء، بعيداً عن الطرق
+  for (let xi = 0; xi < roadPositions.length - 1; xi++) {
+    for (let zi = 0; zi < roadPositions.length - 1; zi++) {
+      const cx = offsetX +
+        (roadPositions[xi] + roadPositions[xi + 1]) / 2;
 
-    const horizontal = new THREE.Mesh(
-      new THREE.PlaneGeometry(260, 10), roadMat
-    );
-    horizontal.rotation.x = -Math.PI / 2;
-    horizontal.position.set(0, 0.025, p);
-    horizontal.receiveShadow = true;
-    world.add(horizontal);
+      const cz =
+        (roadPositions[zi] + roadPositions[zi + 1]) / 2;
 
-    const vertical = new THREE.Mesh(
-      new THREE.PlaneGeometry(10, 260), roadMat
-    );
-    vertical.rotation.x = -Math.PI / 2;
-    vertical.position.set(p, 0.026, 0);
-    vertical.receiveShadow = true;
-    world.add(vertical);
+      const width = 11 + Math.random() * 5;
+      const depth = 11 + Math.random() * 5;
+      const height = 10 + Math.random() * 25;
 
-    roads.push({ axis: "x", position: p });
-    roads.push({ axis: "z", position: p });
+      const material =
+        buildingMats[Math.floor(Math.random() * buildingMats.length)];
 
-    for (const side of [-1, 1]) {
-      const hSidewalk = new THREE.Mesh(
-        new THREE.PlaneGeometry(260, 2.7), sidewalkMat
-      );
-      hSidewalk.rotation.x = -Math.PI / 2;
-      hSidewalk.position.set(0, 0.04, p + side * 6.4);
-      world.add(hSidewalk);
-
-      const vSidewalk = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.7, 260), sidewalkMat
-      );
-      vSidewalk.rotation.x = -Math.PI / 2;
-      vSidewalk.position.set(p + side * 6.4, 0.041, 0);
-      world.add(vSidewalk);
-
-      const hCurb = new THREE.Mesh(
-        new THREE.BoxGeometry(260, 0.16, 0.16), curbMat
-      );
-      hCurb.position.set(0, 0.1, p + side * 5.1);
-      world.add(hCurb);
-
-      const vCurb = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.16, 260), curbMat
-      );
-      vCurb.position.set(p + side * 5.1, 0.1, 0);
-      world.add(vCurb);
-    }
-
-    // خطوط الطريق المتقطعة.
-    for (let q = -120; q <= 120; q += 12) {
-      addBox(world, 4.2, 0.025, 0.13, lineMat, q, 0.075, p);
-      addBox(world, 0.13, 0.025, 4.2, lineMat, p, 0.076, q);
-    }
-  }
-
-  // مبانٍ متعددة الارتفاعات والواجهات.
-  for (let gx = -3; gx <= 3; gx++) {
-    for (let gz = -3; gz <= 3; gz++) {
-      if (gx === 0 && gz === 0) continue;
-
-      const cx = gx * 30 + 14;
-      const cz = gz * 30 + 14;
-      const width = 9 + Math.random() * 6;
-      const depth = 9 + Math.random() * 6;
-      const height = 10 + Math.random() * 27;
-      const material = buildingMats[
-        Math.floor(Math.random() * buildingMats.length)
-      ];
-
-      // جسم المبنى هو الجزء الذي يصطدم به اللاعب.
-      addBox(
-        world, width, height, depth, material,
-        cx, height / 2, cz
+      const building = box(
+        width, height, depth,
+        material, cx, height / 2, cz
       );
 
       buildingColliders.push({
-        x: cx + offsetX,
+        x: cx,
         z: cz,
-        halfW: width / 2,
-        halfD: depth / 2
+        halfW: width / 2 + 0.5,
+        halfD: depth / 2 + 0.5
       });
 
-      // قاعدة واجهة زجاجية ومدخل زخرفي.
-      addBox(
-        world, width * 0.56, 2.5, 0.12,
-        darkGlassMat, cx, 1.45, cz - depth / 2 - 0.07
-      );
-      addBox(
-        world, 2.1, 3.15, 0.2,
-        curbMat, cx, 1.58, cz - depth / 2 - 0.17
-      );
-      addBox(
-        world, 1.55, 2.75, 0.08,
-        glassMat, cx, 1.48, cz - depth / 2 - 0.29
-      );
-
-      // نوافذ الطوابق.
-      for (let floor = 1; floor * 3 < height - 1; floor++) {
-        for (let col = -1; col <= 1; col++) {
-          addBox(
-            world, 1.25, 1.45, 0.08, glassMat,
-            cx + col * 2.35,
-            floor * 3,
-            cz - depth / 2 - 0.09
+      // نوافذ الواجهة الأمامية
+      for (let y = 3; y < height - 1; y += 3.5) {
+        for (let x = -width / 2 + 2; x < width / 2 - 1; x += 3) {
+          box(
+            1.25, 1.4, 0.1,
+            windowMat,
+            cx + x, y, cz - depth / 2 - 0.06
           );
         }
       }
 
-      // شريط علوي وسطح المبنى.
-      addBox(
-        world, width + 0.3, 0.22, depth + 0.3,
-        emeraldMat, cx, height + 0.11, cz
+      // سقف المبنى
+      box(
+        width + 0.3, 0.35, depth + 0.3,
+        curbMat, cx, height + 0.12, cz
       );
+    }
+  }
 
-      // وحدات سطح صغيرة.
-      addBox(
-        world, width * 0.28, 0.85, depth * 0.25,
-        darkGlassMat, cx, height + 0.55, cz
-      );
+  // ممرات المشاة عند التقاطعات
+  const crosswalkMat = new THREE.MeshStandardMaterial({
+    color: 0xf0eee3
+  });
 
-      // شرفات أمامية في بعض المباني.
-      if ((gx + gz) % 2 === 0) {
-        for (let y = 5; y < height - 2; y += 5) {
-          addBox(
-            world, width * 0.72, 0.12, 0.8,
-            curbMat, cx, y, cz - depth / 2 - 0.45
-          );
-          addBox(
-            world, width * 0.72, 0.42, 0.07,
-            darkGlassMat, cx, y + 0.25,
-            cz - depth / 2 - 0.82
-          );
-        }
+  for (const x of roadPositions) {
+    for (const z of roadPositions) {
+      const worldX = offsetX + x;
+
+      for (let i = -3; i <= 3; i++) {
+        box(
+          0.8, 0.035, 5.5,
+          crosswalkMat,
+          worldX + i * 1.15,
+          0.16,
+          z - 6.5
+        );
       }
-    }
-  }
 
-  // إشارات مرور تتبدل ألوانها بالتوقيت.
-  const signalPositions = [];
-  for (let x = -3; x <= 3; x += 2) {
-    for (let z = -3; z <= 3; z += 2) {
-      signalPositions.push([x * 30 + 6.8, z * 30 + 6.8]);
-    }
-  }
+      // عمود إشارة المرور
+      const poleX = worldX + 6.1;
+      const poleZ = z - 6.1;
 
-  for (const [x, z] of signalPositions) {
-    const signal = new THREE.Group();
-    addBox(signal, 0.16, 5.2, 0.16, darkGlassMat, 0, 2.6, 0);
-    addBox(signal, 0.82, 2.2, 0.55, darkGlassMat, 0, 5.9, 0);
+      box(0.16, 4.8, 0.16, curbMat, poleX, 2.4, poleZ);
+      box(0.85, 2.1, 0.65, roadMat, poleX, 5.5, poleZ);
 
-    const lamps = [];
-    for (let i = 0; i < 3; i++) {
-      const colors = [0xff3030, 0xffc52e, 0x28dc75];
-      const material = new THREE.MeshStandardMaterial({
-        color: colors[i],
-        emissive: colors[i],
-        emissiveIntensity: 0.08
-      });
-      const lamp = new THREE.Mesh(
-        new THREE.SphereGeometry(0.19, 12, 10), material
+      const lampMaterials = [
+        new THREE.MeshStandardMaterial({
+          color: 0xff3030,
+          emissive: 0xff0000,
+          emissiveIntensity: 0.9
+        }),
+        new THREE.MeshStandardMaterial({
+          color: 0xffc52e,
+          emissive: 0xffaa00,
+          emissiveIntensity: 0.9
+        }),
+        new THREE.MeshStandardMaterial({
+          color: 0x28dc75,
+          emissive: 0x00ff55,
+          emissiveIntensity: 0.9
+        })
+      ];
+
+      const lamps = lampMaterials.map((mat, index) =>
+        box(
+          0.35, 0.35, 0.12,
+          mat,
+          poleX, 6.15 - index * 0.55, poleZ - 0.36
+        )
       );
-      lamp.position.set(0, 6.55 - i * 0.65, -0.3);
-      signal.add(lamp);
-      lamps.push(material);
-    }
 
-    signal.position.set(x, 0, z);
-    world.add(signal);
-    signals.push({ lamps, offset: Math.random() * 12 });
+      signals.push({
+        x: worldX,
+        z,
+        lamps
+      });
+    }
   }
 
-  // سيارات بأشكال أوضح، مع عجلات ومصابيح.
+  // سيارات متنوعة
   const carColors = [
-    0x00a957, 0xe7e8e4, 0x263b65,
-    0xd6a52e, 0x9c4242, 0x71858a
+    0x00bf62, 0xe8e8e8, 0x263b65,
+    0xd6a52e, 0x9c4242, 0x333333,
+    0x527e9c
   ];
 
-  function createCar(index) {
+  function makeCar(axis, lane, direction, index) {
     const car = new THREE.Group();
     const color = carColors[index % carColors.length];
+
     const bodyMat = new THREE.MeshStandardMaterial({
-      color, metalness: 0.32, roughness: 0.34
-    });
-    const wheelMat = new THREE.MeshStandardMaterial({
-      color: 0x202426, roughness: 0.95
+      color,
+      metalness: 0.35,
+      roughness: 0.4
     });
 
-    addBox(car, 2.1, 0.72, 4, bodyMat, 0, 0.72, 0);
-    addBox(car, 1.65, 0.78, 2.15, glassMat, 0, 1.42, -0.1);
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x9ecbd0,
+      metalness: 0.35,
+      roughness: 0.2
+    });
 
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
+    box(1.9, 0.8, 3.8, bodyMat, 0, 0.8, 0, car);
+    box(1.55, 0.7, 1.9, glassMat, 0, 1.45, -0.2, car);
+
+    // المصابيح الأمامية
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: 0xffffd5,
+      emissive: 0x665522
+    });
+
+    box(0.35, 0.2, 0.08, lampMat, -0.55, 0.85, -1.94, car);
+    box(0.35, 0.2, 0.08, lampMat, 0.55, 0.85, -1.94, car);
+
+    const wheelsMat = new THREE.MeshStandardMaterial({
+      color: 0x17191b,
+      roughness: 1
+    });
+
+    for (const x of [-1, 1]) {
+      for (const z of [-1.2, 1.2]) {
         const wheel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.34, 0.34, 0.18, 12),
-          wheelMat
+          new THREE.CylinderGeometry(0.36, 0.36, 0.2, 12),
+          wheelsMat
         );
+
         wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(sx * 1.06, 0.38, sz * 1.25);
+        wheel.position.set(x, 0.4, z);
         car.add(wheel);
       }
     }
 
-    const lampMat = new THREE.MeshStandardMaterial({
-      color: 0xfff4cf,
-      emissive: 0xffd98a,
-      emissiveIntensity: 0.45
-    });
-    for (const sx of [-0.68, 0.68]) {
-      addBox(car, 0.34, 0.15, 0.06, lampMat, sx, 0.83, -2.02);
-    }
-
-    return car;
-  }
-
-  // سيارات على مسارات أفقية وعمودية، لا تتجول خارج الشوارع.
-  for (let i = 0; i < 24; i++) {
-    const axis = i % 2 === 0 ? "x" : "z";
-    const laneIndex = Math.floor(i / 2) % 7;
-    const roadPosition = (laneIndex - 3) * 30;
-    const direction = i % 4 < 2 ? 1 : -1;
-    const car = createCar(i);
+    const fixed = lane;
+    const start = -120 + Math.random() * 240;
 
     if (axis === "x") {
       car.position.set(
-        -118 + Math.random() * 236,
+        offsetX + start,
         0,
-        roadPosition + (direction > 0 ? -2.2 : 2.2)
+        fixed
       );
+
       car.rotation.y = direction > 0 ? -Math.PI / 2 : Math.PI / 2;
     } else {
       car.position.set(
-        roadPosition + (direction > 0 ? 2.2 : -2.2),
+        fixed,
         0,
-        -118 + Math.random() * 236
+        start
       );
-      car.rotation.y = direction > 0 ? 0 : Math.PI;
+
+      car.rotation.y = direction > 0 ? Math.PI : 0;
     }
 
     world.add(car);
+
     cars.push({
       object: car,
       axis,
+      fixed,
       direction,
-      speed: 5 + Math.random() * 3,
-      lane: roadPosition
+      speed: 8 + Math.random() * 5
     });
   }
 
-  // أشخاص بأجسام وأطراف واضحة، يمشون على الأرصفة.
-  const skinColors = [0xd9a17c, 0x9a6247, 0xf0c6a0, 0x704936];
+  let carIndex = 0;
+
+  for (const p of roadPositions) {
+    const x = offsetX + p;
+
+    makeCar("x", p - 2, 1, carIndex++);
+    makeCar("x", p + 2, -1, carIndex++);
+    makeCar("z", x - 2, -1, carIndex++);
+    makeCar("z", x + 2, 1, carIndex++);
+  }
+
+  // أشجار على الأرصفة
+  const trunkMat = new THREE.MeshStandardMaterial({
+    color: 0x60442c
+  });
+
+  const leavesMat = new THREE.MeshStandardMaterial({
+    color: 0x287a43,
+    roughness: 1
+  });
+
+  function makeTree(x, z) {
+    box(0.45, 2.2, 0.45, trunkMat, x, 1.1, z);
+
+    const leaves = new THREE.Mesh(
+      new THREE.SphereGeometry(1.5, 10, 8),
+      leavesMat
+    );
+
+    leaves.position.set(x, 3.1, z);
+    leaves.castShadow = true;
+    world.add(leaves);
+  }
+
+  for (const p of roadPositions) {
+    for (const side of [-1, 1]) {
+      for (let z = -105; z <= 105; z += 22) {
+        makeTree(offsetX + p + side * 8.5, z);
+      }
+
+      for (let x = -105; x <= 105; x += 22) {
+        makeTree(offsetX + x, p + side * 8.5);
+      }
+    }
+  }
+
+  // أشخاص يمشون على الأرصفة فقط
+  const skinColors = [0xd9a17c, 0x9a6247, 0xf0c6a0];
   const clothes = [
-    0x00a957, 0x263b65, 0x9a4b5b,
-    0xd5a52b, 0x657b86, 0xddddda
+    0x00bf62, 0x263b65, 0x9a4b5b,
+    0xd5a52b, 0xeeeeee, 0x333333
   ];
 
-  for (let i = 0; i < 52; i++) {
+  function makePerson(index) {
     const person = new THREE.Group();
+
     const skin = new THREE.MeshStandardMaterial({
-      color: skinColors[i % skinColors.length], roughness: 0.9
+      color: skinColors[index % skinColors.length]
     });
+
     const outfit = new THREE.MeshStandardMaterial({
-      color: clothes[i % clothes.length], roughness: 0.85
-    });
-    const dark = new THREE.MeshStandardMaterial({
-      color: 0x303638, roughness: 0.9
+      color: clothes[index % clothes.length]
     });
 
     const torso = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.27, 0.62, 5, 9), outfit
+      new THREE.CapsuleGeometry(0.3, 0.65, 4, 8),
+      outfit
     );
-    torso.position.y = 1.18;
+
+    torso.position.y = 1.15;
     person.add(torso);
 
     const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.22, 14, 12), skin
+      new THREE.SphereGeometry(0.23, 12, 12),
+      skin
     );
-    head.scale.set(0.9, 1.08, 0.92);
-    head.position.y = 1.93;
+
+    head.position.y = 1.85;
     person.add(head);
 
-    const arms = [];
-    for (const side of [-1, 1]) {
-      const arm = new THREE.Group();
-      arm.position.set(side * 0.34, 1.48, 0);
-      const upper = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.085, 0.42, 4, 7), outfit
-      );
-      upper.position.y = -0.25;
-      arm.add(upper);
-      const hand = new THREE.Mesh(
-        new THREE.SphereGeometry(0.075, 8, 7), skin
-      );
-      hand.position.y = -0.52;
-      arm.add(hand);
-      person.add(arm);
-      arms.push(arm);
-    }
+    const legMat = new THREE.MeshStandardMaterial({
+      color: 0x242a30
+    });
 
     const legs = [];
+
     for (const side of [-1, 1]) {
-      const leg = new THREE.Group();
-      leg.position.set(side * 0.14, 0.83, 0);
-      const lower = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.095, 0.48, 4, 7), dark
+      const leg = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.11, 0.55, 3, 6),
+        legMat
       );
-      lower.position.y = -0.27;
-      leg.add(lower);
+
+      leg.position.set(side * 0.13, 0.45, 0);
       person.add(leg);
       legs.push(leg);
     }
 
-    const axis = i % 2 === 0 ? "x" : "z";
-    const roadIndex = Math.floor(Math.random() * 9) - 4;
-    const roadPosition = roadIndex * 30;
-    const side = Math.random() < 0.5 ? -1 : 1;
+    const alongX = index % 2 === 0;
+    const road = roadPositions[index % roadPositions.length];
+    const side = index % 4 < 2 ? -1 : 1;
 
-    if (axis === "x") {
+    if (alongX) {
       person.position.set(
-        -115 + Math.random() * 230,
+        offsetX - 115 + Math.random() * 230,
         0,
-        roadPosition + side * 6.8
+        road + side * sidewalkOffset
       );
     } else {
       person.position.set(
-        roadPosition + side * 6.8,
+        offsetX + road + side * sidewalkOffset,
         0,
         -115 + Math.random() * 230
       );
     }
 
     world.add(person);
+
     pedestrians.push({
       object: person,
-      axis,
-      direction: Math.random() < 0.5 ? -1 : 1,
-      speed: 0.65 + Math.random() * 0.55,
-      arms,
       legs,
-      phase: Math.random() * 6
+      axis: alongX ? "x" : "z",
+      direction: index % 2 === 0 ? 1 : -1,
+      phase: Math.random() * 6,
+      speed: 0.8 + Math.random() * 0.5
     });
   }
 
-  // أشجار متنوعة على أطراف الأرصفة.
-  const trunkMat = new THREE.MeshStandardMaterial({
-    color: 0x684a32, roughness: 1
-  });
-  const leafMats = [0x287b49, 0x328a4f, 0x1f7040].map(color =>
-    new THREE.MeshStandardMaterial({ color, roughness: 0.96 })
-  );
-
-  for (let i = -4; i <= 4; i++) {
-    for (const side of [-1, 1]) {
-      for (let n = -3; n <= 3; n++) {
-        const x = i * 30 + side * 9.2;
-        const z = n * 30 + (side > 0 ? 10 : -10);
-        const trunk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.13, 0.2, 2.2, 7), trunkMat
-        );
-        trunk.position.set(x, 1.1, z);
-        world.add(trunk);
-
-        const crown = new THREE.Group();
-        for (let k = 0; k < 4; k++) {
-          const leaf = new THREE.Mesh(
-            new THREE.SphereGeometry(0.85, 10, 8),
-            leafMats[(i + n + k + 30) % leafMats.length]
-          );
-          leaf.position.set(
-            (k % 2) * 0.55 - 0.25,
-            0.1 + Math.floor(k / 2) * 0.45,
-            (k % 3) * 0.2
-          );
-          leaf.scale.set(1, 0.85, 0.95);
-          crown.add(leaf);
-        }
-        crown.position.set(x, 2.55, z);
-        world.add(crown);
-      }
-    }
+  for (let i = 0; i < 48; i++) {
+    makePerson(i);
   }
 
+  // توقيت الإشارات وحركة المرور
   function update(delta, elapsed = 0) {
-    // حركة السيارات ضمن حدود الشوارع.
+    const cycle = elapsed % 20;
+
+    const xGreen = cycle >= 10 && cycle < 18;
+    const zGreen = cycle < 8;
+
+    for (const signal of signals) {
+      const xMat = signal.lamps[0].material;
+      const yMat = signal.lamps[1].material;
+      const zMat = signal.lamps[2].material;
+
+      const yellowPhase = (cycle >= 8 && cycle < 10) ||
+        (cycle >= 18);
+
+      xMat.emissiveIntensity = xGreen ? 1.8 : 0.12;
+      yMat.emissiveIntensity = yellowPhase ? 1.8 : 0.12;
+      zMat.emissiveIntensity = zGreen ? 1.8 : 0.12;
+    }
+
     for (const car of cars) {
-      const p = car.object.position;
-      const distance = car.speed * car.direction * delta;
+      const position = car.object.position;
+      const isGreen = car.axis === "x" ? xGreen : zGreen;
+
+      let current = car.axis === "x"
+        ? position.x - offsetX
+        : position.z;
+
+      let nextIntersection = null;
+
+      for (const p of roadPositions) {
+        const distance = (p - current) * car.direction;
+
+        if (distance > 0 && distance < 18) {
+          if (nextIntersection === null || distance < nextIntersection.distance) {
+            nextIntersection = { distance, position: p };
+          }
+        }
+      }
+
+      let speed = car.speed;
+
+      if (nextIntersection && !isGreen &&
+          nextIntersection.distance < 8) {
+        speed = 0;
+      }
 
       if (car.axis === "x") {
-        p.x += distance;
-        if (p.x > 125) p.x = -125;
-        if (p.x < -125) p.x = 125;
+        position.x += speed * car.direction * delta;
+
+        if (position.x > maxX) position.x = minX;
+        if (position.x < minX) position.x = maxX;
       } else {
-        p.z += distance;
-        if (p.z > 125) p.z = -125;
-        if (p.z < -125) p.z = 125;
+        position.z += speed * car.direction * delta;
+
+        if (position.z > maxZ) position.z = minZ;
+        if (position.z < minZ) position.z = maxZ;
       }
     }
 
-    // دورة إشارات المرور: أحمر، ثم أخضر، ثم أصفر.
-    for (const signal of signals) {
-      const phase = (elapsed + signal.offset) % 12;
-      const active = phase < 5 ? 0 : phase < 10 ? 2 : 1;
-      signal.lamps.forEach((material, index) => {
-        material.emissiveIntensity = index === active ? 1.5 : 0.06;
-      });
-    }
-
-    // المشاة يلتزمون بالأرصفة ويتحركون ذهاباً وإياباً.
     for (const person of pedestrians) {
-      const p = person.object.position;
-      person.phase += delta * 5;
-      const step = Math.sin(person.phase) * 0.55;
+      const p = person.object;
+      person.phase += delta * 7;
+
+      const movement = person.speed * person.direction * delta;
 
       if (person.axis === "x") {
-        p.x += person.direction * person.speed * delta;
-        if (p.x > 118 || p.x < -118) person.direction *= -1;
+        p.position.x += movement;
+        p.rotation.y = person.direction > 0 ? -Math.PI / 2 : Math.PI / 2;
+
+        if (p.position.x > maxX - 4) person.direction = -1;
+        if (p.position.x < minX + 4) person.direction = 1;
       } else {
-        p.z += person.direction * person.speed * delta;
-        if (p.z > 118 || p.z < -118) person.direction *= -1;
+        p.position.z += movement;
+        p.rotation.y = person.direction > 0 ? Math.PI : 0;
+
+        if (p.position.z > maxZ - 4) person.direction = -1;
+        if (p.position.z < minZ + 4) person.direction = 1;
       }
 
-      person.object.rotation.y =
-        person.axis === "x"
-          ? (person.direction > 0 ? -Math.PI / 2 : Math.PI / 2)
-          : (person.direction > 0 ? 0 : Math.PI);
+      p.position.y = Math.abs(Math.sin(person.phase)) * 0.035;
 
-      person.arms[0].rotation.x = step;
-      person.arms[1].rotation.x = -step;
-      person.legs[0].rotation.x = -step * 0.8;
-      person.legs[1].rotation.x = step * 0.8;
-      person.object.position.y = Math.abs(Math.sin(person.phase * 2)) * 0.025;
+      person.legs[0].rotation.x = Math.sin(person.phase) * 0.45;
+      person.legs[1].rotation.x = -Math.sin(person.phase) * 0.45;
     }
   }
 
