@@ -5078,37 +5078,51 @@ body, .social-app { background-color: var(--storm-bg); }
 }
 
 
-
-
-/* STORM WORLD — FULL-WIDTH FEED AFTER REMOVING PROMO CARDS */
-.social-layout-no-sidebar {
+/* STORM WORLD — restore the story creation circle */
+/* The previous .storm-story-add { display: none !important; } rule hid it. */
+.storm-stories-row > .storm-story-add {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex: 0 0 66px !important;
+  width: 66px !important;
+  min-width: 66px !important;
+  min-height: 78px;
+  align-items: center !important;
+  justify-content: flex-start;
+  flex-direction: column !important;
+  gap: 5px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  color: #e8f7ef !important;
+  background: transparent !important;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+.storm-stories-row > .storm-story-add .storm-story-add-icon {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex: 0 0 58px;
+  width: 58px !important;
+  height: 58px !important;
+  place-items: center;
+  border: 2px solid #10B981 !important;
+  border-radius: 50% !important;
+  color: #10B981 !important;
+  background: #102c20 !important;
+  font-size: 30px;
+  line-height: 1;
+  box-shadow: 0 0 0 3px rgba(16,185,129,.10);
+}
+.storm-stories-row > .storm-story-add small {
   display: block !important;
-  width: min(1600px, 98%) !important;
-  max-width: none !important;
-  margin: 22px auto !important;
-  padding-inline: 0 !important;
+  color: #e8f7ef !important;
+  font-size: 11px;
+  line-height: 1.4;
 }
-
-.social-layout-no-sidebar > .social-main {
-  display: flex;
-  flex-direction: column;
-  width: 100% !important;
-  max-width: none !important;
-  min-width: 0;
-}
-
-.social-layout-no-sidebar .posts-list,
-.social-layout-no-sidebar .storm-stories-section,
-.social-layout-no-sidebar .quick-publish,
-.social-layout-no-sidebar .science-categories {
-  width: 100%;
-  max-width: none;
-}
-
-@media (max-width: 700px) {
-  .social-layout-no-sidebar {
-    width: 100% !important;
-    margin: 12px auto 90px !important;
-    padding-inline: 10px !important;
-  }
+.storm-stories-row > .storm-story-add:hover .storm-story-add-icon {
+  background: #174633 !important;
+  box-shadow: 0 0 0 4px rgba(16,185,129,.16);
 }
