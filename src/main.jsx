@@ -364,7 +364,46 @@ const [stormAiRole, setStormAiRole] = useState("");
       subscription.unsubscribe();
     };
   }, []);
+  useEffect(() => {
+    let active = true;
 
+    async function checkStormAiAccess() {
+      setStormAiAccess(false);
+      setStormAiRole("");
+
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from("storm_ai_employees")
+        .select("role")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (error) {
+        console.error("STORM AI access error:", error.message);
+        return;
+      }
+
+      if (data) {
+        setStormAiAccess(true);
+        setStormAiRole(data.role);
+      }
+    }
+
+    checkStormAiAccess();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (activeTab === "stormai" && !stormAiAccess) {
+      setActiveTab("home");
+    }
+  }, [activeTab, stormAiAccess]);
   useEffect(() => {
     if (user) {
       loadPosts();
