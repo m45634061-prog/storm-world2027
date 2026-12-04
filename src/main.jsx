@@ -62,6 +62,7 @@ function StormCityWorld() {
   const jumpRef = useRef(false);
   const runRef = useRef(false);
   const cameraResetRef = useRef(false);
+  const interactRef = useRef(false);
   const joystickPointerRef = useRef(null);
   const [stickVisual, setStickVisual] = useState({ x: 0, y: 0 });
   const [hint, setHint] = useState("حرّك العصا للمشي · اسحب المشهد لتدوير الكاميرا");
@@ -100,7 +101,13 @@ function StormCityWorld() {
     const laneMat = new THREE.MeshStandardMaterial({ color: 0xd9e4d2 });
     for (let z=-78; z<58; z+=9) { const dash=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,4),laneMat); dash.position.set(0,.06,z); scene.add(dash); }
 
+    const buildingColliders = [];
+    const cityEntrances = [];
+    let insideRoom = -1;
+    let nearbyEntrance = -1;
+    let returnPosition = new THREE.Vector3(0, 0, 17);
     const makeBuilding = (x,z,w,h,d,color,label) => {
+      buildingColliders.push({ x, z, halfW: w / 2, halfD: d / 2 });
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshStandardMaterial({ color, roughness:.58, metalness:.12 }));
       mesh.position.set(x,h/2,z); mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);
       const roof = new THREE.Mesh(new THREE.BoxGeometry(w+.25,.22,d+.25), new THREE.MeshStandardMaterial({color:0x00bf62, metalness:.25, roughness:.4}));
@@ -143,8 +150,12 @@ function StormCityWorld() {
       makeBuilding(x,z,w,h,d,facadeColors[i%facadeColors.length]);
       if(i%3===0) makeSign(["STORM SHOP","GREEN CAFE","NEXUS","MARKET","TECH HUB","FLOWER HOUSE"][i%6],x,h*.72,z-d/2-.16,Math.min(w,6));
       // Ground-floor glass entrance and a small canopy.
-      const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.5,.1),new THREE.MeshStandardMaterial({color:0x173b3d,metalness:.25,roughness:.2}));
-      door.position.set(x,1.25,z-d/2-.08); scene.add(door);
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.05, 3.12, .2), new THREE.MeshStandardMaterial({ color: 0xe0e8df, roughness: .7 }));
+      doorFrame.position.set(x, 1.56, z-d/2-.12); scene.add(doorFrame);
+      const door=new THREE.Mesh(new THREE.BoxGeometry(1.72,2.82,.11),new THREE.MeshStandardMaterial({color:0x173b3d,metalness:.3,roughness:.2, transparent:true, opacity:.9}));
+      door.position.set(x,1.48,z-d/2-.235); scene.add(door);
+      const doorHandle = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd6b66a, metalness: .8, roughness: .25 }));
+      doorHandle.position.set(x + .58, 1.42, z-d/2-.31); scene.add(doorHandle);
       const canopy=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.22,1.15),new THREE.MeshStandardMaterial({color:i%2?0x00a957:0x3c6870,roughness:.55}));
       canopy.position.set(x,3.1,z-d/2-.5); scene.add(canopy);
     }
@@ -154,7 +165,13 @@ function StormCityWorld() {
     for(let i=0;i<44;i++) {
       const side=i%2===0?-1:1, z=48-Math.floor(i/2)*5.4, x=side*(10+((i*7)%8));
       const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.1,7),treeMat); trunk.position.set(x,1.05,z); trunk.castShadow=true; scene.add(trunk);
-      const crown=new THREE.Mesh(new THREE.SphereGeometry(1.35,9,7),leafMat); crown.position.set(x,2.9,z); crown.scale.set(1,1.25,1); crown.castShadow=true; scene.add(crown);
+      const crownGroup = new THREE.Group();
+      const crownShapes = [[0,0,0,1.0,1.12,1.0],[-.72,.12,.08,.72,.86,.78],[.68,.18,-.12,.78,.92,.82],[.08,.52,.12,.76,.78,.76]];
+      for (const [cx,cy,cz,sx,sy,sz] of crownShapes) {
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(1.02, 12, 9), new THREE.MeshStandardMaterial({ color: [0x287b49,0x328a4f,0x1f7040,0x3b9656][Math.floor(Math.random()*4)], roughness:.94 }));
+        crown.position.set(cx,cy,cz); crown.scale.set(sx,sy,sz); crown.castShadow=true; crownGroup.add(crown);
+      }
+      crownGroup.position.set(x,2.85,z); scene.add(crownGroup);
     }
     const water=new THREE.Mesh(new THREE.CircleGeometry(5.5,32),new THREE.MeshStandardMaterial({color:0x48b8c4,metalness:.25,roughness:.22}));
     water.rotation.x=-Math.PI/2; water.position.set(25,.07,-5); scene.add(water);
@@ -182,8 +199,22 @@ function StormCityWorld() {
       const z = 34 - Math.floor(i / 2) * 4.2;
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, .42, 5), treeMat);
       stem.position.set(x, .21, z); scene.add(stem);
-      const bloom = new THREE.Mesh(new THREE.SphereGeometry(.16, 7, 6), new THREE.MeshStandardMaterial({ color: flowerColors[i % flowerColors.length], roughness: .7 }));
-      bloom.position.set(x, .48, z); scene.add(bloom);
+      const petalMat = new THREE.MeshStandardMaterial({ color: flowerColors[i % flowerColors.length], roughness: .72, side: THREE.DoubleSide });
+      const flower = new THREE.Group();
+      for (let petal = 0; petal < 5; petal++) {
+        const angle = petal * Math.PI * 2 / 5;
+        const bloom = new THREE.Mesh(new THREE.SphereGeometry(.105, 10, 7), petalMat);
+        bloom.scale.set(.78, .48, 1.45);
+        bloom.position.set(Math.cos(angle) * .115, .02, Math.sin(angle) * .115);
+        bloom.rotation.y = -angle;
+        flower.add(bloom);
+      }
+      const center = new THREE.Mesh(new THREE.SphereGeometry(.055, 9, 7), new THREE.MeshStandardMaterial({ color: 0xf4c542, roughness: .65 }));
+      center.position.y = .045; flower.add(center); flower.position.set(x, .47, z); scene.add(flower);
+      for (const side of [-1, 1]) {
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshStandardMaterial({ color: 0x277746, roughness: .95 }));
+        leaf.scale.set(1.7, .28, .65); leaf.position.set(x + side * .09, .22, z + .04); leaf.rotation.z = side * -.35; scene.add(leaf);
+      }
     }
     for (const x of [-22, 22]) {
       const bench = new THREE.Group();
@@ -385,36 +416,111 @@ function StormCityWorld() {
 
     // --- End of expanded STORM CITY environment ---
 
-    // A more detailed third-person character with articulated limbs and a recognizable outfit.
-    const avatar=new THREE.Group();
-    const skinMat=new THREE.MeshStandardMaterial({color:0xc98f69,roughness:.82});
-    const jacketMat=new THREE.MeshStandardMaterial({color:0x00a957,roughness:.72});
-    const darkMat=new THREE.MeshStandardMaterial({color:0x18352f,roughness:.9});
-    const trimMat=new THREE.MeshStandardMaterial({color:0xd8eee2,metalness:.12,roughness:.45});
-    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.78,5,10),jacketMat); torso.position.y=1.38; torso.castShadow=true; avatar.add(torso);
-    const neck=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,.22,10),skinMat); neck.position.y=1.96; avatar.add(neck);
-    const head=new THREE.Group(); head.position.y=2.27; avatar.add(head);
-    const face=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),skinMat); face.scale.set(.92,1.12,.9); face.castShadow=true; head.add(face);
-    const hairMat=new THREE.MeshStandardMaterial({color:0x29221e,roughness:1});
-    const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,10,0,Math.PI*2,0,Math.PI*.58),hairMat); hair.position.y=.12; head.add(hair);
-    for(const ex of [-.13,.13]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshStandardMaterial({color:0x17201d}));eye.position.set(ex,.015,-.298);head.add(eye);}
-    const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),skinMat); nose.position.set(0,-.06,-.32); head.add(nose);
-    const armPivots=[];
-    for(const side of [-1,1]){
-      const armPivot=new THREE.Group(); armPivot.position.set(side*.48,1.72,0); avatar.add(armPivot); armPivots.push(armPivot);
-      const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.42,4,8),jacketMat); upper.position.y=-.32; upper.castShadow=true; armPivot.add(upper);
-      const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.145,.15,.12,10),trimMat); cuff.position.y=-.58; armPivot.add(cuff);
-      const hand=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),skinMat); hand.position.y=-.72; armPivot.add(hand);
+    // A polished, human-proportioned STORM resident in a tailored suit.
+    const avatar = new THREE.Group();
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a27f, roughness: .78 });
+    const suitMat = new THREE.MeshStandardMaterial({ color: 0x17263e, roughness: .72 });
+    const suitLightMat = new THREE.MeshStandardMaterial({ color: 0x263b59, roughness: .7 });
+    const shirtMat = new THREE.MeshStandardMaterial({ color: 0xf5f4ec, roughness: .82 });
+    const tieMat = new THREE.MeshStandardMaterial({ color: 0xb51f32, roughness: .55 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x15191e, roughness: .72 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x34231f, roughness: .95 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x202a35, roughness: .4 });
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.39, .72, 6, 14), suitMat);
+    torso.position.y = 1.43; torso.castShadow = true; avatar.add(torso);
+    const shirt = new THREE.Mesh(new THREE.BoxGeometry(.31, .83, .075), shirtMat);
+    shirt.position.set(0, 1.43, -.365); avatar.add(shirt);
+    const tieKnot = new THREE.Mesh(new THREE.BoxGeometry(.12, .13, .06), tieMat); tieKnot.position.set(0, 1.78, -.414); avatar.add(tieKnot);
+    const tie = new THREE.Mesh(new THREE.CylinderGeometry(.035, .085, .55, 5), tieMat); tie.position.set(0, 1.43, -.42); avatar.add(tie);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(.115, .14, .2, 12), skinMat); neck.position.y = 2.03; avatar.add(neck);
+    const head = new THREE.Group(); head.position.y = 2.29; avatar.add(head);
+    const face = new THREE.Mesh(new THREE.SphereGeometry(.295, 20, 16), skinMat);
+    face.scale.set(.91, 1.13, .91); face.castShadow = true; head.add(face);
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(.305, 18, 12, 0, Math.PI * 2, 0, Math.PI * .57), hairMat);
+    hairCap.position.set(0, .115, .015); hairCap.rotation.x = -.08; head.add(hairCap);
+    const hairSweep = new THREE.Mesh(new THREE.SphereGeometry(.19, 14, 9), hairMat);
+    hairSweep.scale.set(1.05, .48, .8); hairSweep.position.set(-.12, .27, -.11); hairSweep.rotation.z = -.22; head.add(hairSweep);
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(.065, 10, 8), skinMat); ear.position.set(side * .285, -.015, 0); head.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(.027, 10, 8), eyeMat); eye.position.set(side * .105, .015, -.264); head.add(eye);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(.09, .022, .025), hairMat); brow.position.set(side * .105, .075, -.263); head.add(brow);
     }
-    const legPivots=[];
-    for(const side of [-1,1]){
-      const legPivot=new THREE.Group(); legPivot.position.set(side*.22,.91,0); avatar.add(legPivot); legPivots.push(legPivot);
-      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.48,4,8),darkMat); leg.position.y=-.36; leg.castShadow=true; legPivot.add(leg);
-      const shoe=new THREE.Mesh(new THREE.BoxGeometry(.34,.17,.55),new THREE.MeshStandardMaterial({color:0x202a2a,roughness:.82})); shoe.position.set(0,-.69,-.1); shoe.castShadow=true; legPivot.add(shoe);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), skinMat); nose.scale.set(.72, 1.25, .8); nose.position.set(0, -.055, -.29); head.add(nose);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(.085, .012, .018), new THREE.MeshStandardMaterial({ color: 0x874f49 })); mouth.position.set(0, -.145, -.27); head.add(mouth);
+    const armPivots = [];
+    for (const side of [-1, 1]) {
+      const armPivot = new THREE.Group(); armPivot.position.set(side * .43, 1.77, 0); avatar.add(armPivot); armPivots.push(armPivot);
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(.125, .39, 5, 10), suitLightMat); upper.position.y = -.29; upper.castShadow = true; armPivot.add(upper);
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.12, .125, .12, 10), shirtMat); cuff.position.y = -.55; armPivot.add(cuff);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(.105, 11, 9), skinMat); hand.position.y = -.67; armPivot.add(hand);
     }
-    const pack=new THREE.Mesh(new THREE.BoxGeometry(.58,.68,.27),darkMat); pack.position.set(0,1.4,.42); pack.castShadow=true; avatar.add(pack);
-    const chestStripe=new THREE.Mesh(new THREE.BoxGeometry(.09,.64,.025),trimMat); chestStripe.position.set(0,1.4,-.421); avatar.add(chestStripe);
-    avatar.position.set(0,0,17); scene.add(avatar);
+    const legPivots = [];
+    for (const side of [-1, 1]) {
+      const legPivot = new THREE.Group(); legPivot.position.set(side * .205, .96, 0); avatar.add(legPivot); legPivots.push(legPivot);
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.155, .48, 5, 10), suitMat); leg.position.y = -.34; leg.castShadow = true; legPivot.add(leg);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(.29, .16, .48), shoeMat); shoe.position.set(0, -.66, -.09); shoe.castShadow = true; legPivot.add(shoe);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(.3, .035, .49), new THREE.MeshStandardMaterial({ color: 0x777b7a, roughness: .9 })); sole.position.set(0, -.745, -.09); legPivot.add(sole);
+    }
+    // Suit lapels and a subtle pocket square add readable tailoring at game distance.
+    for (const side of [-1, 1]) {
+      const lapel = new THREE.Mesh(new THREE.BoxGeometry(.12, .43, .045), suitLightMat);
+      lapel.position.set(side * .13, 1.66, -.372); lapel.rotation.z = side * -.22; avatar.add(lapel);
+    }
+    const pocketSquare = new THREE.Mesh(new THREE.BoxGeometry(.09, .07, .025), shirtMat); pocketSquare.position.set(-.245, 1.66, -.34); avatar.add(pocketSquare);
+    avatar.position.set(0, 0, 17); scene.add(avatar);
+
+    // Three furnished interiors. Press E (or tap the door prompt) to enter nearby buildings.
+    const interiorRooms = [];
+    const roomSpecs = [
+      { name: "GREEN CAFE", x: 112, color: 0x9b7654, type: "cafe" },
+      { name: "STORM MARKET", x: 138, color: 0x738d80, type: "market" },
+      { name: "TECH LAB", x: 164, color: 0x637f91, type: "tech" },
+    ];
+    const roomWallMat = new THREE.MeshStandardMaterial({ color: 0xe6e5d9, roughness: .92 });
+    const roomFloorMat = new THREE.MeshStandardMaterial({ color: 0xb4aa96, roughness: .94 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x76533a, roughness: .82 });
+    const fabricMat = new THREE.MeshStandardMaterial({ color: 0x315c50, roughness: .95 });
+    const furnitureMetal = new THREE.MeshStandardMaterial({ color: 0x52615e, metalness: .48, roughness: .42 });
+    const addFurnitureBox = (parent, w, h, d, material, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material); m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+    roomSpecs.forEach((spec, index) => {
+      const room = new THREE.Group(); room.position.set(spec.x, 0, 0); scene.add(room);
+      addFurnitureBox(room, 14, .22, 13, roomFloorMat, 0, -.12, 0);
+      addFurnitureBox(room, 14, 4.4, .22, roomWallMat, 0, 2.1, -6.5);
+      addFurnitureBox(room, .22, 4.4, 13, roomWallMat, -7, 2.1, 0);
+      addFurnitureBox(room, .22, 4.4, 13, roomWallMat, 7, 2.1, 0);
+      addFurnitureBox(room, 14, 4.4, .22, roomWallMat, 0, 2.1, 6.5);
+      // Wide, human-sized entry and green framed glass doors.
+      addFurnitureBox(room, 2.2, 3.1, .12, furnitureMetal, 0, 1.55, -6.36);
+      addFurnitureBox(room, 1.75, 2.75, .08, glassMat, 0, 1.45, -6.27);
+      // Main counter, display shelves and a small waiting area.
+      addFurnitureBox(room, 4.6, 1.05, 1.0, woodMat, -3.8, .55, -3.8);
+      addFurnitureBox(room, 4.8, .14, 1.15, furnitureMetal, -3.8, 1.12, -3.8);
+      for (let shelf = 0; shelf < 3; shelf++) {
+        addFurnitureBox(room, .16, 2.4, 2.4, woodMat, 5.7, 1.2, -3.8 + shelf * 2.4);
+        for (let item = 0; item < 3; item++) addFurnitureBox(room, .34, .34, .34, [emeraldMat, tieMat, glassMat][(item+shelf)%3], 5.38, .65 + item*.62, -3.8+shelf*2.4);
+      }
+      // Sofa / chairs and a central coffee table.
+      addFurnitureBox(room, 3.5, .48, 1.0, fabricMat, 1.8, .55, 2.8);
+      addFurnitureBox(room, 3.5, .9, .24, fabricMat, 1.8, 1.0, 3.2);
+      addFurnitureBox(room, 1.8, .22, 1.1, woodMat, 1.8, .48, .9);
+      for (const chairX of [-.6, 4.2]) {
+        addFurnitureBox(room, .9, .18, .9, fabricMat, chairX, .52, 1.0);
+        addFurnitureBox(room, .9, .8, .16, fabricMat, chairX, .9, 1.35);
+        for (const legX of [-.32,.32]) for (const legZ of [-.3,.3]) addFurnitureBox(room,.08,.48,.08,furnitureMetal,chairX+legX,.24,1+legZ);
+      }
+      // Ceiling lights and a soft interior glow.
+      const ceilingLamp = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 8), new THREE.MeshStandardMaterial({ color: 0xfff0c2, emissive: 0xffd88a, emissiveIntensity: .8 }));
+      ceilingLamp.position.set(0, 3.9, 0); room.add(ceilingLamp);
+      const interiorLight = new THREE.PointLight(0xffe8c2, 8, 18); interiorLight.position.set(0, 3.5, 0); room.add(interiorLight);
+      const roomSign = makeSign(spec.name, spec.x, 3.3, 7.1, 6, "#082c22");
+      roomSign.rotation.y = Math.PI;
+      interiorRooms.push({ group: room, x: spec.x, name: spec.name, spawn: new THREE.Vector3(spec.x, 0, -3.8), exit: new THREE.Vector3(spec.x, 0, -5.25) });
+    });
+    cityEntrances.push(
+      { x: -13, z: -29.4, room: 0, name: "GREEN CAFE" },
+      { x: 14, z: -39.4, room: 1, name: "STORM MARKET" },
+      { x: -16, z: -0.6, room: 2, name: "TECH LAB" }
+    );
 
     let yaw=0, cameraYaw=0, cameraPitch=0.22, cameraDistance=7, dragging=false, lastX=0, lastY=0;
     camera.position.set(0,4.7,24);
@@ -423,9 +529,10 @@ function StormCityWorld() {
     const cameraPosition = new THREE.Vector3();
     const cameraLook = new THREE.Vector3();
     const keys=new Set();
+    let eWasDown = false;
     const onKeyDown=e=>{
-      if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"," "].includes(e.key)) e.preventDefault();
-      if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"," "].includes(e.key)) keys.add(e.key.toLowerCase());
+      if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"," ","e","E"].includes(e.key)) e.preventDefault();
+      if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"," ","e","E"].includes(e.key)) keys.add(e.key.toLowerCase());
     };
     const onKeyUp=e=>keys.delete(e.key.toLowerCase());
     const onPointerDown=e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);};
@@ -454,8 +561,51 @@ function StormCityWorld() {
       const smoothing=1-Math.exp(-(moving?11:15)*dt);
       moveVelocity.x=THREE.MathUtils.lerp(moveVelocity.x,desiredX,smoothing);
       moveVelocity.z=THREE.MathUtils.lerp(moveVelocity.z,desiredZ,smoothing);
-      avatar.position.x=THREE.MathUtils.clamp(avatar.position.x+moveVelocity.x*dt,-62,62);
-      avatar.position.z=THREE.MathUtils.clamp(avatar.position.z+moveVelocity.z*dt,-82,66);
+      let nextX = avatar.position.x + moveVelocity.x * dt;
+      let nextZ = avatar.position.z + moveVelocity.z * dt;
+      const eDown = keys.has("e");
+      const interactPressed = interactRef.current || (eDown && !eWasDown);
+      eWasDown = eDown;
+      if (insideRoom >= 0) {
+        const room = interiorRooms[insideRoom];
+        nextX = THREE.MathUtils.clamp(nextX, room.x - 5.9, room.x + 5.9);
+        nextZ = THREE.MathUtils.clamp(nextZ, -5.65, 5.5);
+        if (interactPressed && avatar.position.distanceTo(room.exit) < 1.25) {
+          insideRoom = -1; avatar.position.copy(returnPosition); nextX = returnPosition.x; nextZ = returnPosition.z; moveVelocity.set(0, 0, 0); cameraYaw = 0;
+          setHint("عدت إلى شوارع STORM CITY");
+        }
+      } else {
+        nextX = THREE.MathUtils.clamp(nextX, -62, 62);
+        nextZ = THREE.MathUtils.clamp(nextZ, -82, 66);
+        nearbyEntrance = -1;
+        for (let i = 0; i < cityEntrances.length; i++) {
+          const entrance = cityEntrances[i];
+          if (Math.hypot(avatar.position.x - entrance.x, avatar.position.z - entrance.z) < 3.25) { nearbyEntrance = i; break; }
+        }
+        if (interactPressed && nearbyEntrance >= 0) {
+          const chosenEntrance = cityEntrances[nearbyEntrance];
+          returnPosition.set(chosenEntrance.x, 0, chosenEntrance.z - 2.1);
+          insideRoom = chosenEntrance.room;
+          const room = interiorRooms[insideRoom];
+          avatar.position.copy(room.spawn); nextX = room.spawn.x; nextZ = room.spawn.z; moveVelocity.set(0, 0, 0); cameraYaw = 0;
+          setHint(`أنت داخل ${room.name} · اقترب من الباب واضغط E للخروج`);
+        }
+        // Solid building collision: the resident cannot walk through walls.
+        for (const block of buildingColliders) {
+          const penetrationX = block.halfW + .62 - Math.abs(nextX - block.x);
+          const penetrationZ = block.halfD + .62 - Math.abs(nextZ - block.z);
+          if (penetrationX > 0 && penetrationZ > 0) {
+            if (penetrationX < penetrationZ) nextX = avatar.position.x;
+            else nextZ = avatar.position.z;
+            moveVelocity.multiplyScalar(.12);
+          }
+        }
+      }
+      interactRef.current = false;
+      avatar.position.x = nextX;
+      avatar.position.z = nextZ;
+      if (insideRoom < 0 && nearbyEntrance >= 0) setHint(`اضغط E أو زر دخول المبنى للدخول إلى ${cityEntrances[nearbyEntrance].name}`);
+      else if (insideRoom >= 0 && avatar.position.distanceTo(interiorRooms[insideRoom].exit) < 1.6) setHint(`اضغط E أو زر الخروج لمغادرة ${interiorRooms[insideRoom].name}`);
       const actuallyMoving=Math.hypot(moveVelocity.x,moveVelocity.z)>.22;
       if(actuallyMoving){const targetYaw=Math.atan2(-moveVelocity.x,-moveVelocity.z);let delta=((targetYaw-avatar.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;avatar.rotation.y+=delta*(1-Math.exp(-13*dt));}
       const walkCycle=now*.0085*(sprinting?1.55:1);
@@ -491,11 +641,12 @@ function StormCityWorld() {
         style={{pointerEvents:"auto",width:132,height:132,borderRadius:"50%",border:"2px solid rgba(255,255,255,.5)",background:"rgba(4,24,18,.38)",backdropFilter:"blur(5px)",position:"relative",touchAction:"none",boxShadow:"0 5px 22px rgba(0,0,0,.22)"}}
       ><span style={{position:"absolute",width:50,height:50,borderRadius:"50%",left:"50%",top:"50%",transform:`translate(calc(-50% + ${stickVisual.x*42}px),calc(-50% + ${stickVisual.y*42}px))`,background:"linear-gradient(145deg,#19d879,#087a46)",border:"2px solid rgba(255,255,255,.75)",boxShadow:"0 3px 12px rgba(0,0,0,.35)"}} /></div>
       <div style={{pointerEvents:"auto",display:"flex",alignItems:"flex-end",gap:10}}>
+        <button type="button" onPointerDown={e=>{e.preventDefault();interactRef.current=true;}} style={{width:62,height:62,border:0,borderRadius:"50%",background:"rgba(16,54,68,.92)",color:"white",fontWeight:800,touchAction:"none",boxShadow:"0 4px 15px rgba(0,0,0,.25)"}}>🚪<small style={{display:"block",fontSize:10}}>{hint.includes("أنت داخل") ? "خروج" : "دخول"}</small></button>
         <button type="button" onPointerDown={e=>{e.preventDefault();runRef.current=true;}} onPointerUp={()=>runRef.current=false} onPointerLeave={()=>runRef.current=false} onPointerCancel={()=>runRef.current=false} style={{width:62,height:62,border:0,borderRadius:"50%",background:"rgba(4,61,41,.9)",color:"white",fontWeight:800,touchAction:"none",boxShadow:"0 4px 15px rgba(0,0,0,.25)"}}>🏃</button>
         <button type="button" onPointerDown={e=>{e.preventDefault();jumpRef.current=true;}} style={{width:68,height:68,border:0,borderRadius:"50%",background:"linear-gradient(145deg,#18c978,#087a46)",color:"white",fontWeight:800,touchAction:"none",boxShadow:"0 4px 15px rgba(0,0,0,.3)"}}>⬆️<small style={{display:"block",fontSize:10}}>قفز</small></button>
       </div>
     </div>
-    <div style={{position:"absolute",bottom:12,left:"50%",transform:"translateX(-50%)",padding:"6px 10px",borderRadius:10,background:"rgba(4,20,15,.72)",color:"white",fontSize:11,pointerEvents:"none",whiteSpace:"nowrap"}}>العصا: تحرّك في الاتجاه المطلوب · اسحب وسط الشاشة لتدوير الكاميرا · الكمبيوتر: WASD و Shift للجري</div>
+    <div style={{position:"absolute",bottom:12,left:"50%",transform:"translateX(-50%)",padding:"6px 10px",borderRadius:10,background:"rgba(4,20,15,.72)",color:"white",fontSize:11,pointerEvents:"none",whiteSpace:"nowrap"}}>العصا للحركة · اسحب لتدوير الكاميرا · E للدخول والخروج · WASD و Shift للجري</div>
   </div>;
 }
 
