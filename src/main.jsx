@@ -61,6 +61,7 @@ function StormCityWorld() {
   const joystickRef = useRef({ x: 0, y: 0 });
   const jumpRef = useRef(false);
   const runRef = useRef(false);
+  const cameraResetRef = useRef(false);
   const joystickPointerRef = useRef(null);
   const [stickVisual, setStickVisual] = useState({ x: 0, y: 0 });
   const [hint, setHint] = useState("حرّك العصا للمشي · اسحب المشهد لتدوير الكاميرا");
@@ -68,6 +69,10 @@ function StormCityWorld() {
   useEffect(() => {
     const host = mountRef.current;
     if (!host) return;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#9bc9d0");
@@ -111,8 +116,38 @@ function StormCityWorld() {
     makeBuilding(-16,4,9,9,9,0xc7b99b);
     makeBuilding(16,12,10,13,9,0x718b91);
     const hq=makeBuilding(0,-58,23,25,15,0x263f45);
-    const sign=new THREE.Mesh(new THREE.BoxGeometry(10,2,.18),new THREE.MeshStandardMaterial({color:0x00bf62,emissive:0x006b38}));
-    sign.position.set(0,20.5,-50.42); scene.add(sign);
+
+    // Textured storefront and district signs.
+    const makeSign = (text, x, y, z, width=5, color="#062b20") => {
+      const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = color; ctx.fillRect(0,0,512,128);
+      ctx.strokeStyle = "#20d887"; ctx.lineWidth = 8; ctx.strokeRect(5,5,502,118);
+      ctx.fillStyle = "#f4fff9"; ctx.font = "bold 46px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text,256,66,470);
+      const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(width,1.55,.18), new THREE.MeshStandardMaterial({map:texture, roughness:.5, metalness:.12, emissive:0x06251b, emissiveIntensity:.18}));
+      board.position.set(x,y,z); board.castShadow=true; scene.add(board); return board;
+    };
+    makeSign("STORM HQ",0,20.5,-50.35,12);
+    makeSign("STORM MARKET",-13,7.2, -19,7,"#173a32");
+    makeSign("CAFE • COFFEE",14,6.2,-28,6,"#3b2a20");
+    makeSign("TECH LAB",-16,5.8,8,5,"#12364a");
+    makeSign("CITY GARDEN",25,4.5,-1,6,"#17452c");
+
+    // More varied mid-rise buildings create a denser skyline around the main avenue.
+    const facadeColors=[0x82999a,0xb9c4bd,0x647f83,0xd1c6ae,0x6d8580,0x9eafb0,0x7b8996,0xc4bba8];
+    for(let i=0;i<18;i++){
+      const side=i%2===0?-1:1, row=Math.floor(i/2), z=42-row*13.5;
+      const x=side*(17.5+(row%3)*2.4);
+      const w=7+(i%3)*1.7, h=8+(i%5)*3.2, d=7+(i%2)*2;
+      makeBuilding(x,z,w,h,d,facadeColors[i%facadeColors.length]);
+      if(i%3===0) makeSign(["STORM SHOP","GREEN CAFE","NEXUS","MARKET","TECH HUB","FLOWER HOUSE"][i%6],x,h*.72,z-d/2-.16,Math.min(w,6));
+      // Ground-floor glass entrance and a small canopy.
+      const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.5,.1),new THREE.MeshStandardMaterial({color:0x173b3d,metalness:.25,roughness:.2}));
+      door.position.set(x,1.25,z-d/2-.08); scene.add(door);
+      const canopy=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.22,1.15),new THREE.MeshStandardMaterial({color:i%2?0x00a957:0x3c6870,roughness:.55}));
+      canopy.position.set(x,3.1,z-d/2-.5); scene.add(canopy);
+    }
 
     const treeMat=new THREE.MeshStandardMaterial({color:0x684a32});
     const leafMat=new THREE.MeshStandardMaterial({color:0x23864e,roughness:.9});
@@ -125,10 +160,70 @@ function StormCityWorld() {
     water.rotation.x=-Math.PI/2; water.position.set(25,.07,-5); scene.add(water);
     const fountain=new THREE.Mesh(new THREE.CylinderGeometry(.65,.9,.7,16),new THREE.MeshStandardMaterial({color:0xc8d8d5,metalness:.5})); fountain.position.set(25,.38,-5); scene.add(fountain);
 
+    // Street lamps, flower beds and benches make the first district feel lived-in.
+    const lampMetal = new THREE.MeshStandardMaterial({ color: 0x263d39, metalness: .72, roughness: .32 });
+    const lampGlow = new THREE.MeshStandardMaterial({ color: 0xfff2bd, emissive: 0xffd36a, emissiveIntensity: 1.25 });
+    for (let i = 0; i < 10; i++) {
+      const z = 38 - i * 12;
+      for (const side of [-1, 1]) {
+        const x = side * 8.2;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(.09, .13, 5.2, 8), lampMetal);
+        pole.position.set(x, 2.6, z); pole.castShadow = true; scene.add(pole);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(.9, .1, .12), lampMetal);
+        arm.position.set(x - side * .38, 5.05, z); scene.add(arm);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(.23, 10, 8), lampGlow);
+        bulb.position.set(x - side * .75, 4.92, z); scene.add(bulb);
+      }
+    }
+    const flowerColors = [0xffd166, 0xff7b9c, 0xf4f1de, 0xb7a2ff];
+    for (let i = 0; i < 34; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = side * (6.8 + (i % 4) * .42);
+      const z = 34 - Math.floor(i / 2) * 4.2;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, .42, 5), treeMat);
+      stem.position.set(x, .21, z); scene.add(stem);
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(.16, 7, 6), new THREE.MeshStandardMaterial({ color: flowerColors[i % flowerColors.length], roughness: .7 }));
+      bloom.position.set(x, .48, z); scene.add(bloom);
+    }
+    for (const x of [-22, 22]) {
+      const bench = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(3.2, .18, .8), new THREE.MeshStandardMaterial({ color: 0x79583d, roughness: .85 }));
+      seat.position.y = .72; bench.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(3.2, .9, .16), seat.material);
+      back.position.set(0, 1.15, -.32); bench.add(back);
+      for (const lx of [-1.25, 1.25]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.16, .7, .16), lampMetal); leg.position.set(lx, .35, 0); bench.add(leg); }
+      bench.position.set(x, 0, -3); scene.add(bench);
+    }
+
+    // A more detailed third-person character with articulated limbs and a recognizable outfit.
     const avatar=new THREE.Group();
-    const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),new THREE.MeshStandardMaterial({color:0x00bf62,roughness:.55})); body.position.y=1.25; body.castShadow=true; avatar.add(body);
-    const head=new THREE.Mesh(new THREE.SphereGeometry(.36,12,10),new THREE.MeshStandardMaterial({color:0xe2b895})); head.position.y=2.15; head.castShadow=true; avatar.add(head);
-    const pack=new THREE.Mesh(new THREE.BoxGeometry(.62,.7,.25),new THREE.MeshStandardMaterial({color:0x173a31})); pack.position.set(0,1.3,.43); avatar.add(pack);
+    const skinMat=new THREE.MeshStandardMaterial({color:0xc98f69,roughness:.82});
+    const jacketMat=new THREE.MeshStandardMaterial({color:0x00a957,roughness:.72});
+    const darkMat=new THREE.MeshStandardMaterial({color:0x18352f,roughness:.9});
+    const trimMat=new THREE.MeshStandardMaterial({color:0xd8eee2,metalness:.12,roughness:.45});
+    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.78,5,10),jacketMat); torso.position.y=1.38; torso.castShadow=true; avatar.add(torso);
+    const neck=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,.22,10),skinMat); neck.position.y=1.96; avatar.add(neck);
+    const head=new THREE.Group(); head.position.y=2.27; avatar.add(head);
+    const face=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),skinMat); face.scale.set(.92,1.12,.9); face.castShadow=true; head.add(face);
+    const hairMat=new THREE.MeshStandardMaterial({color:0x29221e,roughness:1});
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,10,0,Math.PI*2,0,Math.PI*.58),hairMat); hair.position.y=.12; head.add(hair);
+    for(const ex of [-.13,.13]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshStandardMaterial({color:0x17201d}));eye.position.set(ex,.015,-.298);head.add(eye);}
+    const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),skinMat); nose.position.set(0,-.06,-.32); head.add(nose);
+    const armPivots=[];
+    for(const side of [-1,1]){
+      const armPivot=new THREE.Group(); armPivot.position.set(side*.48,1.72,0); avatar.add(armPivot); armPivots.push(armPivot);
+      const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.42,4,8),jacketMat); upper.position.y=-.32; upper.castShadow=true; armPivot.add(upper);
+      const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.145,.15,.12,10),trimMat); cuff.position.y=-.58; armPivot.add(cuff);
+      const hand=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),skinMat); hand.position.y=-.72; armPivot.add(hand);
+    }
+    const legPivots=[];
+    for(const side of [-1,1]){
+      const legPivot=new THREE.Group(); legPivot.position.set(side*.22,.91,0); avatar.add(legPivot); legPivots.push(legPivot);
+      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.48,4,8),darkMat); leg.position.y=-.36; leg.castShadow=true; legPivot.add(leg);
+      const shoe=new THREE.Mesh(new THREE.BoxGeometry(.34,.17,.55),new THREE.MeshStandardMaterial({color:0x202a2a,roughness:.82})); shoe.position.set(0,-.69,-.1); shoe.castShadow=true; legPivot.add(shoe);
+    }
+    const pack=new THREE.Mesh(new THREE.BoxGeometry(.58,.68,.27),darkMat); pack.position.set(0,1.4,.42); pack.castShadow=true; avatar.add(pack);
+    const chestStripe=new THREE.Mesh(new THREE.BoxGeometry(.09,.64,.025),trimMat); chestStripe.position.set(0,1.4,-.421); avatar.add(chestStripe);
     avatar.position.set(0,0,17); scene.add(avatar);
 
     let yaw=0, cameraYaw=0, cameraPitch=0.22, cameraDistance=7, dragging=false, lastX=0, lastY=0;
@@ -151,11 +246,18 @@ function StormCityWorld() {
     let frame=0, previous=0;
     const animate=now=>{
       frame=requestAnimationFrame(animate); const dt=Math.min((now-previous)/1000||0,.04); previous=now;
+      if (cameraResetRef.current) { cameraYaw = 0; cameraPitch = 0.22; cameraDistance = 7; cameraResetRef.current = false; }
       let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0)-joystickRef.current.y;
       let sideways=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystickRef.current.x;
       const moveLength=Math.hypot(forward,sideways);
       if(moveLength>1){forward/=moveLength;sideways/=moveLength;}
-      if(moveLength>.08){const speed=(runRef.current||keys.has("shift"))?9.2:5.1;const angle=cameraYaw;avatar.position.x+=((sideways*Math.cos(angle))+(forward*Math.sin(angle)))*speed*dt;avatar.position.z+=((sideways*Math.sin(angle))-(forward*Math.cos(angle)))*speed*dt;avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-34,34);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-75,48);yaw=Math.atan2(sideways,forward||1);avatar.rotation.y=cameraYaw+yaw;}
+      const moving=moveLength>.08;
+      if(moving){const speed=(runRef.current||keys.has("shift"))?9.2:5.1;const angle=cameraYaw;avatar.position.x+=((sideways*Math.cos(angle))+(forward*Math.sin(angle)))*speed*dt;avatar.position.z+=((sideways*Math.sin(angle))-(forward*Math.cos(angle)))*speed*dt;yaw=Math.atan2(sideways,forward||1);avatar.rotation.y=cameraYaw+yaw;}
+      const walkCycle=now*.009*((runRef.current||keys.has("shift"))?1.65:1);
+      const stride=moving?Math.sin(walkCycle)*.62:0;
+      legPivots[0].rotation.x=stride; legPivots[1].rotation.x=-stride;
+      armPivots[0].rotation.x=-stride*.72; armPivots[1].rotation.x=stride*.72;
+      torso.position.y=1.38+(moving?Math.abs(Math.sin(walkCycle*2))*.045:0);
       if((jumpRef.current||keys.has(" "))&&grounded){verticalVelocity=7.2;grounded=false;jumpRef.current=false;}
       verticalVelocity-=19*dt;avatar.position.y+=verticalVelocity*dt;if(avatar.position.y<=0){avatar.position.y=0;verticalVelocity=0;grounded=true;}
       const target=new THREE.Vector3(avatar.position.x,2.1+avatar.position.y,avatar.position.z);
@@ -165,12 +267,12 @@ function StormCityWorld() {
       renderer.render(scene,camera);
     };
     frame=requestAnimationFrame(animate);
-    return ()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp);window.removeEventListener("pointermove",onPointerMove);window.removeEventListener("pointerup",onPointerUp);renderer.domElement.removeEventListener("pointerdown",onPointerDown);renderer.domElement.removeEventListener("wheel",onWheel);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement);};
+    return ()=>{document.body.style.overflow=previousBodyOverflow;document.documentElement.style.overflow=previousHtmlOverflow;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp);window.removeEventListener("pointermove",onPointerMove);window.removeEventListener("pointerup",onPointerUp);renderer.domElement.removeEventListener("pointerdown",onPointerDown);renderer.domElement.removeEventListener("wheel",onWheel);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement);};
   }, []);
 
-  return <div className="storm-city-world-wrap" style={{position:"relative",width:"100%",height:"min(76vh,760px)",minHeight:"440px",overflow:"hidden",borderRadius:"22px",border:"1px solid rgba(0,191,98,.35)",background:"#9bc9d0",boxShadow:"0 18px 55px rgba(0,0,0,.3)"}}>
+  return <div className="storm-city-world-wrap" style={{position:"relative",width:"100%",height:"100%",minHeight:0,flex:"1 1 auto",overflow:"hidden",borderRadius:0,border:0,background:"#9bc9d0",boxShadow:"none"}}>
     <div ref={mountRef} className="storm-city-canvas" aria-label="مشهد ثلاثي الأبعاد لمدينة ستورم" style={{width:"100%",height:"100%",touchAction:"none",cursor:"grab"}} />
-    <div className="storm-city-hud" style={{position:"absolute",top:"14px",right:"14px",display:"grid",gap:"5px",padding:"12px 15px",borderRadius:"14px",color:"white",background:"rgba(4,20,15,.78)",backdropFilter:"blur(10px)",pointerEvents:"none"}}><strong>🏙️ STORM CITY</strong><span>المنطقة المركزية · نسخة تجريبية</span><small>{hint}</small></div>
+    <div className="storm-city-hud" style={{position:"absolute",top:"14px",right:"14px",display:"grid",gap:"7px",padding:"12px 15px",borderRadius:"14px",color:"white",background:"rgba(4,20,15,.78)",backdropFilter:"blur(10px)",pointerEvents:"auto",border:"1px solid rgba(0,191,98,.35)"}}><strong>🏙️ STORM CITY</strong><span>المنطقة المركزية · نسخة تجريبية</span><small>{hint}</small><button type="button" onClick={()=>{cameraResetRef.current=true;}} style={{border:"1px solid rgba(255,255,255,.25)",borderRadius:9,padding:"6px 9px",background:"rgba(0,191,98,.2)",color:"white",fontWeight:700,cursor:"pointer"}}>⟳ إعادة ضبط الكاميرا</button></div>
     <div className="storm-city-mobile-controls" style={{position:"absolute",inset:0,pointerEvents:"none",display:"flex",alignItems:"flex-end",justifyContent:"space-between",padding:"18px",direction:"ltr"}}>
       <div
         aria-label="عصا الحركة الافتراضية"
@@ -1657,8 +1759,8 @@ const [stormAiRole, setStormAiRole] = useState("");
           <footer>© 2027 Storm World — شبكة عالم العاصفة</footer>
         </>
       ) : (
-        <div className={`social-app ${theme === "light" ? "theme-light" : ""} ${["community", "messages"].includes(activeTab) ? "is-fullscreen-messaging" : ""}`}>
-          <header className="social-header">
+        <div className={`social-app ${theme === "light" ? "theme-light" : ""} ${["community", "messages"].includes(activeTab) ? "is-fullscreen-messaging" : ""} ${activeTab === "stormcity" ? "is-storm-city" : ""}`} style={activeTab === "stormcity" ? {position:"fixed",inset:0,zIndex:9999,height:"100dvh",minHeight:"100dvh",width:"100vw",maxWidth:"none",overflow:"hidden",display:"flex",flexDirection:"column",padding:0,margin:0,borderRadius:0} : undefined}>
+          <header className="social-header" style={activeTab === "stormcity" ? {display:"none"} : undefined}>
             <div className="header-brand-box">
               <img src="/storm-logo.jpg" alt="Storm World" className="logo" />
               <div>
@@ -1811,8 +1913,8 @@ const [stormAiRole, setStormAiRole] = useState("");
             </div>
           </header>
 
-          <div className={`social-layout social-layout-no-sidebar ${activeTab === "reels" ? "storm-tube-layout" : ""}`}>
-            <section className="social-main">
+          <div className={`social-layout social-layout-no-sidebar ${activeTab === "reels" ? "storm-tube-layout" : ""}`} style={activeTab === "stormcity" ? {flex:"1 1 auto",minHeight:0,height:"100%",width:"100%",maxWidth:"none",margin:0,padding:0,overflow:"hidden",display:"flex"} : undefined}>
+            <section className="social-main" style={activeTab === "stormcity" ? {flex:"1 1 auto",width:"100%",maxWidth:"none",minWidth:0,minHeight:0,height:"100%",margin:0,padding:0,overflow:"hidden"} : undefined}>
               {activeTab === "home" ? (
                 <>
                   <section className="storm-stories-section">
@@ -2398,20 +2500,9 @@ const [stormAiRole, setStormAiRole] = useState("");
                   <p className="storm-cloud-storage-note">🔒 تُحفظ روابطك في هذا المتصفح على هذا الجهاز.</p>
                 </section>
                            ) : activeTab === "stormcity" ? (
-                <section className="storm-ai-page storm-city-page" dir="rtl">
-                  <div className="storm-ai-heading">
-                    <span>🏙️</span>
-                    <div>
-                      <h1>STORM CITY</h1>
-                      <p>مدينة المستقبل داخل شبكة عالم العاصفة</p>
-                    </div>
-                  </div>
-
-                  <div className="storm-city-intro">
-                    <h2>مرحباً بك في STORM CITY 🌳</h2>
-                    <p>استكشف أول نموذج ثلاثي الأبعاد للمدينة. هذه بداية البناء، وسنضيف الأحياء والمنازل والتفاعل الجماعي على مراحل.</p>
-                  </div>
-                  <StormCityWorld />
+                <section className="storm-ai-page storm-city-page" dir="rtl" style={{position:"relative",width:"100%",height:"100%",minHeight:0,maxWidth:"none",margin:0,padding:0,overflow:"hidden",display:"flex",flexDirection:"column",background:"#071411"}}>
+                  <button type="button" onClick={() => setActiveTab("home")} aria-label="العودة إلى Storm World" style={{position:"absolute",zIndex:20,top:14,left:14,padding:"11px 16px",border:"1px solid rgba(255,255,255,.3)",borderRadius:12,background:"rgba(4,20,15,.82)",color:"white",fontWeight:800,backdropFilter:"blur(10px)"}}>← العودة إلى Storm World</button>
+                  <div style={{flex:"1 1 auto",minHeight:0,width:"100%",height:"100%"}}><StormCityWorld /></div>
                 </section>
               ) : activeTab === "profile" ? (
                 <section className="profile-card">
