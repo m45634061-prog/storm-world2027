@@ -58,7 +58,12 @@ function getPostLinkPreview(content = "") {
 
 function StormCityWorld() {
   const mountRef = useRef(null);
-  const [hint, setHint] = useState("استخدم W A S D أو الأسهم للتحرك · اسحب الشاشة لتدوير الكاميرا");
+  const joystickRef = useRef({ x: 0, y: 0 });
+  const jumpRef = useRef(false);
+  const runRef = useRef(false);
+  const joystickPointerRef = useRef(null);
+  const [stickVisual, setStickVisual] = useState({ x: 0, y: 0 });
+  const [hint, setHint] = useState("حرّك العصا للمشي · اسحب المشهد لتدوير الكاميرا");
 
   useEffect(() => {
     const host = mountRef.current;
@@ -126,14 +131,18 @@ function StormCityWorld() {
     const pack=new THREE.Mesh(new THREE.BoxGeometry(.62,.7,.25),new THREE.MeshStandardMaterial({color:0x173a31})); pack.position.set(0,1.3,.43); avatar.add(pack);
     avatar.position.set(0,0,17); scene.add(avatar);
 
-    let yaw=0, cameraYaw=0, cameraDistance=8, dragging=false, lastX=0;
+    let yaw=0, cameraYaw=0, cameraPitch=0.22, cameraDistance=7, dragging=false, lastX=0, lastY=0;
+    let verticalVelocity=0, grounded=true;
     const keys=new Set();
-    const onKeyDown=e=>{ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"].includes(e.key)){keys.add(e.key.toLowerCase());} };
+    const onKeyDown=e=>{
+      if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"," "].includes(e.key)) e.preventDefault();
+      if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"," "].includes(e.key)) keys.add(e.key.toLowerCase());
+    };
     const onKeyUp=e=>keys.delete(e.key.toLowerCase());
-    const onPointerDown=e=>{dragging=true;lastX=e.clientX;};
-    const onPointerMove=e=>{if(dragging){cameraYaw-=(e.clientX-lastX)*.006;lastX=e.clientX;}};
+    const onPointerDown=e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);};
+    const onPointerMove=e=>{if(dragging){cameraYaw-=(e.clientX-lastX)*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-lastY)*.004,-.12,.82);lastX=e.clientX;lastY=e.clientY;}};
     const onPointerUp=()=>dragging=false;
-    const onWheel=e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.7,5,13);};
+    const onWheel=e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.7,4.5,12);};
     window.addEventListener("keydown",onKeyDown); window.addEventListener("keyup",onKeyUp);
     renderer.domElement.addEventListener("pointerdown",onPointerDown); window.addEventListener("pointermove",onPointerMove); window.addEventListener("pointerup",onPointerUp); renderer.domElement.addEventListener("wheel",onWheel);
 
@@ -142,11 +151,16 @@ function StormCityWorld() {
     let frame=0, previous=0;
     const animate=now=>{
       frame=requestAnimationFrame(animate); const dt=Math.min((now-previous)/1000||0,.04); previous=now;
-      let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0);
-      let sideways=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
-      if(forward||sideways){const speed=keys.has("shift")?10:5.2; const angle=cameraYaw; avatar.position.x+=((sideways*Math.cos(angle))+(forward*Math.sin(angle)))*speed*dt; avatar.position.z+=((sideways*Math.sin(angle))-(forward*Math.cos(angle)))*speed*dt; avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-34,34);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-75,48);yaw=Math.atan2(sideways,forward||1); avatar.rotation.y=cameraYaw+yaw;}
-      const target=new THREE.Vector3(avatar.position.x,2.1,avatar.position.z);
-      camera.position.set(target.x+Math.sin(cameraYaw)*cameraDistance, target.y+4.1, target.z+Math.cos(cameraYaw)*cameraDistance);
+      let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0)-joystickRef.current.y;
+      let sideways=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystickRef.current.x;
+      const moveLength=Math.hypot(forward,sideways);
+      if(moveLength>1){forward/=moveLength;sideways/=moveLength;}
+      if(moveLength>.08){const speed=(runRef.current||keys.has("shift"))?9.2:5.1;const angle=cameraYaw;avatar.position.x+=((sideways*Math.cos(angle))+(forward*Math.sin(angle)))*speed*dt;avatar.position.z+=((sideways*Math.sin(angle))-(forward*Math.cos(angle)))*speed*dt;avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-34,34);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-75,48);yaw=Math.atan2(sideways,forward||1);avatar.rotation.y=cameraYaw+yaw;}
+      if((jumpRef.current||keys.has(" "))&&grounded){verticalVelocity=7.2;grounded=false;jumpRef.current=false;}
+      verticalVelocity-=19*dt;avatar.position.y+=verticalVelocity*dt;if(avatar.position.y<=0){avatar.position.y=0;verticalVelocity=0;grounded=true;}
+      const target=new THREE.Vector3(avatar.position.x,2.1+avatar.position.y,avatar.position.z);
+      const horizontalDistance=cameraDistance*Math.cos(cameraPitch);
+      camera.position.set(target.x+Math.sin(cameraYaw)*horizontalDistance, target.y+cameraDistance*Math.sin(cameraPitch)+1.1, target.z+Math.cos(cameraYaw)*horizontalDistance);
       camera.lookAt(target);
       renderer.render(scene,camera);
     };
@@ -157,7 +171,21 @@ function StormCityWorld() {
   return <div className="storm-city-world-wrap" style={{position:"relative",width:"100%",height:"min(76vh,760px)",minHeight:"440px",overflow:"hidden",borderRadius:"22px",border:"1px solid rgba(0,191,98,.35)",background:"#9bc9d0",boxShadow:"0 18px 55px rgba(0,0,0,.3)"}}>
     <div ref={mountRef} className="storm-city-canvas" aria-label="مشهد ثلاثي الأبعاد لمدينة ستورم" style={{width:"100%",height:"100%",touchAction:"none",cursor:"grab"}} />
     <div className="storm-city-hud" style={{position:"absolute",top:"14px",right:"14px",display:"grid",gap:"5px",padding:"12px 15px",borderRadius:"14px",color:"white",background:"rgba(4,20,15,.78)",backdropFilter:"blur(10px)",pointerEvents:"none"}}><strong>🏙️ STORM CITY</strong><span>المنطقة المركزية · نسخة تجريبية</span><small>{hint}</small></div>
-    <div className="storm-city-controls" style={{position:"absolute",bottom:"14px",left:"14px",display:"flex",gap:"8px"}}><button type="button" onClick={()=>setHint("تحرك باستخدام W A S D أو الأسهم، واضغط Shift للجري.")} style={{border:0,borderRadius:"12px",padding:"10px 13px",background:"#063d29",color:"white"}}>⌨️ التحكم</button><button type="button" onClick={()=>setHint("اسحب داخل المشهد لتدوير الكاميرا، واستخدم عجلة الفأرة للتقريب والإبعاد.")} style={{border:0,borderRadius:"12px",padding:"10px 13px",background:"#063d29",color:"white"}}>🎥 الكاميرا</button></div>
+    <div className="storm-city-mobile-controls" style={{position:"absolute",inset:0,pointerEvents:"none",display:"flex",alignItems:"flex-end",justifyContent:"space-between",padding:"18px",direction:"ltr"}}>
+      <div
+        aria-label="عصا الحركة الافتراضية"
+        onPointerDown={e=>{e.preventDefault();e.stopPropagation();joystickPointerRef.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();const x=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);const y=THREE.MathUtils.clamp((e.clientY-(r.top+r.height/2))/(r.height*.34),-1,1);joystickRef.current={x,y};setStickVisual({x,y});}}
+        onPointerMove={e=>{if(joystickPointerRef.current!==e.pointerId)return;const r=e.currentTarget.getBoundingClientRect();const x=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);const y=THREE.MathUtils.clamp((e.clientY-(r.top+r.height/2))/(r.height*.34),-1,1);joystickRef.current={x,y};setStickVisual({x,y});}}
+        onPointerUp={e=>{if(joystickPointerRef.current===e.pointerId){joystickPointerRef.current=null;joystickRef.current={x:0,y:0};setStickVisual({x:0,y:0});}}}
+        onPointerCancel={e=>{if(joystickPointerRef.current===e.pointerId){joystickPointerRef.current=null;joystickRef.current={x:0,y:0};setStickVisual({x:0,y:0});}}}
+        style={{pointerEvents:"auto",width:116,height:116,borderRadius:"50%",border:"2px solid rgba(255,255,255,.5)",background:"rgba(4,24,18,.38)",backdropFilter:"blur(5px)",position:"relative",touchAction:"none",boxShadow:"0 5px 22px rgba(0,0,0,.22)"}}
+      ><span style={{position:"absolute",width:48,height:48,borderRadius:"50%",left:"50%",top:"50%",transform:`translate(calc(-50% + ${stickVisual.x*34}px),calc(-50% + ${stickVisual.y*34}px))`,background:"linear-gradient(145deg,#19d879,#087a46)",border:"2px solid rgba(255,255,255,.75)",boxShadow:"0 3px 12px rgba(0,0,0,.35)"}} /></div>
+      <div style={{pointerEvents:"auto",display:"flex",alignItems:"flex-end",gap:10}}>
+        <button type="button" onPointerDown={e=>{e.preventDefault();runRef.current=true;}} onPointerUp={()=>runRef.current=false} onPointerLeave={()=>runRef.current=false} onPointerCancel={()=>runRef.current=false} style={{width:62,height:62,border:0,borderRadius:"50%",background:"rgba(4,61,41,.9)",color:"white",fontWeight:800,touchAction:"none",boxShadow:"0 4px 15px rgba(0,0,0,.25)"}}>🏃</button>
+        <button type="button" onPointerDown={e=>{e.preventDefault();jumpRef.current=true;}} style={{width:68,height:68,border:0,borderRadius:"50%",background:"linear-gradient(145deg,#18c978,#087a46)",color:"white",fontWeight:800,touchAction:"none",boxShadow:"0 4px 15px rgba(0,0,0,.3)"}}>⬆️<small style={{display:"block",fontSize:10}}>قفز</small></button>
+      </div>
+    </div>
+    <div style={{position:"absolute",bottom:12,left:"50%",transform:"translateX(-50%)",padding:"6px 10px",borderRadius:10,background:"rgba(4,20,15,.72)",color:"white",fontSize:11,pointerEvents:"none",whiteSpace:"nowrap"}}>الكمبيوتر: WASD · Shift للجري · اسحب لتدوير الكاميرا</div>
   </div>;
 }
 
