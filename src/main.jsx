@@ -555,6 +555,7 @@ const allBuildingColliders = [
     let frame=0, previous=0;
     const animate=now=>{
       frame=requestAnimationFrame(animate); const dt=Math.min((now-previous)/1000||0,.04); previous=now;
+      cityExpansion.update(dt, now / 1000);
       if (cameraResetRef.current) { cameraYaw = 0; cameraPitch = 0.22; cameraDistance = 7; cameraResetRef.current = false; }
       let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0)-joystickRef.current.y;
       let sideways=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystickRef.current.x;
