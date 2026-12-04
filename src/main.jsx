@@ -399,11 +399,8 @@ const [stormAiRole, setStormAiRole] = useState("");
     };
   }, [user]);
 
-  useEffect(() => {
-    if (activeTab === "stormai" && !stormAiAccess) {
-      setActiveTab("home");
-    }
-  }, [activeTab, stormAiAccess]);
+  // STORM CITY is available to every signed-in user.
+  // stormAiAccess remains reserved for the protected STORM HQ area.
   useEffect(() => {
     if (user) {
       loadPosts();
@@ -1543,7 +1540,7 @@ const [stormAiRole, setStormAiRole] = useState("");
                 ["messages", "✉️ الرسائل"],
                 ["stormbooks", "📚 StormBooks"],
                 ["stormcloud", "☁️ Storm Cloud"],
-          ...(stormAiAccess ? [["stormai", "🏢 STORM AI"]] : []),
+          ["stormcity", "🏙️ STORM CITY"],
               ].map(([tab, label]) => (
                 <button
                   type="button"
@@ -1581,16 +1578,14 @@ const [stormAiRole, setStormAiRole] = useState("");
     <span>☁️</span><small>Storm Cloud</small>
   </button>
 
-  {stormAiAccess && (
-    <button
-      type="button"
-      className={activeTab === "stormai" ? "active" : ""}
-      onClick={() => setActiveTab("stormai")}
-    >
-      <span>🏢</span>
-      <small>STORM AI</small>
-    </button>
-  )}
+  <button
+    type="button"
+    className={activeTab === "stormcity" ? "active" : ""}
+    onClick={() => setActiveTab("stormcity")}
+  >
+    <span>🏙️</span>
+    <small>STORM CITY</small>
+  </button>
 </nav>
 
 
@@ -2268,22 +2263,20 @@ const [stormAiRole, setStormAiRole] = useState("");
                   )}
                   <p className="storm-cloud-storage-note">🔒 تُحفظ روابطك في هذا المتصفح على هذا الجهاز.</p>
                 </section>
-                           ) : activeTab === "stormai" && stormAiAccess ? (
-                <section className="storm-ai-page" dir="rtl">
+                           ) : activeTab === "stormcity" ? (
+                <section className="storm-ai-page storm-city-page" dir="rtl">
                   <div className="storm-ai-heading">
-                    <span>🏢</span>
+                    <span>🏙️</span>
                     <div>
-                      <h1>STORM AI</h1>
-                      <p>الشركة الذكية داخل شبكة عالم العاصفة</p>
+                      <h1>STORM CITY</h1>
+                      <p>مدينة المستقبل داخل شبكة عالم العاصفة</p>
                     </div>
                   </div>
 
                   <div className="storm-ai-welcome">
-                    <h2>مرحباً بك في STORM AI 🌩️</h2>
-                    <p>مقر العمل والإدارة والابتكار والذكاء الاصطناعي.</p>
-                    <span>
-                      الصلاحية: {stormAiRole === "founder" ? "المؤسس 👑" : "موظف"}
-                    </span>
+                    <h2>مرحباً بك في STORM CITY 🌳</h2>
+                    <p>مدينة ثلاثية الأبعاد تجمع الطبيعة والتكنولوجيا والحياة الاجتماعية.</p>
+                    <span>يجري تجهيز عالم المدينة وأحيائها ومنازل سكانها.</span>
                   </div>
                 </section>
               ) : activeTab === "profile" ? (
