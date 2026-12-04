@@ -2250,6 +2250,24 @@ const [stormAiRole, setStormAiRole] = useState("");
                   )}
                   <p className="storm-cloud-storage-note">🔒 تُحفظ روابطك في هذا المتصفح على هذا الجهاز.</p>
                 </section>
+                           ) : activeTab === "stormai" && stormAiAccess ? (
+                <section className="storm-ai-page" dir="rtl">
+                  <div className="storm-ai-heading">
+                    <span>🏢</span>
+                    <div>
+                      <h1>STORM AI</h1>
+                      <p>الشركة الذكية داخل شبكة عالم العاصفة</p>
+                    </div>
+                  </div>
+
+                  <div className="storm-ai-welcome">
+                    <h2>مرحباً بك في STORM AI 🌩️</h2>
+                    <p>مقر العمل والإدارة والابتكار والذكاء الاصطناعي.</p>
+                    <span>
+                      الصلاحية: {stormAiRole === "founder" ? "المؤسس 👑" : "موظف"}
+                    </span>
+                  </div>
+                </section>
               ) : activeTab === "profile" ? (
                 <section className="profile-card">
                   <div className="post-avatar large">🌩️</div>
