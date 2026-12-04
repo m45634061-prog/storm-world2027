@@ -1554,9 +1554,9 @@ const [stormAiRole, setStormAiRole] = useState("");
                   {label}
                 </button>
               ))}
+            </nav>
 
-            
-<nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
+            <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
   <button type="button" className={activeTab === "home" ? "active" : ""} onClick={() => setActiveTab("home")}>
     <span>⌂</span><small>الرئيسية</small>
   </button>
