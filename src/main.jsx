@@ -1555,26 +1555,44 @@ const [stormAiRole, setStormAiRole] = useState("");
                 </button>
               ))}
 
-            </nav>
-
-            <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
-              <button type="button" className={activeTab === "home" ? "active" : ""} onClick={() => setActiveTab("home")}><span>⌂</span><small>الرئيسية</small></button>
-              <button type="button" className={activeTab === "community" ? "active" : ""} onClick={() => setActiveTab("community")}><span>◎</span><small>المجتمع</small></button>
-              <button type="button" className="mobile-nav-add" onClick={openContentTypeChooser} aria-label="إضافة منشور"><span>＋</span><small>إضافة</small></button>
-              <button type="button" className={activeTab === "messages" ? "active" : ""} onClick={() => setActiveTab("messages")}><span>✉</span><small>الرسائل</small></button>
-              <button type="button" className={activeTab === "stormbooks" ? "active" : ""} onClick={() => setActiveTab("stormbooks")}><span>▤</span><small>المكتبة</small></button>
-              <button type="button" className={activeTab === "stormcloud" ? "active" : ""} onClick={() => setActiveTab("stormcloud")}><span>☁️</span><small>Storm Cloud</small></button
-               {stormAiAccess && (
-  <button
-    type="button"
-    className={activeTab === "stormai" ? "active" : ""}
-    onClick={() => setActiveTab("stormai")}
-  >
-    <span>🏢</span>
-    <small>STORM AI</small>
+            
+<nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
+  <button type="button" className={activeTab === "home" ? "active" : ""} onClick={() => setActiveTab("home")}>
+    <span>⌂</span><small>الرئيسية</small>
   </button>
-)}                                                                                                                                                               
-            </nav>
+
+  <button type="button" className={activeTab === "community" ? "active" : ""} onClick={() => setActiveTab("community")}>
+    <span>◎</span><small>المجتمع</small>
+  </button>
+
+  <button type="button" className="mobile-nav-add" onClick={openContentTypeChooser} aria-label="إضافة منشور">
+    <span>＋</span><small>إضافة</small>
+  </button>
+
+  <button type="button" className={activeTab === "messages" ? "active" : ""} onClick={() => setActiveTab("messages")}>
+    <span>✉</span><small>الرسائل</small>
+  </button>
+
+  <button type="button" className={activeTab === "stormbooks" ? "active" : ""} onClick={() => setActiveTab("stormbooks")}>
+    <span>▤</span><small>المكتبة</small>
+  </button>
+
+  <button type="button" className={activeTab === "stormcloud" ? "active" : ""} onClick={() => setActiveTab("stormcloud")}>
+    <span>☁️</span><small>Storm Cloud</small>
+  </button>
+
+  {stormAiAccess && (
+    <button
+      type="button"
+      className={activeTab === "stormai" ? "active" : ""}
+      onClick={() => setActiveTab("stormai")}
+    >
+      <span>🏢</span>
+      <small>STORM AI</small>
+    </button>
+  )}
+</nav>
+
 
             <div className="header-controls">
               <button
