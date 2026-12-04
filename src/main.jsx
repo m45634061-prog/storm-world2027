@@ -61,6 +61,8 @@ function App() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [stormAiAccess, setStormAiAccess] = useState(false);
+const [stormAiRole, setStormAiRole] = useState("");
   const [message, setMessage] = useState("");
   const [toast, setToast] = useState(null);
   const [notifications, setNotifications] = useState([]);
