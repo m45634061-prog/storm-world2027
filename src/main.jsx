@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
 import { createRoot } from "react-dom/client";
 import { supabase } from "./supabase";
 import "./style.css";
@@ -53,6 +54,111 @@ function getPostLinkPreview(content = "") {
   } catch {
     return null;
   }
+}
+
+function StormCityWorld() {
+  const mountRef = useRef(null);
+  const [hint, setHint] = useState("استخدم W A S D أو الأسهم للتحرك · اسحب الشاشة لتدوير الكاميرا");
+
+  useEffect(() => {
+    const host = mountRef.current;
+    if (!host) return;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#9bc9d0");
+    scene.fog = new THREE.Fog("#9bc9d0", 48, 145);
+    const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 220);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    host.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xe7f8ff, 0x45604a, 2.0));
+    const sun = new THREE.DirectionalLight(0xfff2d7, 2.2);
+    sun.position.set(-24, 38, 18);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    scene.add(sun);
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(190, 190), new THREE.MeshStandardMaterial({ color: 0x477d58, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x303d42, roughness: 0.92 });
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(13, 150), roadMat);
+    road.rotation.x = -Math.PI / 2; road.position.set(0, 0.025, -12); road.receiveShadow = true; scene.add(road);
+    const laneMat = new THREE.MeshStandardMaterial({ color: 0xd9e4d2 });
+    for (let z=-78; z<58; z+=9) { const dash=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,4),laneMat); dash.position.set(0,.06,z); scene.add(dash); }
+
+    const makeBuilding = (x,z,w,h,d,color,label) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshStandardMaterial({ color, roughness:.58, metalness:.12 }));
+      mesh.position.set(x,h/2,z); mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w+.25,.22,d+.25), new THREE.MeshStandardMaterial({color:0x00bf62, metalness:.25, roughness:.4}));
+      roof.position.set(x,h+.1,z); scene.add(roof);
+      for(let yy=1.6; yy<h-0.5; yy+=2.2) for(let xx=-w/2+1; xx<w/2-.4; xx+=1.8) {
+        const win=new THREE.Mesh(new THREE.BoxGeometry(.85,.95,.07),new THREE.MeshStandardMaterial({color:0x9de6e4,emissive:0x244b48,metalness:.25,roughness:.2}));
+        win.position.set(x+xx,yy,z-d/2-.045); scene.add(win);
+      }
+      return mesh;
+    };
+    makeBuilding(-13,-24,12,17,10,0x526c70);
+    makeBuilding(14,-34,11,12,10,0xb6c6c1);
+    makeBuilding(-16,4,9,9,9,0xc7b99b);
+    makeBuilding(16,12,10,13,9,0x718b91);
+    const hq=makeBuilding(0,-58,23,25,15,0x263f45);
+    const sign=new THREE.Mesh(new THREE.BoxGeometry(10,2,.18),new THREE.MeshStandardMaterial({color:0x00bf62,emissive:0x006b38}));
+    sign.position.set(0,20.5,-50.42); scene.add(sign);
+
+    const treeMat=new THREE.MeshStandardMaterial({color:0x684a32});
+    const leafMat=new THREE.MeshStandardMaterial({color:0x23864e,roughness:.9});
+    for(let i=0;i<44;i++) {
+      const side=i%2===0?-1:1, z=48-Math.floor(i/2)*5.4, x=side*(10+((i*7)%8));
+      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.1,7),treeMat); trunk.position.set(x,1.05,z); trunk.castShadow=true; scene.add(trunk);
+      const crown=new THREE.Mesh(new THREE.SphereGeometry(1.35,9,7),leafMat); crown.position.set(x,2.9,z); crown.scale.set(1,1.25,1); crown.castShadow=true; scene.add(crown);
+    }
+    const water=new THREE.Mesh(new THREE.CircleGeometry(5.5,32),new THREE.MeshStandardMaterial({color:0x48b8c4,metalness:.25,roughness:.22}));
+    water.rotation.x=-Math.PI/2; water.position.set(25,.07,-5); scene.add(water);
+    const fountain=new THREE.Mesh(new THREE.CylinderGeometry(.65,.9,.7,16),new THREE.MeshStandardMaterial({color:0xc8d8d5,metalness:.5})); fountain.position.set(25,.38,-5); scene.add(fountain);
+
+    const avatar=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),new THREE.MeshStandardMaterial({color:0x00bf62,roughness:.55})); body.position.y=1.25; body.castShadow=true; avatar.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.36,12,10),new THREE.MeshStandardMaterial({color:0xe2b895})); head.position.y=2.15; head.castShadow=true; avatar.add(head);
+    const pack=new THREE.Mesh(new THREE.BoxGeometry(.62,.7,.25),new THREE.MeshStandardMaterial({color:0x173a31})); pack.position.set(0,1.3,.43); avatar.add(pack);
+    avatar.position.set(0,0,17); scene.add(avatar);
+
+    let yaw=0, cameraYaw=0, cameraDistance=8, dragging=false, lastX=0;
+    const keys=new Set();
+    const onKeyDown=e=>{ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D","Shift"].includes(e.key)){keys.add(e.key.toLowerCase());} };
+    const onKeyUp=e=>keys.delete(e.key.toLowerCase());
+    const onPointerDown=e=>{dragging=true;lastX=e.clientX;};
+    const onPointerMove=e=>{if(dragging){cameraYaw-=(e.clientX-lastX)*.006;lastX=e.clientX;}};
+    const onPointerUp=()=>dragging=false;
+    const onWheel=e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.7,5,13);};
+    window.addEventListener("keydown",onKeyDown); window.addEventListener("keyup",onKeyUp);
+    renderer.domElement.addEventListener("pointerdown",onPointerDown); window.addEventListener("pointermove",onPointerMove); window.addEventListener("pointerup",onPointerUp); renderer.domElement.addEventListener("wheel",onWheel);
+
+    const resize=()=>{const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};
+    const observer=new ResizeObserver(resize); observer.observe(host); resize();
+    let frame=0, previous=0;
+    const animate=now=>{
+      frame=requestAnimationFrame(animate); const dt=Math.min((now-previous)/1000||0,.04); previous=now;
+      let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0);
+      let sideways=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
+      if(forward||sideways){const speed=keys.has("shift")?10:5.2; const angle=cameraYaw; avatar.position.x+=((sideways*Math.cos(angle))+(forward*Math.sin(angle)))*speed*dt; avatar.position.z+=((sideways*Math.sin(angle))-(forward*Math.cos(angle)))*speed*dt; avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-34,34);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-75,48);yaw=Math.atan2(sideways,forward||1); avatar.rotation.y=cameraYaw+yaw;}
+      const target=new THREE.Vector3(avatar.position.x,2.1,avatar.position.z);
+      camera.position.set(target.x+Math.sin(cameraYaw)*cameraDistance, target.y+4.1, target.z+Math.cos(cameraYaw)*cameraDistance);
+      camera.lookAt(target);
+      renderer.render(scene,camera);
+    };
+    frame=requestAnimationFrame(animate);
+    return ()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp);window.removeEventListener("pointermove",onPointerMove);window.removeEventListener("pointerup",onPointerUp);renderer.domElement.removeEventListener("pointerdown",onPointerDown);renderer.domElement.removeEventListener("wheel",onWheel);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement);};
+  }, []);
+
+  return <div className="storm-city-world-wrap" style={{position:"relative",width:"100%",height:"min(76vh,760px)",minHeight:"440px",overflow:"hidden",borderRadius:"22px",border:"1px solid rgba(0,191,98,.35)",background:"#9bc9d0",boxShadow:"0 18px 55px rgba(0,0,0,.3)"}}>
+    <div ref={mountRef} className="storm-city-canvas" aria-label="مشهد ثلاثي الأبعاد لمدينة ستورم" style={{width:"100%",height:"100%",touchAction:"none",cursor:"grab"}} />
+    <div className="storm-city-hud" style={{position:"absolute",top:"14px",right:"14px",display:"grid",gap:"5px",padding:"12px 15px",borderRadius:"14px",color:"white",background:"rgba(4,20,15,.78)",backdropFilter:"blur(10px)",pointerEvents:"none"}}><strong>🏙️ STORM CITY</strong><span>المنطقة المركزية · نسخة تجريبية</span><small>{hint}</small></div>
+    <div className="storm-city-controls" style={{position:"absolute",bottom:"14px",left:"14px",display:"flex",gap:"8px"}}><button type="button" onClick={()=>setHint("تحرك باستخدام W A S D أو الأسهم، واضغط Shift للجري.")} style={{border:0,borderRadius:"12px",padding:"10px 13px",background:"#063d29",color:"white"}}>⌨️ التحكم</button><button type="button" onClick={()=>setHint("اسحب داخل المشهد لتدوير الكاميرا، واستخدم عجلة الفأرة للتقريب والإبعاد.")} style={{border:0,borderRadius:"12px",padding:"10px 13px",background:"#063d29",color:"white"}}>🎥 الكاميرا</button></div>
+  </div>;
 }
 
 function App() {
@@ -2273,11 +2379,11 @@ const [stormAiRole, setStormAiRole] = useState("");
                     </div>
                   </div>
 
-                  <div className="storm-ai-welcome">
+                  <div className="storm-city-intro">
                     <h2>مرحباً بك في STORM CITY 🌳</h2>
-                    <p>مدينة ثلاثية الأبعاد تجمع الطبيعة والتكنولوجيا والحياة الاجتماعية.</p>
-                    <span>يجري تجهيز عالم المدينة وأحيائها ومنازل سكانها.</span>
+                    <p>استكشف أول نموذج ثلاثي الأبعاد للمدينة. هذه بداية البناء، وسنضيف الأحياء والمنازل والتفاعل الجماعي على مراحل.</p>
                   </div>
+                  <StormCityWorld />
                 </section>
               ) : activeTab === "profile" ? (
                 <section className="profile-card">
