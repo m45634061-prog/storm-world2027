@@ -583,8 +583,8 @@ const allBuildingColliders = [
           setHint("عدت إلى شوارع STORM CITY");
         }
       } else {
-        nextX = THREE.MathUtils.clamp(nextX, -62, 62);
-        nextZ = THREE.MathUtils.clamp(nextZ, -82, 66);
+        nextX = THREE.MathUtils.clamp(nextX, -62, 435);
+nextZ = THREE.MathUtils.clamp(nextZ, -145, 145);
         nearbyEntrance = -1;
         for (let i = 0; i < cityEntrances.length; i++) {
           const entrance = cityEntrances[i];
