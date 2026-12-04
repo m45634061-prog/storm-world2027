@@ -5432,3 +5432,13 @@ body, .social-app { background-color: var(--storm-bg); }
     max-height: calc(100vh - 100px) !important;
   }
 }
+
+/* إبعاد نافذة الإشعارات قليلاً عن زر الدردشة/الأيقونات المجاورة */
+.storm-notification-panel {
+  right: 22px !important;
+}
+@media (max-width: 700px) {
+  .storm-notification-panel {
+    right: 28px !important;
+  }
+}
