@@ -534,7 +534,7 @@ function StormCityWorld() {
       addFurnitureBox(room, 4.8, .14, 1.15, furnitureMetal, -3.8, 1.12, -3.8);
       for (let shelf = 0; shelf < 3; shelf++) {
         addFurnitureBox(room, .16, 2.4, 2.4, woodMat, 5.7, 1.2, -3.8 + shelf * 2.4);
-        for (let item = 0; item < 3; item++) addFurnitureBox(room, .34, .34, .34, [emeraldMat, tieMat, glassMat][(item+shelf)%3], 5.38, .65 + item*.62, -3.8+shelf*2.4);
+        for (let item = 0; item < 3; item++) addFurnitureBox(room, .34, .34, .34, [emeraldMat, tileMats[1], glassMat][(item+shelf)%3], 5.38, .65 + item*.62, -3.8+shelf*2.4);
       }
       // Sofa / chairs and a central coffee table.
       addFurnitureBox(room, 3.5, .48, 1.0, fabricMat, 1.8, .55, 2.8);
