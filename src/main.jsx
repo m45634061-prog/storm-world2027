@@ -82,9 +82,9 @@ function StormCityWorld() {
     scene.fog = new THREE.Fog("#9bc9d0", 48, 145);
     const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 220);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
 
@@ -92,7 +92,13 @@ function StormCityWorld() {
     const sun = new THREE.DirectionalLight(0xfff2d7, 2.2);
     sun.position.set(-24, 38, 18);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(768, 768);
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 120;
+    sun.shadow.camera.left = -55;
+    sun.shadow.camera.right = 55;
+    sun.shadow.camera.top = 55;
+    sun.shadow.camera.bottom = -55;
     scene.add(sun);
 
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(190, 190), new THREE.MeshStandardMaterial({ color: 0x477d58, roughness: 1 }));
@@ -472,7 +478,8 @@ function StormCityWorld() {
         model.traverse((object) => {
           if (!object.isMesh) return;
           object.castShadow = true;
-          object.receiveShadow = true;
+          object.receiveShadow = false;
+          object.userData.stormPlayerMesh = true;
           if (object.material) {
             const materials = Array.isArray(object.material)
               ? object.material
@@ -559,8 +566,8 @@ function StormCityWorld() {
       { x: -16, z: -0.6, room: 2, name: "TECH LAB" }
     );
 
-    let yaw=0, cameraYaw=0, cameraPitch=0.22, cameraDistance=7, dragging=false, lastX=0, lastY=0;
-    camera.position.set(0,4.7,24);
+    let yaw=0, cameraYaw=0, cameraPitch=0.18, cameraDistance=5.8, dragging=false, lastX=0, lastY=0;
+    camera.position.set(0,3.1,22.8);
     let verticalVelocity=0, grounded=true;
     const moveVelocity = new THREE.Vector3();
     const cameraPosition = new THREE.Vector3();
@@ -574,7 +581,7 @@ function StormCityWorld() {
     const onKeyUp=e=>keys.delete(e.key.toLowerCase());
     // Mouse camera: hold LEFT button and drag. No pointer lock; cursor remains available.
     const onPointerDown=e=>{
-      if(e.pointerType !== "mouse" || e.button !== 0) return;
+      if(e.pointerType === "mouse" && e.button !== 0) return;
       dragging=true; lastX=e.clientX; lastY=e.clientY;
       renderer.domElement.style.cursor="grabbing";
       e.preventDefault();
@@ -599,8 +606,16 @@ function StormCityWorld() {
     const observer=new ResizeObserver(resize); observer.observe(host); resize();
     let frame=0, previous=0;
     const animate=now=>{
-      frame=requestAnimationFrame(animate); const dt=Math.min((now-previous)/1000||0,.04); previous=now;
-      if (cameraResetRef.current) { cameraYaw = 0; cameraPitch = 0.22; cameraDistance = 7; cameraResetRef.current = false; }
+      // Performance: only the player casts a dynamic shadow. Static city meshes keep their
+    // materials and geometry, but no longer enter the shadow pass every frame.
+    scene.traverse((object) => {
+      if (!object.isMesh) return;
+      object.castShadow = object.userData.stormPlayerMesh === true;
+      object.receiveShadow = object === ground;
+    });
+
+    frame=requestAnimationFrame(animate); const dt=Math.min((now-previous)/1000||0,.04); previous=now;
+      if (cameraResetRef.current) { cameraYaw = 0; cameraPitch = 0.18; cameraDistance = 5.8; cameraResetRef.current = false; }
       let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0)-joystickRef.current.y;
       let sideways=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+joystickRef.current.x;
       const moveLength=Math.hypot(forward,sideways);
@@ -672,9 +687,9 @@ function StormCityWorld() {
         : 0;
       if((jumpRef.current||keys.has(" "))&&grounded){verticalVelocity=7.2;grounded=false;jumpRef.current=false;}
       verticalVelocity-=19*dt;avatar.position.y+=verticalVelocity*dt;if(avatar.position.y<=0){avatar.position.y=0;verticalVelocity=0;grounded=true;}
-      const target=new THREE.Vector3(avatar.position.x,1.85+avatar.position.y,avatar.position.z);
+      const target=new THREE.Vector3(avatar.position.x,1.28+avatar.position.y,avatar.position.z);
       const horizontalDistance=cameraDistance*Math.cos(cameraPitch);
-      cameraPosition.set(target.x+Math.sin(cameraYaw)*horizontalDistance, target.y+cameraDistance*Math.sin(cameraPitch)+.65, target.z+Math.cos(cameraYaw)*horizontalDistance);
+      cameraPosition.set(target.x+Math.sin(cameraYaw)*horizontalDistance, target.y+cameraDistance*Math.sin(cameraPitch)+.48, target.z+Math.cos(cameraYaw)*horizontalDistance);
       cameraLook.copy(target);
       camera.position.lerp(cameraPosition,1-Math.exp(-16*dt));
       camera.lookAt(cameraLook);
