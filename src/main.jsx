@@ -435,58 +435,76 @@ function StormCityWorld() {
       dash.position.set(x, .135, 0); scene.add(dash);
     }
 
-    // A polished, human-proportioned STORM resident in a tailored suit.
+    // STORM player: load the custom GLB while keeping the existing avatar
+    // group as the movement/collision/camera anchor.
     const avatar = new THREE.Group();
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a27f, roughness: .78 });
-    const suitMat = new THREE.MeshStandardMaterial({ color: 0x17263e, roughness: .72 });
-    const suitLightMat = new THREE.MeshStandardMaterial({ color: 0x263b59, roughness: .7 });
-    const shirtMat = new THREE.MeshStandardMaterial({ color: 0xf5f4ec, roughness: .82 });
-    const tieMat = new THREE.MeshStandardMaterial({ color: 0xb51f32, roughness: .55 });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x15191e, roughness: .72 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x34231f, roughness: .95 });
-    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x202a35, roughness: .4 });
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.39, .72, 6, 14), suitMat);
-    torso.position.y = 1.43; torso.castShadow = true; avatar.add(torso);
-    const shirt = new THREE.Mesh(new THREE.BoxGeometry(.31, .83, .075), shirtMat);
-    shirt.position.set(0, 1.43, -.365); avatar.add(shirt);
-    const tieKnot = new THREE.Mesh(new THREE.BoxGeometry(.12, .13, .06), tieMat); tieKnot.position.set(0, 1.78, -.414); avatar.add(tieKnot);
-    const tie = new THREE.Mesh(new THREE.CylinderGeometry(.035, .085, .55, 5), tieMat); tie.position.set(0, 1.43, -.42); avatar.add(tie);
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(.115, .14, .2, 12), skinMat); neck.position.y = 2.03; avatar.add(neck);
-    const head = new THREE.Group(); head.position.y = 2.29; avatar.add(head);
-    const face = new THREE.Mesh(new THREE.SphereGeometry(.295, 20, 16), skinMat);
-    face.scale.set(.91, 1.13, .91); face.castShadow = true; head.add(face);
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(.305, 18, 12, 0, Math.PI * 2, 0, Math.PI * .57), hairMat);
-    hairCap.position.set(0, .115, .015); hairCap.rotation.x = -.08; head.add(hairCap);
-    const hairSweep = new THREE.Mesh(new THREE.SphereGeometry(.19, 14, 9), hairMat);
-    hairSweep.scale.set(1.05, .48, .8); hairSweep.position.set(-.12, .27, -.11); hairSweep.rotation.z = -.22; head.add(hairSweep);
-    for (const side of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(.065, 10, 8), skinMat); ear.position.set(side * .285, -.015, 0); head.add(ear);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(.027, 10, 8), eyeMat); eye.position.set(side * .105, .015, -.264); head.add(eye);
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(.09, .022, .025), hairMat); brow.position.set(side * .105, .075, -.263); head.add(brow);
-    }
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), skinMat); nose.scale.set(.72, 1.25, .8); nose.position.set(0, -.055, -.29); head.add(nose);
-    const mouth = new THREE.Mesh(new THREE.BoxGeometry(.085, .012, .018), new THREE.MeshStandardMaterial({ color: 0x874f49 })); mouth.position.set(0, -.145, -.27); head.add(mouth);
-    const armPivots = [];
-    for (const side of [-1, 1]) {
-      const armPivot = new THREE.Group(); armPivot.position.set(side * .43, 1.77, 0); avatar.add(armPivot); armPivots.push(armPivot);
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(.125, .39, 5, 10), suitLightMat); upper.position.y = -.29; upper.castShadow = true; armPivot.add(upper);
-      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.12, .125, .12, 10), shirtMat); cuff.position.y = -.55; armPivot.add(cuff);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(.105, 11, 9), skinMat); hand.position.y = -.67; armPivot.add(hand);
-    }
-    const legPivots = [];
-    for (const side of [-1, 1]) {
-      const legPivot = new THREE.Group(); legPivot.position.set(side * .205, .96, 0); avatar.add(legPivot); legPivots.push(legPivot);
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.155, .48, 5, 10), suitMat); leg.position.y = -.34; leg.castShadow = true; legPivot.add(leg);
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(.29, .16, .48), shoeMat); shoe.position.set(0, -.66, -.09); shoe.castShadow = true; legPivot.add(shoe);
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(.3, .035, .49), new THREE.MeshStandardMaterial({ color: 0x777b7a, roughness: .9 })); sole.position.set(0, -.745, -.09); legPivot.add(sole);
-    }
-    // Suit lapels and a subtle pocket square add readable tailoring at game distance.
-    for (const side of [-1, 1]) {
-      const lapel = new THREE.Mesh(new THREE.BoxGeometry(.12, .43, .045), suitLightMat);
-      lapel.position.set(side * .13, 1.66, -.372); lapel.rotation.z = side * -.22; avatar.add(lapel);
-    }
-    const pocketSquare = new THREE.Mesh(new THREE.BoxGeometry(.09, .07, .025), shirtMat); pocketSquare.position.set(-.245, 1.66, -.34); avatar.add(pocketSquare);
-    avatar.position.set(0, 0, 17); scene.add(avatar);
+    const characterVisual = new THREE.Group();
+    avatar.add(characterVisual);
+    avatar.position.set(0, 0, 17);
+    scene.add(avatar);
+
+    let characterMixer = null;
+    const characterLoader = new GLTFLoader();
+    characterLoader.load(
+      "/models/warrior.glb",
+      (gltf) => {
+        const model = gltf.scene;
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+
+        if (!Number.isFinite(size.y) || size.y <= 0) {
+          console.error("STORM character has invalid model dimensions.");
+          setHint("تعذّر قراءة أبعاد شخصية STORM.");
+          return;
+        }
+
+        // Normalize the imported character to a consistent in-game height.
+        const targetHeight = 2.5;
+        const scale = targetHeight / size.y;
+        model.scale.setScalar(scale);
+        model.position.set(
+          -center.x * scale,
+          -bounds.min.y * scale,
+          -center.z * scale
+        );
+
+        model.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+          if (object.material) {
+            const materials = Array.isArray(object.material)
+              ? object.material
+              : [object.material];
+            materials.forEach((material) => {
+              if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
+              material.needsUpdate = true;
+            });
+          }
+        });
+
+        characterVisual.add(model);
+
+        // Play the first animation embedded in the GLB, if it has one.
+        if (gltf.animations && gltf.animations.length > 0) {
+          characterMixer = new THREE.AnimationMixer(model);
+          const idleAction = characterMixer.clipAction(gltf.animations[0]);
+          idleAction.play();
+        }
+
+        setHint("تم تحميل شخصية STORM بنجاح · حرّك العصا للمشي");
+        console.info("STORM warrior.glb loaded", {
+          animations: gltf.animations?.map((clip) => clip.name) || [],
+          height: targetHeight,
+        });
+      },
+      undefined,
+      (error) => {
+        console.error("Could not load /models/warrior.glb:", error);
+        setHint("تعذّر تحميل warrior.glb — تحقق من public/models.");
+      }
+    );
 
     // Three furnished interiors. Press E (or tap the door prompt) to enter nearby buildings.
     const interiorRooms = [];
@@ -644,11 +662,14 @@ function StormCityWorld() {
       else if (insideRoom >= 0 && avatar.position.distanceTo(interiorRooms[insideRoom].exit) < 1.6) setHint(`اضغط E أو زر الخروج لمغادرة ${interiorRooms[insideRoom].name}`);
       const actuallyMoving=Math.hypot(moveVelocity.x,moveVelocity.z)>.22;
       if(actuallyMoving){const targetYaw=Math.atan2(-moveVelocity.x,-moveVelocity.z);let delta=((targetYaw-avatar.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;avatar.rotation.y+=delta*(1-Math.exp(-13*dt));}
-      const walkCycle=now*.0085*(sprinting?1.55:1);
-      const stride=actuallyMoving?Math.sin(walkCycle)*(sprinting ? .72 : .48):0;
-      legPivots[0].rotation.x=stride; legPivots[1].rotation.x=-stride;
-      armPivots[0].rotation.x=-stride*.72; armPivots[1].rotation.x=stride*.72;
-      torso.position.y=1.38+(actuallyMoving?Math.abs(Math.sin(walkCycle*2))*(sprinting ? .075 : .045):0);
+      // Update the animation embedded in warrior.glb and add a subtle
+      // whole-character movement bounce without procedural placeholder limbs.
+      if (characterMixer) characterMixer.update(dt);
+      const walkCycle = now * .0085 * (sprinting ? 1.55 : 1);
+      const stride = actuallyMoving ? Math.sin(walkCycle) : 0;
+      characterVisual.position.y = actuallyMoving
+        ? Math.abs(Math.sin(walkCycle * 2)) * (sprinting ? .055 : .03)
+        : 0;
       if((jumpRef.current||keys.has(" "))&&grounded){verticalVelocity=7.2;grounded=false;jumpRef.current=false;}
       verticalVelocity-=19*dt;avatar.position.y+=verticalVelocity*dt;if(avatar.position.y<=0){avatar.position.y=0;verticalVelocity=0;grounded=true;}
       const target=new THREE.Vector3(avatar.position.x,1.85+avatar.position.y,avatar.position.z);
