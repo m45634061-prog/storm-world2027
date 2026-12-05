@@ -1,0 +1,12 @@
+newmtl body
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+map_Kd body.png
+
+newmtl hair
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+map_Kd hair.png
+map_d hair.png
