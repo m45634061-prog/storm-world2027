@@ -5908,3 +5908,167 @@ body, .social-app { background-color: var(--storm-bg); }
     max-height: none;
   }
 }
+/* STORM WORLD — FULL SCREEN CHAT */
+
+.community-chat-page,
+.direct-messages-page {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 12px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  background: #071711 !important;
+}
+
+.community-chat-card,
+.direct-messages-layout {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.community-chat-card {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.community-chat-roombar,
+.direct-messages-topbar {
+  flex: 0 0 auto !important;
+  min-height: 68px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 10px 16px !important;
+  box-sizing: border-box !important;
+  background: #10291f !important;
+  border-bottom: 1px solid rgba(255,255,255,.1) !important;
+}
+
+.community-chat-roombar .storm-home-button {
+  order: -1 !important;
+  margin: 0 auto 0 0 !important;
+}
+
+.direct-messages-topbar {
+  direction: rtl;
+  border: 1px solid rgba(255,255,255,.1) !important;
+  border-radius: 16px 16px 0 0 !important;
+}
+
+.direct-messages-topbar-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #eef8f2;
+}
+
+.direct-messages-topbar-title strong {
+  font-size: 16px;
+}
+
+.direct-messages-topbar-title span {
+  color: #91a99b;
+  font-size: 12px;
+}
+
+.direct-messages-topbar .storm-home-button {
+  margin: 0 !important;
+}
+
+.storm-home-button {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  flex: 0 0 42px !important;
+  display: grid !important;
+  place-items: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #eafff2 !important;
+  background: #087b50 !important;
+  border: 1px solid rgba(0,191,98,.55) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  font-size: 21px !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+
+.storm-home-button:hover {
+  background: #09945f !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.community-chat-messages,
+.direct-chat-messages {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+}
+
+.direct-messages-layout {
+  display: grid !important;
+  grid-template-columns: minmax(240px, 30%) minmax(0, 1fr) !important;
+  border-radius: 0 0 16px 16px !important;
+}
+
+.direct-people-panel,
+.direct-conversation-panel {
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+.direct-conversation-panel {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+@media (max-width: 700px) {
+  .community-chat-page,
+  .direct-messages-page {
+    padding: 6px !important;
+  }
+
+  .community-chat-roombar,
+  .direct-messages-topbar {
+    min-height: 60px !important;
+    padding: 8px 10px !important;
+  }
+
+  .direct-messages-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(105px, 28%) minmax(0, 1fr) !important;
+  }
+
+  .direct-people-panel {
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
+
+  .direct-conversation-panel {
+    min-height: 0 !important;
+  }
+}
