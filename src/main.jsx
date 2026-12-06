@@ -1969,28 +1969,12 @@ const [stormAiRole, setStormAiRole] = useState("");
               ) : activeTab === "community" ? (
                 <section className="community-chat-page">
                   <button
-  type="button"
-  className="messaging-back-button"
-  onClick={() => setActiveTab("home")}
->
-  <span>←</span>
-  العودة إلى الصفحة الرئيسية
-</button>
-                  <div className="community-chat-heading">
-                    <div className="community-chat-title-wrap">
-                      <div className="community-chat-heading-icon">💬</div>
-                      <div>
-                        <span className="community-chat-eyebrow">STORM WORLD COMMUNITY</span>
-                        <h1>دردشة المجتمع</h1>
-                        <p>مساحة تجمع أعضاء العاصفة في محادثة واحدة.</p>
-                      </div>
-                    </div>
-                    <div className={`chat-connection ${chatConnected ? "is-connected" : ""}`}>
-                      <span className="chat-connection-dot" />
-                      {chatConnected ? "متصل" : "جارٍ الاتصال"}
-                    </div>
-                  </div>
-
+                    type="button"
+                    className="storm-home-button"
+                    onClick={() => setActiveTab("home")}
+                    aria-label="العودة إلى الصفحة الرئيسية"
+                    title="الرئيسية"
+                  >🏠</button>
                   <div className="community-chat-card">
                     <div className="community-chat-roombar">
                       <div className="community-room-avatar">🌩️</div>
@@ -1998,7 +1982,10 @@ const [stormAiRole, setStormAiRole] = useState("");
                         <strong>غرفة Storm العامة</strong>
                         <span>تحدث، اسأل، وشارك أفكارك باحترام.</span>
                       </div>
-                      <span className="community-room-lock">مجتمع الأعضاء</span>
+                      <div className={`chat-connection ${chatConnected ? "is-connected" : ""}`}>
+                        <span className="chat-connection-dot" />
+                        {chatConnected ? "متصل" : "جارٍ الاتصال"}
+                      </div>
                     </div>
 
                     <div
@@ -2077,22 +2064,12 @@ const [stormAiRole, setStormAiRole] = useState("");
               ) : activeTab === "messages" ? (
                 <section className="direct-messages-page">
                   <button
-  type="button"
-  className="messaging-back-button"
-  onClick={() => setActiveTab("home")}
->
-  <span>←</span>
-  العودة إلى الصفحة الرئيسية
-</button>
-                  <div className="direct-messages-heading">
-                    <div className="direct-messages-heading-icon">✉️</div>
-                    <div>
-                      <span>STORM WORLD • PRIVATE</span>
-                      <h1>الرسائل الخاصة</h1>
-                      <p>محادثات خاصة بينك وبين أعضاء المجتمع فقط.</p>
-                    </div>
-                  </div>
-
+                    type="button"
+                    className="storm-home-button"
+                    onClick={() => setActiveTab("home")}
+                    aria-label="العودة إلى الصفحة الرئيسية"
+                    title="الرئيسية"
+                  >🏠</button>
                   <div className="direct-messages-layout">
                     <aside className="direct-people-panel">
                       <div className="direct-panel-heading">
