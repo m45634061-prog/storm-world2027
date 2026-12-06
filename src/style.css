@@ -5800,3 +5800,111 @@ body, .social-app { background-color: var(--storm-bg); }
     padding: 10px 8px;
   }
 }
+/* =========================================
+   STORM WORLD - EXPANDED COMMUNITY & MESSAGES
+========================================= */
+.storm-home-button {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  margin-inline-start: auto;
+  margin-bottom: 8px;
+  padding: 0;
+  color: #ffd8f5;
+  background: linear-gradient(145deg, #5b2456, #321633);
+  border: 1px solid rgba(255, 133, 226, .7);
+  border-radius: 14px;
+  box-shadow: 0 5px 20px rgba(255, 87, 210, .18);
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.storm-home-button:hover {
+  background: linear-gradient(145deg, #78316f, #472044);
+  box-shadow: 0 7px 25px rgba(255, 87, 210, .28);
+  transform: translateY(-2px);
+}
+
+.community-chat-page,
+.direct-messages-page {
+  min-height: calc(100vh - 145px);
+  gap: 8px;
+}
+
+.community-chat-card {
+  flex: 1 1 auto;
+  min-height: calc(100vh - 205px);
+  height: calc(100vh - 205px);
+}
+
+.community-chat-messages {
+  flex: 1 1 auto;
+  min-height: 220px;
+  height: auto;
+  max-height: none;
+}
+
+.direct-messages-layout {
+  flex: 1 1 auto;
+  min-height: calc(100vh - 205px);
+  height: calc(100vh - 205px);
+}
+
+.direct-people-panel,
+.direct-conversation-panel {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.direct-conversation-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.direct-chat-messages {
+  flex: 1 1 auto;
+  min-height: 180px;
+  max-height: none;
+}
+
+@media (max-width: 700px) {
+  .community-chat-page,
+  .direct-messages-page {
+    min-height: calc(100dvh - 130px);
+  }
+
+  .community-chat-card {
+    min-height: calc(100dvh - 195px);
+    height: calc(100dvh - 195px);
+  }
+
+  .community-chat-messages {
+    min-height: 160px;
+    height: auto;
+  }
+
+  .direct-messages-layout {
+    min-height: calc(100dvh - 195px);
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .direct-people-panel {
+    max-height: 190px;
+    overflow-y: auto;
+  }
+
+  .direct-conversation-panel {
+    min-height: 360px;
+  }
+
+  .direct-chat-messages {
+    min-height: 210px;
+    max-height: none;
+  }
+}
