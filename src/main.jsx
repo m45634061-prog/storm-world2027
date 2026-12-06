@@ -1965,18 +1965,18 @@ const [stormAiRole, setStormAiRole] = useState("");
                       {!libraryLoading && libraryItems.length === 0 && <p className="stormbooks-empty">المكتبة فارغة حالياً. أضف أول كتاب أو ملف!</p>}
                     </div>
                   )}
-                </section>
-              ) : activeTab === "community" ? (
-                <section className="community-chat-page">
-                  <button
-                    type="button"
-                    className="storm-home-button"
-                    onClick={() => setActiveTab("home")}
-                    aria-label="العودة إلى الصفحة الرئيسية"
-                    title="الرئيسية"
-                  >🏠</button>
-                  <div className="community-chat-card">
-                    <div className="community-chat-roombar">
+              <section className="community-chat-page">
+  <div className="community-chat-card">
+    <div className="community-chat-roombar">
+      <button
+        type="button"
+        className="storm-home-button"
+        onClick={() => setActiveTab("home")}
+        aria-label="العودة إلى الصفحة الرئيسية"
+        title="الرئيسية"
+      >
+        🏠
+      </button>
                       <div className="community-room-avatar">🌩️</div>
                       <div>
                         <strong>غرفة Storm العامة</strong>
